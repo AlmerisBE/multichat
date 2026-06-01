@@ -7,7 +7,7 @@ const tmi = require('tmi.js');
 const app = express();
 const server = http.createServer(app);
 const io = new Server(server);
-const PORT = 3000;
+const PORT = 3033;
 
 // Servir les fichiers statiques (notre future page HTML)
 app.use(express.static('public'));
