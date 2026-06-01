@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>MultiChat Widget</title>
+    <script src="/socket.io/socket.io.js"></script>
+    <style>
+        body { font-family: sans-serif; background: transparent; color: white; overflow: hidden; }
+        #chat { display: flex; flex-direction: column; justify-content: flex-end; height: 95vh; }
+        .message { margin-bottom: 8px; padding: 4px; border-radius: 4px; background: rgba(0,0,0,0.6); animation: fadeIn 0.3s; }
+        .badge { font-weight: bold; font-size: 0.8em; padding: 2px 4px; border-radius: 3px; margin-right: 5px; }
+        .twitch { background: #9146FF; color: white; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body>
+
+    <div id="chat"></div>
+
+    <script>
+        const socket = io();
+        const chatContainer = document.getElementById('chat');
+
+        // On écoute l'événement envoyé par le serveur Node.js
+        socket.on('new-message', (data) => {
+            const msgHtml = document.createElement('div');
+            msgHtml.className = 'message';
+            msgHtml.innerHTML = `
+                <span class="badge ${data.platform}">${data.platform.toUpperCase()}</span>
+                <span style="color: ${data.color}; font-weight: bold;">${data.user}:</span>
+                <span>${data.text}</span>
+            `;
+            
+            chatContainer.appendChild(msgHtml);
+            
+            // Auto-scroll vers le bas
+            window.scrollTo(0, document.body.scrollHeight);
+        });
+    </script>
+</body>
+</html>
