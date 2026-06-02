@@ -15,7 +15,7 @@ app.use(express.static('public'));
 function dispatchMessage(msg) {
     console.log(`[${msg.platform.toUpperCase()}] ${msg.author}: ${msg.text}`);
     // Envoi immédiat à l'interface Web via Socket.io
-    io.emit('chat-message', msg);
+    io.emit('new-message', msg);
 }
 
 // --- INITIALISATION DYNAMIQUE DES MODULES ---
