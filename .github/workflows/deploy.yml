@@ -18,7 +18,7 @@ jobs:
           key: ${{ secrets.NAS_SSH_KEY }}
           port: ${{ secrets.NAS_PORT }}
           script: |
-            cd /volume1/docker/multichat
+            cd /volume1/docker/multichat/dev
             
             # Utilisation du chemin absolu pour Git sur Synology
             /usr/local/bin/git pull origin dev
