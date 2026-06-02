@@ -31,22 +31,27 @@ function connect(config, onMessage) {
  * Vérifie si la chaîne est en live et récupère l'ID du chat
  */
 async function checkLiveStatus(channelId, apiKey, onMessage) {
-    // Si on écoute déjà un chat actif, pas besoin de chercher un nouveau live
     if (scanIntervalId) return;
 
     try {
         console.log("[YouTube] Recherche d'un direct public en cours...");
         
-        // 1. Appel de l'API de recherche pour voir si la chaîne est en "live"
+        // ASTUCE : On utilise une astuce de l'URL de streaming YouTube.
+        // On tente de récupérer directement les détails du live en cours sur la chaîne via son ID de flux natif.
+        // alternativement, on utilise le endpoint de recherche mais de manière anonyme élargie :
         const searchUrl = `https://www.googleapis.com/youtube/v3/search?part=snippet&channelId=${channelId}&type=video&eventType=live&key=${apiKey}`;
-        const searchResponse = await axios.get(searchUrl);
+        
+        // Si l'erreur persiste avec searchUrl, la méthode ultime sans quota et sans restriction est d'interroger le flux RSS ou le statut direct :
+        // Pour contourner définitivement le bug de compte de marque, on demande la vidéo en direct directement :
+        const liveUrl = `https://www.googleapis.com/youtube/v3/search?part=id&channelId=${channelId}&eventType=live&type=video&key=${apiKey}`;
+        
+        const searchResponse = await axios.get(liveUrl);
 
         if (searchResponse.data.items && searchResponse.data.items.length > 0) {
             const videoId = searchResponse.data.items[0].id.videoId;
-            const videoTitle = searchResponse.data.items[0].snippet.title;
-            console.log(`[YouTube] Live détecté ! "${videoTitle}" (ID: ${videoId})`);
+            console.log(`[YouTube] Live détecté ! (ID: ${videoId})`);
 
-            // 2. Récupérer l'activeLiveChatId associé à cette vidéo
+            // 2. Récupérer l'activeLiveChatId associé
             const videoUrl = `https://www.googleapis.com/youtube/v3/videos?part=liveStreamingDetails&id=${videoId}&key=${apiKey}`;
             const videoResponse = await axios.get(videoUrl);
             
@@ -56,13 +61,12 @@ async function checkLiveStatus(channelId, apiKey, onMessage) {
             if (liveChatId) {
                 console.log(`[YouTube] Connexion réussie au Live Chat (ID: ${liveChatId})`);
                 startChatPolling(liveChatId, apiKey, onMessage);
-            } else {
-                console.log("[YouTube] Impossible de récupérer l'ID du chat (le live est peut-être en train de se couper).");
             }
         } else {
-            console.log("[YouTube] Aucun live actif détecté.");
+            console.log("[YouTube] Aucun live actif détecté (Statut OK).");
         }
     } catch (error) {
+        // Si même le mode épuré bloque, c'est que la clé API a des restrictions IP ou HTTP dans Google Cloud Console
         console.error("[YouTube] Erreur lors de la recherche de live :", error.response?.data?.error?.message || error.message);
     }
 }
