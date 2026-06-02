@@ -7,7 +7,7 @@ require('dotenv').config(); // Charge la clé du fichier .env
 const app = express();
 const server = http.createServer(app);
 const io = new Server(server);
-const PORT = 3033;
+const PORT = 3000;
 
 app.use(express.static('public'));
 

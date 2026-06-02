@@ -18,12 +18,12 @@ jobs:
           key: ${{ secrets.NAS_SSH_KEY }}
           port: ${{ secrets.NAS_PORT }}
           script: |
-            # 1. Déplacement dans le dossier du projet sur le NAS et pull
+            # 1. Mise à jour du code sur le NAS
             cd /volume1/docker/multichat/dev
             /usr/local/bin/git pull origin dev
             
-            # 2. Sécurité : On stoppe un éventuel processus Node qui tournerait déjà
-            /usr/local/bin/docker exec multichat-dev pkill -f "node server.js" || true
+            # 2. On redémarre le conteneur complet pour vider les ports et charger le code
+            /usr/local/bin/docker restart multichat-dev
             
-            # 3. Lancement de Node.js en arrière-plan (-d) dans le bon dossier (-w)
+            # 3. On relance Node.js en arrière-plan proprement au démarrage
             /usr/local/bin/docker exec -d -w /usr/src/app multichat-dev node server.js
