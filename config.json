@@ -1,0 +1,12 @@
+{
+  "platforms": {
+    "twitch": {
+      "enabled": true,
+      "channel": "Almeris"
+    },
+    "youtube": {
+      "enabled": true,
+      "channelId": "UCaJxRcDnptNuMXmvmTmigzA"
+    }
+  }
+}
