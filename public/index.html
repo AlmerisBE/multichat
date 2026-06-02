@@ -31,7 +31,7 @@
             msgHtml.className = 'message';
             msgHtml.innerHTML = `
                 <span class="badge ${data.platform}">${data.platform.toUpperCase()}</span>
-                <span style="color: ${data.color}; font-weight: bold;">${data.user}:</span>
+                <span style="color: ${data.color || '#9146FF'}; font-weight: bold;">${data.author}:</span>
                 <span>${data.text}</span>
             `;
             
