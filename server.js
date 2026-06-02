@@ -38,7 +38,7 @@ let youtubeChatId = null;
 let nextPageToken = null;
 
 // Remplacer par l'ID de votre chaîne YouTube (trouvable dans les paramètres avancés de votre chaîne)
-const YOUTUBE_CHANNEL_ID = 'UCaJxRcDnptNuMXmvmTmigzA'; 
+const YOUTUBE_CHANNEL_ID = process.env.YOUTUBE_CHANNEL_ID; 
 
 // Fonction pour récupérer l'ID du chat en direct de votre live actuel
 async function getActiveLiveChatId() {
