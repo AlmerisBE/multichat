@@ -18,18 +18,15 @@ jobs:
           key: ${{ secrets.NAS_SSH_KEY }}
           port: ${{ secrets.NAS_PORT }}
           script: |
-            # 1. Mise à jour du code sur le NAS
+            # 1. Déplacement et récupération du code
             cd /volume1/docker/multichat/dev
             /usr/local/bin/git pull origin dev
             
-            # 2. Sécurité absolue : On tue TOUS les anciens processus Node dans le conteneur
-            /usr/local/bin/docker exec multichat-dev pkill -f "node" || true
-            
-            # 3. Installation des paquets si nécessaire
+            # 2. Installation des nouvelles dépendances (si package.json a changé)
             /usr/local/bin/docker exec -w /usr/src/app multichat-dev npm install
             
-            # 4. On redémarre le conteneur pour repartir sur une base 100% propre
-            /usr/local/bin/docker restart multichat-dev
-            
-            # 5. On lance le nouveau serveur en arrière-plan
-            /usr/local/bin/docker exec -d -w /usr/src/app multichat-dev node server.js
+            # 3. La magie de Docker Compose : on recrée le conteneur à la volée.
+            # 'up -d' va détecter si le code ou le docker-compose a changé, 
+            # redémarrer le conteneur proprement en arrière-plan et actualiser les flux.
+            /usr/local/bin/docker-compose down
+            /usr/local/bin/docker-compose up -d
