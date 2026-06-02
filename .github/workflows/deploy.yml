@@ -1,6 +1,5 @@
 name: Déploiement Automatique sur le NAS
 
-# On déclenche le script UNIQUEMENT lors d'un push sur la branche dev
 on:
   push:
     branches:
@@ -17,14 +16,12 @@ jobs:
           host: ${{ secrets.NAS_HOST }}
           username: ${{ secrets.NAS_USER }}
           key: ${{ secrets.NAS_SSH_KEY }}
-          port: ${{ secrets.NAS_PORT || 22 }} # Utilise le secret ou le port 22 par défaut
+          port: ${{ secrets.NAS_PORT }}
           script: |
-            # 1. Aller dans le dossier du projet sur le NAS
-            cd /volume1/docker/multichat/dev
+            cd /volume1/docker/multichat
             
-            # 2. Forcer la mise à jour du code via Git
-            git pull origin dev
+            # Utilisation du chemin absolu pour Git sur Synology
+            /usr/local/bin/git pull origin dev
             
-            # 3. Forcer le conteneur Docker à redémarrer proprement pour charger le nouveau code
-            # (Optionnel si nodemon tourne déjà dedans, mais fortement recommandé en CI/CD)
-            docker restart multichat-dev
+            # Utilisation du chemin absolu pour Docker sur Synology
+            /usr/local/bin/docker restart multichat-dev
