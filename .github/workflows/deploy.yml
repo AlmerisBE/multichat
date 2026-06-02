@@ -22,11 +22,14 @@ jobs:
             cd /volume1/docker/multichat/dev
             /usr/local/bin/git pull origin dev
             
-            # 2. CONFIGURATION CLÉ : On force le conteneur à installer les nouvelles dépendances
+            # 2. Sécurité absolue : On tue TOUS les anciens processus Node dans le conteneur
+            /usr/local/bin/docker exec multichat-dev pkill -f "node" || true
+            
+            # 3. Installation des paquets si nécessaire
             /usr/local/bin/docker exec -w /usr/src/app multichat-dev npm install
             
-            # 3. On redémarre le conteneur complet pour vider les ports et appliquer les changements
+            # 4. On redémarre le conteneur pour repartir sur une base 100% propre
             /usr/local/bin/docker restart multichat-dev
             
-            # 4. On relance Node.js en arrière-plan proprement
+            # 5. On lance le nouveau serveur en arrière-plan
             /usr/local/bin/docker exec -d -w /usr/src/app multichat-dev node server.js
