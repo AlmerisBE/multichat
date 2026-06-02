@@ -20,7 +20,7 @@ jobs:
           port: ${{ secrets.NAS_PORT || 22 }} # Utilise le secret ou le port 22 par défaut
           script: |
             # 1. Aller dans le dossier du projet sur le NAS
-            cd /volume1/docker/multichat
+            cd /volume1/docker/multichat/dev
             
             # 2. Forcer la mise à jour du code via Git
             git pull origin dev
