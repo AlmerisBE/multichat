@@ -18,10 +18,12 @@ jobs:
           key: ${{ secrets.NAS_SSH_KEY }}
           port: ${{ secrets.NAS_PORT }}
           script: |
+            # 1. On met à jour le code sur le NAS
             cd /volume1/docker/multichat/dev
-            
-            # Utilisation du chemin absolu pour Git sur Synology
             /usr/local/bin/git pull origin dev
             
-            # Utilisation du chemin absolu pour Docker sur Synology
-            /usr/local/bin/docker restart multichat-dev
+            # 2. On stoppe proprement une ancienne instance si elle tourne
+            /usr/local/bin/docker exec multichat-dev pkill -f "node server.js" || true
+            
+            # 3. INTERACTION CLÉ : On lance Node au bon endroit en arrière-plan (-d)
+            /usr/local/bin/docker exec -d -w /usr/src/app multichat-dev node server.js
