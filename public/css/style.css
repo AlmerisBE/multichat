@@ -149,24 +149,28 @@ h1 {
 /* ==========================================================================
    👥 MODULE : SPECTATEURS ACTIFS (/users)
    ========================================================================== */
+/* 📐 Forcer la liste des spectateurs sur une seule colonne */
 .user-list {
     list-style: none;
     padding: 0;
     margin: 0;
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-    gap: 15px;
+    display: flex;
+    flex-direction: column;   /* Force l'alignement vertical sur une seule colonne */
+    gap: 8px;
+    max-height: 70vh;         /* Augmente la hauteur exploitable */
+    overflow-y: auto;         /* Scroll vertical si ça déborde */
+    overflow-x: hidden;
 }
 
+/* Optimisation de la carte pour le format liste fine */
 .user-card {
-    background: var(--almeris-medium);
-    padding: 15px 20px;
-    border-radius: 8px;
+    background: var(--almeris-medium, #2a1b40);
+    padding: 8px 12px;
+    border-radius: 6px;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    border: 1px solid var(--border-subtle);
-    transition: transform 0.2s ease, border-color 0.2s ease;
+    border: 1px solid rgba(255, 255, 255, 0.05);
 }
 
 .user-card:hover {
@@ -401,3 +405,16 @@ body.obs-mode .event-type-badge {
 body.obs-mode .event-user { font-size: 0.85rem; }
 body.obs-mode .event-detail { font-size: 0.8rem; }
 body.obs-mode .event-time { font-size: 0.75rem; }
+
+body.obs-mode .nav-menu {
+    display: none;            /* Masque la navigation dans OBS pour gagner de la place */
+}
+
+body.obs-mode .container {
+    padding: 10px;            /* Rapproche les éléments des bords du dock OBS */
+}
+
+body.obs-mode h1 {
+    font-size: 1.2rem;        /* Réduit le titre pour privilégier la liste */
+    margin-bottom: 5px;
+}

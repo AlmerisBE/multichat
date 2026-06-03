@@ -73,14 +73,19 @@ function dispatchMemberList(platform, members) {
 }
 
 /**
- * Filtre, compte et envoie la liste nettoyée aux interfaces web connectées
+ * Filtre, compte les actifs des 5 dernières minutes et envoie la liste
  */
 function broadcastCleanMemberList() {
+    const now = Date.now();
     const combinedList = Array.from(activeViewers.values());
+    
+    // Calcul du nombre d'utilisateurs actifs depuis moins de 5 minutes
+    const FIVE_MINUTES = 5 * 60 * 1000;
+    const activeRecentCount = combinedList.filter(viewer => (now - viewer.lastSeen) <= FIVE_MINUTES).length;
     
     io.emit('member-list-update', {
         viewers: combinedList,
-        count: combinedList.length
+        count: activeRecentCount // On envoie le décompte ciblé sur 5 min au lieu du total global
     });
 }
 
