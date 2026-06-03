@@ -139,10 +139,12 @@ body.obs-mode .nav-menu {
 }
 
 body.obs-mode .container {
-    max-width: 100%;
+    max-width: 100% !important; /* Force l'annulation des 900px d'origine */
+    width: 100% !important;     /* Occupe 100% de la largeur du dock OBS */
     height: 100%;
     display: flex;
     flex-direction: column;
+    box-sizing: border-box;
 }
 
 /* La barre de stats garde sa taille, mais le chat prend tout le reste de l'espace disponible */
