@@ -3,6 +3,7 @@ const express = require('express');
 const http = require('http');
 const { Server } = require('socket.io');
 const config = require('./config.json');
+const path = require('path');
 
 const app = express();
 const server = http.createServer(app);
@@ -10,13 +11,36 @@ const io = new Server(server);
 
 app.use(express.static('public'));
 
+// Route pour l'interface des utilisateurs
+app.get('/users', (req, res) => {
+    res.sendFile(path.join(__dirname, 'public/users.html'));
+});
+
 function dispatchMessage(msg) {
     io.emit('new-message', msg);
 }
 
-// Nouvelle fonction commune pour envoyer la liste des membres à l'interface client
+// Stockage en mémoire des spectateurs actifs
+const activeViewers = {
+    twitch: new Set(),
+    youtube: new Set()
+};
+
 function dispatchMemberList(platform, members) {
-    io.emit('member-list-update', { platform, members });
+    // On ajoute les nouveaux membres détectés au Set de la plateforme
+    members.forEach(member => activeViewers[platform].add(member));
+
+    // On prépare un tableau combiné propre pour le front-end
+    const combinedList = [
+        ...Array.from(activeViewers.twitch).map(name => ({ name, platform: 'twitch' })),
+        ...Array.from(activeViewers.youtube).map(name => ({ name, platform: 'youtube' }))
+    ];
+
+    // On émet la liste mise à jour et le décompte à tous les clients connectés
+    io.emit('member-list-update', {
+        viewers: combinedList,
+        count: combinedList.length
+    });
 }
 
 // --- INITIALISATION DES MODULES ---

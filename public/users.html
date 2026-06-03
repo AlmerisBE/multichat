@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MultiChat - Spectateurs Combinés</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #121214;
+            color: #e1e1e6;
+            margin: 0;
+            padding: 20px;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        h1 {
+            color: #fff;
+            margin-bottom: 5px;
+        }
+        .stats-bar {
+            background: #202024;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            border-left: 4px solid #9146ff;
+        }
+        .search-box {
+            width: 100%;
+            padding: 12px;
+            background: #202024;
+            border: 1px solid #323238;
+            border-radius: 6px;
+            color: #fff;
+            font-size: 1rem;
+            box-sizing: border-box;
+            margin-bottom: 20px;
+        }
+        .search-box:focus {
+            outline: none;
+            border-color: #9146ff;
+        }
+        .user-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+            gap: 10px;
+        }
+        .user-card {
+            background: #202024;
+            padding: 12px;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border: 1px solid #323238;
+        }
+        .platform-badge {
+            font-size: 0.75rem;
+            padding: 3px 8px;
+            border-radius: 12px;
+            text-transform: uppercase;
+            font-weight: bold;
+        }
+        .twitch { background-color: #6441A5; color: white; }
+        .youtube { background-color: #FF0000; color: white; }
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Spectateurs Actifs</h1>
+    <div class="stats-bar">
+        Total Connectés : <span id="total-count">0</span>
+    </div>
+
+    <input type="text" id="search" class="search-box" placeholder="Rechercher un utilisateur...">
+
+    <ul id="users-grid" class="user-list">
+        </ul>
+</div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script>
+    const socket = io();
+    let allViewers = [];
+
+    const searchInput = document.getElementById('search');
+    const totalCountSpan = document.getElementById('total-count');
+    const usersGrid = document.getElementById('users-grid');
+
+    // Écoute des mises à jour envoyées par le NAS
+    socket.on('member-list-update', (data) => {
+        allViewers = data.viewers;
+        totalCountSpan.textContent = data.count;
+        renderList(allViewers);
+    });
+
+    // Fonction d'affichage des cartes
+    function renderList(viewers) {
+        usersGrid.innerHTML = '';
+        
+        viewers.forEach(viewer => {
+            const li = document.createElement('li');
+            li.className = 'user-card';
+            li.setAttribute('data-name', viewer.name.toLowerCase());
+            
+            li.innerHTML = `
+                <span>${viewer.name}</span>
+                <span class="platform-badge ${viewer.platform}">${viewer.platform}</span>
+            `;
+            usersGrid.appendChild(li);
+        });
+        
+        // Réappliquer le filtre de recherche si l'utilisateur tapait quelque chose
+        filterUsers(searchInput.value);
+    }
+
+    // Filtrage en temps réel (Option de recherche)
+    function filterUsers(query) {
+        const cleanQuery = query.toLowerCase().trim();
+        const cards = usersGrid.getElementsByClassName('user-card');
+        
+        Array.from(cards).forEach(card => {
+            const name = card.getAttribute('data-name');
+            if (name.includes(cleanQuery)) {
+                card.classList.remove('hidden');
+            } else {
+                card.classList.add('hidden');
+            }
+        });
+    }
+
+    // Écouteur sur la barre de recherche
+    searchInput.addEventListener('input', (e) => {
+        filterUsers(e.target.value);
+    });
+</script>
+</body>
+</html>

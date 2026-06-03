@@ -123,12 +123,28 @@ function connect(config, onMessage, onMemberListUpdate) {
         });
     });
 
-    // Écoute des utilisateurs qui rejoignent le chat (Anticipation /users)
+    // Écoute des utilisateurs qui rejoignent le chat
     client.on('join', (channel, username, self) => {
+        // On normalise le nom (Twitch renvoie souvent en minuscules via join)
         if (onMemberListUpdate) {
-            // Pour l'instant on simule une mise à jour brute avec le nouvel arrivant
             onMemberListUpdate('twitch', [username]);
         }
+    });
+
+    // Astuce de sécurité : on capture aussi l'auteur de chaque message envoyé
+    client.on('message', (channel, tags, message, self) => {
+        if (self) return;
+        
+        const author = tags['display-name'] || tags.username;
+        if (onMemberListUpdate) onMemberListUpdate('twitch', [author]);
+
+        onMessage({
+            platform: 'twitch',
+            author: author,
+            text: message,
+            color: tags.color || '#6441A5',
+            timestamp: Date.now()
+        });
     });
 
     client.connect().catch(err => console.error("[Twitch] Erreur de connexion IRC :", err.message));
