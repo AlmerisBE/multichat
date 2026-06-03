@@ -316,8 +316,7 @@ h1 {
 /* Masquages globaux en mode OBS */
 body.obs-mode h1,
 body.obs-mode .nav-menu,
-body.obs-mode .chat-container + .stats-bar,
-body.obs-mode .stats-bar { 
+body.obs-mode .chat-container + .stats-bar { 
     display: none !important;
 }
 
