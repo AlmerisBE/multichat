@@ -22,70 +22,24 @@
         Flux des Événements & Interactions Récents
     </div>
 
-    <ul id="activity-list" class="activity-feed">
-        </ul>
+    <ul id="activity-list" class="activity-feed"></ul>
 </div>
 
-<script src="/socket.io/socket.io.js"></script>
-<script>
-    const socket = io();
-    const activityList = document.getElementById('activity-list');
-
-    // Dictionnaire de traduction lisible pour l'utilisateur
-    const typeLabels = {
-        'sub': 'Abonnement',
-        'sub_gift': 'Abonnement Offert',
-        'cheer': 'Bits / Cheers',
-        'redeem': 'Points de Chaîne',
-        'superchat': 'Super Chat'
-    };
-
-    // 1. Réception de l'historique au démarrage ou rafraîchissement
-    socket.on('activity-history', (events) => {
-        activityList.innerHTML = ''; // Reset
-        events.forEach(event => appendEvent(event, false));
-    });
-
-    // 2. Réception d'un nouvel événement en temps réel
-    socket.on('new-stream-event', (event) => {
-        appendEvent(event, true);
-    });
-
-    function appendEvent(event, isNew = false) {
-        const li = document.createElement('li');
-        li.className = `event-card type-${event.type}`;
-        
-        const date = new Date(event.timestamp);
-        const timeString = date.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
-        const label = typeLabels[event.type] || event.type;
-        const iconClass = event.platform === 'twitch' ? 'bi-twitch' : 'bi-youtube';
-
-        li.innerHTML = `
-            <div class="event-info">
-                <span class="platform-icon ${event.platform}"><i class="bi ${iconClass}"></i></span>
-                <span class="event-type-badge">${label}</span>
-                <div>
-                    <span class="event-user">${event.username}</span>
-                    <span class="event-detail">${event.detail_text ? '— ' + event.detail_text : ''}</span>
-                </div>
+<template id="event-card-template">
+    <li class="event-card">
+        <div class="event-info">
+            <span class="platform-badge"><i class="platform-icon bi"></i></span>
+            <span class="event-type-badge"></span>
+            <div>
+                <span class="event-user"></span>
+                <span class="event-detail"></span>
             </div>
-            <div class="event-time">${timeString}</div>
-        `;
+        </div>
+        <div class="event-time"></div>
+    </li>
+</template>
 
-        if (isNew) {
-            activityList.insertBefore(li, activityList.firstChild); // Le plus récent en haut
-            // Optionnel : Limiter l'affichage à 50 éléments maximum à l'écran en live
-            if (activityList.children.length > 50) activityList.lastChild.remove();
-        } else {
-            activityList.appendChild(li); // Historique descendant
-        }
-    }
-
-    // Détection du mode OBS
-    const urlParams = new URLSearchParams(window.location.search);
-    if (urlParams.get('obs') === 'true') {
-        document.body.classList.add('obs-mode');
-    }
-</script>
+<script src="/socket.io/socket.io.js"></script>
+<script src="/js/activity.js"></script>
 </body>
 </html>
