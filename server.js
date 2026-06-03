@@ -103,7 +103,7 @@ async function bootModules() {
                     const success = await modulePlatform.handleCallback(code);
                     if (success) {
                         res.send("Authentification réussie ! Vous pouvez fermer cette fenêtre.");
-                        modulePlatform.connect(platformConfig, dispatchMessage, dispatchMemberList);
+                        modulePlatform.connect(platformConfig, dispatchMessage, dispatchMemberList, dispatchStreamEvent);
                     } else {
                         res.status(400).send("Échec de l'authentification.");
                     }
