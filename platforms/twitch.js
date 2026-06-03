@@ -41,9 +41,20 @@ async function init(platformConfig) {
  * Génère l'URL d'autorisation Twitch
  */
 function getAuthUrl() {
-    // Scopes demandés : chat:read (lire), chat:write (répondre), moderation:read (membres/modérateurs)
-    const scopes = encodeURIComponent('chat:read chat:write moderation:read');
-    return `https://id.twitch.tv/oauth2/authorize?client_id=${clientId}&redirect_uri=${encodeURIComponent(redirectUri)}&response_type=code&scope=${scopes}`;
+    if (!clientId) return null;
+
+    const baseUrl = 'https://id.twitch.tv/oauth2/authorize';
+    
+    // Configuration des paramètres d'URL de manière sécurisée
+    const params = new URLSearchParams({
+        client_id: clientId,
+        redirect_uri: redirectUri,
+        response_type: 'code',
+        // On sépare les permissions par un espace propre, URLSearchParams se chargera de l'encodage parfait (+ ou %20)
+        scope: 'chat:read chat:write moderation:read'
+    });
+
+    return `${baseUrl}?${params.toString()}`;
 }
 
 /**
