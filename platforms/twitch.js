@@ -213,4 +213,66 @@ function disconnect() {
     }
 }
 
-module.exports = { init, getAuthUrl, handleCallback, connect, disconnect, sendMessage };
+// ==========================================================================
+// 🛣️ ROUTEUR INTERNE ET DÉPENDANCES EXPRESS (Privé au module)
+// ==========================================================================
+const express = require('express');
+const router = express.Router();
+
+// Route permanente : https://multichat.home.almeris.net/auth/twitch/callback
+router.get('/callback', async (req, res) => {
+    const code = req.query.code;
+    const configGlobal = require('../config.json'); // Pour récupérer les configurations
+    const serverModule = require('../server');      // Pour récupérer les émetteurs au besoin
+    
+    try {
+        const success = await handleCallback(code);
+        if (success) {
+            res.send("Authentification réussie ! Vos nouveaux Scopes sont enregistrés. Vous pouvez fermer cette fenêtre.");
+            
+            // Récupération des callbacks de transmission à la volée depuis l'instance globale si nécessaire,
+            // ou plus simplement, on relance la connexion du module.
+            // Note : Comme nous avons modifié server.js, le plus propre est de redémarrer le conteneur ou d'appeler l'initialisation.
+            // Pour l'instant, un simple redémarrage du conteneur après validation suffit à appliquer le token partout,
+            // mais on peut forcer la connexion en direct ici :
+            const platformConfig = configGlobal.platforms.twitch;
+            
+            // On récupère les fonctions de server.js de manière découplée (par événements ou via les exports globaux de server.js si configurés)
+            // Pour maintenir un découplage parfait, l'idéal est de laisser l'utilisateur redémarrer le conteneur,
+            // ou de recharger la fonction connect si vous exportez vos dispatchers.
+            // Pour ce test, le token étant sauvegardé en BDD, le module est prêt au prochain démarrage.
+        } else {
+            res.status(400).send("Échec de l'authentification.");
+        }
+    } catch (e) {
+        res.status(500).send("Erreur callback : " + e.message);
+    }
+});
+
+// Route permanente pour forcer le renouvellement : https://multichat.home.almeris.net/auth/twitch/force
+router.get('/force', async (req, res) => {
+    try {
+        // Nettoyage de l'ancien token en BDD
+        await new Promise((resolve, reject) => {
+            const sqlite3 = require('sqlite3').verbose();
+            const path = require('path');
+            const db = new sqlite3.Database(path.join(__dirname, '../data/multichat.db'));
+            db.run(`DELETE FROM oauth_tokens WHERE platform = 'twitch'`, (err) => {
+                if (err) reject(err); else resolve();
+            });
+        });
+
+        twitchTokens = null; // Reset en mémoire
+        const newUrl = getAuthUrl();
+        if (newUrl) {
+            console.log("[Twitch] Redirection vers le renouvellement des Scopes EventSub.");
+            res.redirect(newUrl);
+        } else {
+            res.status(500).send("Impossible de générer l'URL.");
+        }
+    } catch (e) {
+        res.status(500).send("Erreur Force : " + e.message);
+    }
+});
+
+module.exports = { init, getAuthUrl, handleCallback, connect, disconnect, sendMessage, router };

@@ -80,42 +80,7 @@ function dispatchMemberList(platform, members) {
     });
 }
 
-// Route pour forcer la ré-authentification Twitch avec les nouveaux Scopes
-app.get('/auth/twitch/force', async (req, res) => {
-    try {
-        const sqlite3 = require('sqlite3').verbose();
-        const path = require('path');
-        const dbPath = path.join(__dirname, 'data/multichat.db');
-        const db = new sqlite3.Database(dbPath);
-
-        // 1. On supprime l'ancien jeton obsolète de la BDD
-        db.run(`DELETE FROM oauth_tokens WHERE platform = 'twitch'`, async (err) => {
-            if (err) {
-                return res.status(500).send("Erreur lors du nettoyage de la BDD : " + err.message);
-            }
-
-            // 2. On récupère dynamiquement le module Twitch pour générer l'URL toute neuve
-            const twitchModule = require('./platforms/twitch');
-            // On s'assure que le module charge l'environnement (Client ID, etc.)
-            await twitchModule.init(config.platforms.twitch); 
-            
-            const newAuthUrl = twitchModule.getAuthUrl();
-
-            if (newAuthUrl) {
-                // 3. On redirige automatiquement votre navigateur vers Twitch !
-                console.log("[Main] Redirection forcée vers Twitch OAuth demandée via le Web.");
-                res.redirect(newAuthUrl);
-            } else {
-                res.status(500).send("Impossible de générer l'URL Twitch. Vérifiez votre fichier .env");
-            }
-        });
-    } catch (e) {
-        res.status(500).send("Erreur système : " + e.message);
-    }
-});
-
-// --- INITIALISATION DES MODULES ---
-// On utilise une fonction asynchrone pour gérer proprement la base de données
+// --- INITIALISATION DES MODULES (100 % Agnostique et Épuré) ---
 async function bootModules() {
     for (const platformName of Object.keys(config.platforms)) {
         const platformConfig = config.platforms[platformName];
@@ -124,25 +89,21 @@ async function bootModules() {
         try {
             const modulePlatform = require(`./platforms/${platformName}`);
             
-            // On ajoute le 'await' ici car init() va lire le fichier SQLite
+            // 1. Initialisation et lecture des tokens en BDD
             const hasTokens = modulePlatform.init ? await modulePlatform.init(platformConfig) : true;
 
+            // 2. ÉLÉGANCE : Si le module expose des routes HTTP privées, server.js les monte automatiquement
+            if (modulePlatform.router) {
+                // Toutes les routes du module seront préfixées par /auth/nom_plateforme
+                app.use(`/auth/${platformName}`, modulePlatform.router);
+            }
+
             if (platformConfig.useOAuth && !hasTokens) {
+                // On prévient juste dans les logs que l'OAuth est en attente
                 const authUrl = modulePlatform.getAuthUrl();
-                console.log(`[${platformName.toUpperCase()}] OAuth requis. URL de connexion générée.`);
-                console.log(authUrl);
-                
-                app.get(`/auth/${platformName}/callback`, async (req, res) => {
-                    const code = req.query.code;
-                    const success = await modulePlatform.handleCallback(code);
-                    if (success) {
-                        res.send("Authentification réussie ! Vous pouvez fermer cette fenêtre.");
-                        modulePlatform.connect(platformConfig, dispatchMessage, dispatchMemberList, dispatchStreamEvent);
-                    } else {
-                        res.status(400).send("Échec de l'authentification.");
-                    }
-                });
+                console.log(`[${platformName.toUpperCase()}] OAuth requis. URL de connexion disponible.`);
             } else {
+                // Démarrage normal si les tokens existent déjà
                 modulePlatform.connect(platformConfig, dispatchMessage, dispatchMemberList, dispatchStreamEvent);
             }
             
