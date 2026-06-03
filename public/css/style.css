@@ -123,12 +123,11 @@ h1 {
 
 /* --- CONFIGURATION SPÉCIFIQUE POUR OBS --- */
 
-/* On force le body en mode OBS à prendre toute la hauteur de la fenêtre OBS sans scroll global */
 body.obs-mode {
     padding: 10px;
     height: 100vh;
     box-sizing: border-box;
-    overflow: hidden; /* Évite la double barre de défilement */
+    overflow: hidden;
     display: flex;
     flex-direction: column;
 }
@@ -139,18 +138,59 @@ body.obs-mode .nav-menu {
 }
 
 body.obs-mode .container {
-    max-width: 100% !important; /* Force l'annulation des 900px d'origine */
-    width: 100% !important;     /* Occupe 100% de la largeur du dock OBS */
+    max-width: 100% !important;
+    width: 100% !important;
     height: 100%;
     display: flex;
     flex-direction: column;
     box-sizing: border-box;
 }
 
-/* La barre de stats garde sa taille, mais le chat prend tout le reste de l'espace disponible */
 body.obs-mode .chat-container {
     flex: 1; 
-    height: auto; /* On laisse Flexbox gérer la hauteur exacte */
+    height: auto;
     margin-top: 10px;
     margin-bottom: 5px;
+}
+
+/* ==========================================================================
+   🔍 OPTIMISATIONS DE COMPACITÉ POUR LA LISTE DES SPECTATEURS (?obs=true)
+   ========================================================================== */
+
+/* 1. On resserre la grille pour afficher plus de cartes verticalement et horizontalement */
+body.obs-mode .user-list {
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); /* Cartes plus étroites */
+    gap: 6px; /* Espace entre les cartes divisé par deux */
+}
+
+/* 2. On réduit drastiquement la hauteur et la police de la carte utilisateur */
+body.obs-mode .user-card {
+    padding: 6px 10px; /* Moitié moins de rembourrage interne */
+    border-radius: 4px; /* Angles légèrement plus discrets pour le mode compact */
+}
+
+/* 3. Réduction de la taille du texte du pseudo */
+body.obs-mode .user-card span {
+    font-size: 0.85rem; /* Écriture plus petite et fine */
+    font-weight: 600;
+}
+
+/* 4. Miniaturisation du badge Twitch/YouTube pour qu'il reste discret */
+body.obs-mode .platform-badge {
+    font-size: 0.65rem; /* Badge miniature */
+    padding: 2px 6px;   /* Marges internes du badge minimalistes */
+    border-radius: 10px;
+}
+
+/* 5. Bonus : On rend la barre de recherche et le compteur plus compacts aussi */
+body.obs-mode .stats-bar {
+    padding: 10px;
+    font-size: 0.95rem;
+    margin-bottom: 10px;
+}
+
+body.obs-mode .search-box {
+    padding: 8px 12px;
+    font-size: 0.9rem;
+    margin-bottom: 12px;
 }
