@@ -51,7 +51,7 @@ function getAuthUrl() {
         redirect_uri: redirectUri,
         response_type: 'code',
         // On sépare les permissions par un espace propre, URLSearchParams se chargera de l'encodage parfait (+ ou %20)
-        scope: 'chat:read chat:write moderation:read'
+        scope: 'chat:read'
     });
 
     return `${baseUrl}?${params.toString()}`;
