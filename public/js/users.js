@@ -8,56 +8,60 @@ const totalCountSpan = document.getElementById('total-count');
 const usersGrid = document.getElementById('users-grid');
 const userTemplate = document.getElementById('user-row-template');
 
-// Réception de la liste mise à jour en temps réel (ou au démarrage)
 socket.on('member-list-update', (data) => {
-    // Si le serveur renvoie l'ancien format d'array simple, ou le nouvel objet structuré :
     allViewers = data.viewers || data; 
     totalCountSpan.textContent = data.count !== undefined ? data.count : allViewers.length;
-    
     renderList(allViewers);
 });
 
-/**
- * Génère et affiche le listing en clonant le template
- */
 function renderList(viewers) {
-    usersGrid.innerHTML = ''; // Nettoyage de la vue
+    usersGrid.innerHTML = '';
     
     viewers.forEach(viewer => {
-        // CLONAGE DU TEMPLATE
         const clone = document.importNode(userTemplate.content, true);
         const li = clone.querySelector('.user-card');
         
-        // Stockage du nom en minuscule pour faciliter le filtrage ultérieur de la recherche
         li.setAttribute('data-name', viewer.name.toLowerCase());
-
-        // Calcul et formatage du délai Last Seen (si renvoyé par le serveur, sinon "Actif")
-        let timeText = "Actif";
+        
+        // 💡 CRUCIAL : On stocke le timestamp brut dans un attribut HTML data-*
         if (viewer.lastSeen) {
-            const minutesElapsed = Math.floor((Date.now() - viewer.lastSeen) / 60000);
-            timeText = minutesElapsed === 0 ? "À l'instant" : `Il y a ${minutesElapsed} min`;
+            li.setAttribute('data-timestamp', viewer.lastSeen);
         }
 
-        // Configuration des icônes et styles
         const iconClass = viewer.platform === 'twitch' ? 'bi-twitch' : 'bi-youtube';
         clone.querySelector('.platform-badge').classList.add(viewer.platform);
         clone.querySelector('.platform-icon').classList.add(iconClass);
-
-        // Remplissage sécurisé des données textuelles
         clone.querySelector('.user-name').textContent = viewer.name;
-        clone.querySelector('.last-seen-tag').textContent = `(${timeText})`;
 
-        // Injection dans l'élément parent
         usersGrid.appendChild(clone);
     });
     
-    // On réapplique immédiatement le filtre de recherche si l'utilisateur tapait dedans
+    // On lance un premier calcul immédiat des textes de temps
+    updateTimeTags();
     filterUsers(searchInput.value);
 }
 
 /**
- * Filtre les cartes en fonction de la saisie dans l'Input
+ * 🔥 NOUVEAU : Parcourt les cartes affichées pour actualiser le temps écoulé en direct
  */
+function updateTimeTags() {
+    const cards = usersGrid.getElementsByClassName('user-card');
+    const now = Date.now();
+
+    Array.from(cards).forEach(card => {
+        const timestamp = card.getAttribute('data-timestamp');
+        const tag = card.querySelector('.last-seen-tag');
+        
+        if (timestamp && tag) {
+            const minutesElapsed = Math.floor((now - parseInt(timestamp)) / 60000);
+            tag.textContent = minutesElapsed === 0 ? "(À l'instant)" : `(Il y a ${minutesElapsed} min)`;
+        }
+    });
+}
+
+// ⏱️ NOUVEAU : Un timer client rafraîchit les labels de temps toutes les 30 secondes
+setInterval(updateTimeTags, 30000);
+
 function filterUsers(query) {
     const cleanQuery = query.toLowerCase().trim();
     const cards = usersGrid.getElementsByClassName('user-card');
@@ -72,12 +76,10 @@ function filterUsers(query) {
     });
 }
 
-// Écouteur sur le champ de recherche
 searchInput.addEventListener('input', (e) => {
     filterUsers(e.target.value);
 });
 
-// Détection et application du mode OBS
 const urlParams = new URLSearchParams(window.location.search);
 if (urlParams.get('obs') === 'true') {
     document.body.classList.add('obs-mode');

@@ -149,28 +149,37 @@ h1 {
 /* ==========================================================================
    👥 MODULE : SPECTATEURS ACTIFS (/users)
    ========================================================================== */
-/* 📐 Forcer la liste des spectateurs sur une seule colonne */
+/* 📐 LISTE DES SPECTATEURS : Mode Grille Adaptative par défaut (PC) */
 .user-list {
     list-style: none;
     padding: 0;
     margin: 0;
-    display: flex;
-    flex-direction: column;   /* Force l'alignement vertical sur une seule colonne */
-    gap: 8px;
-    max-height: 70vh;         /* Augmente la hauteur exploitable */
-    overflow-y: auto;         /* Scroll vertical si ça déborde */
+    
+    /* Utilisation d'une grille intelligente à 2 colonnes minimum sur PC */
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(45%, 1fr));
+    gap: 12px;
+    
+    max-height: 70vh;
+    overflow-y: auto;
     overflow-x: hidden;
+    padding-right: 6px;
 }
 
-/* Optimisation de la carte pour le format liste fine */
+/* Ajustement de la carte */
 .user-card {
     background: var(--almeris-medium, #2a1b40);
-    padding: 8px 12px;
+    padding: 10px 15px;
     border-radius: 6px;
     display: flex;
     align-items: center;
     justify-content: space-between;
     border: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+/* Cache l'élément quand la recherche filtre */
+.user-card.hidden {
+    display: none !important;
 }
 
 .user-card:hover {
@@ -353,10 +362,11 @@ body.obs-mode .chat-container {
     margin-bottom: 5px;
 }
 
-/* 🔍 OBS COMPACITÉ : Vue /users */
+/* 🎥 FORCE LE FORMAT EN COLONNE UNIQUE UNIQUEMENT POUR OBS */
 body.obs-mode .user-list {
-    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-    gap: 6px;
+    display: flex;
+    flex-direction: column;   /* Repasse en colonne simple et fine pour le dock d'OBS */
+    gap: 8px;
 }
 
 body.obs-mode .user-card {
