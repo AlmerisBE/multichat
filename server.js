@@ -96,6 +96,7 @@ async function bootModules() {
             if (platformConfig.useOAuth && !hasTokens) {
                 const authUrl = modulePlatform.getAuthUrl();
                 console.log(`[${platformName.toUpperCase()}] OAuth requis. URL de connexion générée.`);
+                console.log(authUrl);
                 
                 app.get(`/auth/${platformName}/callback`, async (req, res) => {
                     const code = req.query.code;

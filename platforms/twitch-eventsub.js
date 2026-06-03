@@ -64,9 +64,10 @@ async function connect(config, onStreamEvent) {
         }
     });
 
-    ws.on('close', () => {
-        console.log("[EventSub] Déconnecté de Twitch. Tentative de reconnexion dans 10 secondes...");
-        setTimeout(() => connect(config, onStreamEvent), 10000);
+    ws.on('close', (code, reason) => {
+        // Si la fermeture vient d'une erreur normale ou d'une perte de réseau, on reconnecte
+        console.log(`[EventSub] Déconnecté de Twitch (Code: ${code}). Tentative de reconnexion dans 15 secondes...`);
+        setTimeout(() => connect(config, onStreamEvent), 15000);
     });
 
     ws.on('error', (err) => {
