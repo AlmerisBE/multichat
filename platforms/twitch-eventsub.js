@@ -40,7 +40,7 @@ async function connect(config, onStreamEvent) {
                 // 3. Abonnements Offerts (Sub Gifts)
                 subscribeToEvent(sessionId, userId, 'channel.subscription.gift', '1');
                 // 4. Cheers (Bits)
-                subscribeToEvent(sessionId, userId, 'channel.cheer', '1');
+                subscribeToEvent(sessionId, userId, 'channel.cheer', '2');
             }
         }
 
