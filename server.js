@@ -34,6 +34,7 @@ Object.keys(config.platforms).forEach(platformName => {
             // 2. Si OAuth activé mais pas de token : on crée la route de connexion
             const authUrl = modulePlatform.getAuthUrl();
             console.log(`[${platformName.toUpperCase()}] OAuth requis. URL de connexion générée.`);
+            console.log(authUrl); // <-- LIGNE TEMPORAIRE
             
             // On crée dynamiquement une route sur notre serveur Express pour intercepter le retour de Google/Twitch
             app.get(`/auth/${platformName}/callback`, async (req, res) => {
