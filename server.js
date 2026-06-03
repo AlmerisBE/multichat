@@ -12,17 +12,15 @@ const io = new Server(server);
 
 app.use(express.static('public'));
 
-// 1. La racine '/' sert désormais le panneau d'accueil (le futur index.html)
+// --- LOGIQUE DE ROUTAGE ---
 app.get('/', (req, res) => {
     res.sendFile(path.join(__dirname, 'public/index.html'));
 });
 
-// 2. Le chat en direct est déplacé sur la route '/chat'
 app.get('/chat', (req, res) => {
     res.sendFile(path.join(__dirname, 'public/chat.html'));
 });
 
-// 3. La route des spectateurs reste inchangée
 app.get('/users', (req, res) => {
     res.sendFile(path.join(__dirname, 'public/users.html'));
 });
@@ -31,54 +29,96 @@ app.get('/activity', (req, res) => {
     res.sendFile(path.join(__dirname, 'public/activity.html'));
 });
 
+// --- DISPATCHERS DE FLUX ---
 function dispatchMessage(msg) {
     io.emit('chat-message', msg);
+    
+    // 💡 OPTIMISATION : Si l'auteur envoie un message dans le chat, 
+    // on met instantanément à jour son état de présence dans la liste !
+    if (msg.author && msg.platform) {
+        dispatchMemberList(msg.platform, [msg.author]);
+    }
 }
 
-io.on('connection', async (socket) => {
-    // Dès qu'une interface d'activité se connecte, on lui envoie l'historique récent de la BDD
-    try {
-        const history = await db.getRecentEvents(50);
-        socket.emit('activity-history', history);
-    } catch (err) {
-        console.error("[Server] Impossible d'envoyer l'historique d'activité :", err.message);
-    }
-});
-
 async function dispatchStreamEvent(event) {
-    // Format attendu de l'event : { platform, type, username, detail_text, timestamp }
     try {
-        // 1. Sauvegarde dans le fichier SQLite sur le NAS
         await db.logStreamEvent(event);
-        // 2. Envoi immédiat en temps réel à toutes les pages Web et panneaux OBS ouverts
         io.emit('new-stream-event', event);
     } catch (err) {
         console.error("[Server] Échec de l'enregistrement de l'événement :", err.message);
     }
 }
 
-// Stockage en mémoire des spectateurs actifs
-const activeViewers = {
-    twitch: new Set(),
-    youtube: new Set()
-};
+// ==========================================================================
+// ⏱️ GESTION DU HEATBEAT / SPECTATEURS ACTIFS (Version RAM ultra-rapide)
+// ==========================================================================
+const activeViewers = new Map(); 
+const INACTIVITY_THRESHOLD = 20 * 60 * 1000; // Un spectateur expire après 20 min d'inaction
 
 function dispatchMemberList(platform, members) {
-    // On ajoute les nouveaux membres détectés au Set de la plateforme
-    members.forEach(member => activeViewers[platform].add(member));
+    const now = Date.now();
 
-    // On prépare un tableau combiné propre pour le front-end
-    const combinedList = [
-        ...Array.from(activeViewers.twitch).map(name => ({ name, platform: 'twitch' })),
-        ...Array.from(activeViewers.youtube).map(name => ({ name, platform: 'youtube' }))
-    ];
+    members.forEach(member => {
+        // Clé unique insensible à la casse pour tuer définitivement les doublons de casse
+        const key = `${platform}-${member.toLowerCase()}`;
+        
+        activeViewers.set(key, {
+            name: member, // Conservation de la casse d'origine
+            platform: platform,
+            lastSeen: now // Enregistrement du timestamp actuel
+        });
+    });
 
-    // On émet la liste mise à jour et le décompte à tous les clients connectés
+    broadcastCleanMemberList();
+}
+
+/**
+ * Filtre, compte et envoie la liste nettoyée aux interfaces web connectées
+ */
+function broadcastCleanMemberList() {
+    const combinedList = Array.from(activeViewers.values());
+    
     io.emit('member-list-update', {
         viewers: combinedList,
         count: combinedList.length
     });
 }
+
+// Nettoyeur automatique de fantômes en tâche de fond (s'exécute toutes les minutes)
+setInterval(() => {
+    const now = Date.now();
+    let hasChanges = false;
+
+    for (const [key, viewer] of activeViewers.entries()) {
+        if (now - viewer.lastSeen > INACTIVITY_THRESHOLD) {
+            activeViewers.delete(key);
+            hasChanges = true;
+        }
+    }
+
+    // On ne bombarde le réseau que s'il y a eu des expulsions réelles
+    if (hasChanges) {
+        broadcastCleanMemberList();
+    }
+}, 60000);
+
+// --- PROTOCOLE SOCKET.IO CLIENTS ---
+io.on('connection', async (socket) => {
+    // 1. Envoi de l'historique d'activité
+    try {
+        const history = await db.getRecentEvents(50);
+        socket.emit('activity-history', history);
+    } catch (err) {
+        console.error("[Server] Impossible d'envoyer l'historique d'activité :", err.message);
+    }
+
+    // 2. Envoi immédiat de la liste actuelle des spectateurs pour éviter l'écran vide au chargement
+    const combinedList = Array.from(activeViewers.values());
+    socket.emit('member-list-update', {
+        viewers: combinedList,
+        count: combinedList.length
+    });
+});
 
 // --- INITIALISATION DES MODULES (100 % Agnostique et Épuré) ---
 async function bootModules() {
@@ -88,22 +128,15 @@ async function bootModules() {
 
         try {
             const modulePlatform = require(`./platforms/${platformName}`);
-            
-            // 1. Initialisation et lecture des tokens en BDD
             const hasTokens = modulePlatform.init ? await modulePlatform.init(platformConfig) : true;
 
-            // 2. ÉLÉGANCE : Si le module expose des routes HTTP privées, server.js les monte automatiquement
             if (modulePlatform.router) {
-                // Toutes les routes du module seront préfixées par /auth/nom_plateforme
                 app.use(`/auth/${platformName}`, modulePlatform.router);
             }
 
             if (platformConfig.useOAuth && !hasTokens) {
-                // On prévient juste dans les logs que l'OAuth est en attente
-                const authUrl = modulePlatform.getAuthUrl();
                 console.log(`[${platformName.toUpperCase()}] OAuth requis. URL de connexion disponible.`);
             } else {
-                // Démarrage normal si les tokens existent déjà
                 modulePlatform.connect(platformConfig, dispatchMessage, dispatchMemberList, dispatchStreamEvent);
             }
             
@@ -113,15 +146,14 @@ async function bootModules() {
     }
 }
 
-// Lancement du chargement
 bootModules();
 
-// Route d'envoi de message (Futur : Votre interface web appellera cette route pour envoyer un message)
+// --- API ENVOI DE MESSAGES ---
 app.post('/api/send', express.json(), (req, res) => {
     const { platform, text } = req.body;
     try {
         const modulePlatform = require(`./platforms/${platform}`);
-        modulePlatform.sendMessage(text); // Méthode à implémenter plus tard
+        modulePlatform.sendMessage(text);
         res.json({ success: true });
     } catch (e) {
         res.status(500).json({ error: e.message });
