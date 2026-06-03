@@ -92,7 +92,7 @@ function connect(config, onMessage, onMemberListUpdate) {
     
     // Configuration de base du client TMI
     const tmiConfig = {
-        options: { debug: true }, // Passez à true ici si vous voulez voir le dialogue IRC brut
+        options: { debug: false }, // Passez à true ici si vous voulez voir le dialogue IRC brut
         connection: { reconnect: true, secure: true },
         channels: [channelName]
     };

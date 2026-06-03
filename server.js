@@ -27,7 +27,7 @@ app.get('/users', (req, res) => {
 });
 
 function dispatchMessage(msg) {
-    io.emit('new-message', msg);
+    io.emit('chat-message', msg);
 }
 
 // Stockage en mémoire des spectateurs actifs
