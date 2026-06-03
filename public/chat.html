@@ -101,6 +101,12 @@
         messagesUl.appendChild(li);
         messagesUl.scrollTop = messagesUl.scrollHeight;
     });
+
+    // Détection du mode OBS
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.get('obs') === 'true') {
+        document.body.classList.add('obs-mode');
+    }
 </script>
 </body>
 </html>

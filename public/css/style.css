@@ -120,3 +120,23 @@ h1 {
 .twitch { background-color: var(--twitch-color); color: #fff; }
 .youtube { background-color: var(--youtube-color); color: #fff; }
 .hidden { display: none !important; }
+
+/* --- CONFIGURATION SPÉCIFIQUE POUR OBS --- */
+
+/* Lorsque le body possède la classe .obs-mode, on cache les éléments inutiles */
+body.obs-mode {
+    padding: 10px; /* On réduit l'espace autour pour gagner de la place */
+}
+
+body.obs-mode h1,
+body.obs-mode .nav-menu {
+    display: none !important; /* Disparition du titre et des menus */
+}
+
+body.obs-mode .container {
+    max-width: 100%; /* Le contenu prend toute la largeur du panneau OBS */
+}
+
+body.obs-mode .chat-container {
+    height: calc(100vh - 70px); /* Le chat s'adapte à la hauteur de la fenêtre OBS */
+}
