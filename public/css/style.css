@@ -313,11 +313,37 @@ h1 {
    📺 CONFIGURATION SURCHARGE SPECIFIQUE POUR OBS (Toujours à la toute fin)
    ========================================================================== */
 
-/* Masquages globaux en mode OBS */
+/* ========================================================================== */
+/* 🎥 OPTIMISATIONS ET MASQUAGES EN MODE OBS (?obs=true)                      */
+/* ========================================================================== */
+
+/* 1. RÈGLES ABSOLUMENT GLOBALES À TOUTES LES PAGES EN MODE OBS */
 body.obs-mode h1,
-body.obs-mode .nav-menu,
-body.obs-mode .chat-container + .stats-bar { 
+body.obs-mode .nav-menu { 
     display: none !important;
+}
+
+/* 2. RÈGLES CIBLÉES PAR PAGE GRÂCE AUX CLASSES SPECIFIQUES */
+
+/* 💬 Sur la page du Chat uniquement : on cache la barre de stats */
+body.obs-mode.page-chat .stats-bar {
+    display: none !important;
+}
+
+/* 👥 Sur la page des Spectateurs uniquement : on garde et on soigne la barre de stats */
+body.obs-mode.page-users .stats-bar {
+    display: block !important;
+    background: var(--almeris-dark, #1f1235);
+    padding: 8px 12px;
+    border-radius: 6px;
+    margin-bottom: 10px;
+    font-weight: bold;
+    border-left: 3px solid var(--almeris-bright, #00ffcc);
+}
+
+/* 🔔 Sur la page d'Activité uniquement (si vous souhaitez la masquer ou la styliser plus tard) */
+body.obs-mode.page-activity .stats-bar {
+    /* Libre à vous d'ajouter une règle ici si besoin */
 }
 
 /* Structure fluide du conteneur OBS */
