@@ -88,11 +88,11 @@ async function handleCallback(code) {
  * Connexion au Chat (Anonyme ou Authentifiée)
  */
 function connect(config, onMessage, onMemberListUpdate) {
-    const channelName = config.channel.toLowerCase();
+    const channelName = config.channel.toLowerCase().trim();
     
     // Configuration de base du client TMI
     const tmiConfig = {
-        options: { debug: false },
+        options: { debug: false }, // Passez à true ici si vous voulez voir le dialogue IRC brut
         connection: { reconnect: true, secure: true },
         channels: [channelName]
     };
@@ -110,34 +110,20 @@ function connect(config, onMessage, onMemberListUpdate) {
 
     client = new tmi.client(tmiConfig);
 
-    // Écoute des messages
+    // ==========================================================================
+    // 💬 UN UNIQUE ÉCOUTEUR DE MESSAGE (FUSIONNÉ ET PROPRE)
+    // ==========================================================================
     client.on('message', (channel, tags, message, self) => {
-        if (self) return; // Ignore nos propres messages si on écrit un jour
+        if (self) return; // Ignore nos propres messages
 
-        onMessage({
-            platform: 'twitch',
-            author: tags['display-name'] || tags.username,
-            text: message,
-            color: tags.color || '#6441A5',
-            timestamp: Date.now()
-        });
-    });
-
-    // Écoute des utilisateurs qui rejoignent le chat
-    client.on('join', (channel, username, self) => {
-        // On normalise le nom (Twitch renvoie souvent en minuscules via join)
-        if (onMemberListUpdate) {
-            onMemberListUpdate('twitch', [username]);
-        }
-    });
-
-    // Astuce de sécurité : on capture aussi l'auteur de chaque message envoyé
-    client.on('message', (channel, tags, message, self) => {
-        if (self) return;
-        
         const author = tags['display-name'] || tags.username;
-        if (onMemberListUpdate) onMemberListUpdate('twitch', [author]);
 
+        // 1. Anticipation /users : On capture l'auteur pour mettre à jour la liste des spectateurs
+        if (onMemberListUpdate) {
+            onMemberListUpdate('twitch', [author]);
+        }
+
+        // 2. Envoi du message à l'interface de discussion (Socket.io)
         onMessage({
             platform: 'twitch',
             author: author,
@@ -147,6 +133,15 @@ function connect(config, onMessage, onMemberListUpdate) {
         });
     });
 
+    // Écoute des utilisateurs qui rejoignent physiquement le chat
+    client.on('join', (channel, username, self) => {
+        if (self) return;
+        if (onMemberListUpdate) {
+            onMemberListUpdate('twitch', [username]);
+        }
+    });
+
+    // Connexion finale au serveur de Twitch
     client.connect().catch(err => console.error("[Twitch] Erreur de connexion IRC :", err.message));
 }
 
