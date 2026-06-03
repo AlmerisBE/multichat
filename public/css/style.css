@@ -140,11 +140,6 @@ body.obs-mode {
     flex-direction: column;
 }
 
-body.obs-mode h1,
-body.obs-mode .nav-menu {
-    display: none !important;
-}
-
 body.obs-mode .container {
     max-width: 100% !important;
     width: 100% !important;
