@@ -1,8 +1,8 @@
 const sqlite3 = require('sqlite3').verbose();
 const path = require('path');
 
-// Le fichier sera stocké à la racine du projet et survivra aux redémarrages Docker
-const dbPath = path.join(__dirname, '../multichat.db');
+// On remonte d'un niveau (..) puis on descend dans le dossier 'data'
+const dbPath = path.join(__dirname, '../data/multichat.db');
 const db = new sqlite3.Database(dbPath);
 
 // Initialisation de la table des tokens
