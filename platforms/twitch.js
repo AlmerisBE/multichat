@@ -64,7 +64,7 @@ function connect(config, onMessage, onMemberListUpdate, onStreamEvent) {
     const channelName = config.channel.toLowerCase().trim();
     
     const tmiConfig = {
-        options: { debug: false },
+        options: { debug: true },
         connection: { reconnect: true, secure: true },
         channels: [channelName]
     };
@@ -81,12 +81,28 @@ function connect(config, onMessage, onMemberListUpdate, onStreamEvent) {
 
     client = new tmi.client(tmiConfig);
 
-    // 💬 ÉCOUTEUR DE MESSAGES STANDARD
+    // 💬 ÉCOUTEUR DE MESSAGES STANDARD + DÉTECTION DES RECOMPENSES DE POINTS
     client.on('message', (channel, tags, message, self) => {
         if (self) return;
         const author = tags['display-name'] || tags.username;
         if (onMemberListUpdate) onMemberListUpdate('twitch', [author]);
 
+        // --- VERIFICATION RECOMPENSE DE POINTS (REDEEM) ---
+        // Si le tag 'custom-reward-id' existe, c'est que ce message est un redeem !
+        if (tags['custom-reward-id'] && onStreamEvent) {
+            onStreamEvent({
+                platform: 'twitch',
+                type: 'redeem',
+                username: author,
+                // On essaie d'attraper le nom de la récompense s'il est dispo, sinon on met un texte générique
+                detail_text: `A activé une récompense : "${message}"`, 
+                timestamp: Date.now()
+            });
+            // On peut s'arrêter là si on ne veut pas que la récompense s'affiche AUSSI comme un message de chat normal
+            return; 
+        }
+
+        // --- MESSAGE CHAT STANDARD ---
         onMessage({
             platform: 'twitch',
             author: author,
