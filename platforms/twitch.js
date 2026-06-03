@@ -35,7 +35,7 @@ function getAuthUrl() {
         client_id: clientId,
         redirect_uri: redirectUri,
         response_type: 'code',
-        scope: 'chat:read channel:read:redemptions'
+        scope: 'chat:read channel:read:redemptions channel:read:subscriptions channel:read:cheers'
     });
     return `${baseUrl}?${params.toString()}`;
 }
