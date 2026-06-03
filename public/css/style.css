@@ -123,20 +123,32 @@ h1 {
 
 /* --- CONFIGURATION SPÉCIFIQUE POUR OBS --- */
 
-/* Lorsque le body possède la classe .obs-mode, on cache les éléments inutiles */
+/* On force le body en mode OBS à prendre toute la hauteur de la fenêtre OBS sans scroll global */
 body.obs-mode {
-    padding: 10px; /* On réduit l'espace autour pour gagner de la place */
+    padding: 10px;
+    height: 100vh;
+    box-sizing: border-box;
+    overflow: hidden; /* Évite la double barre de défilement */
+    display: flex;
+    flex-direction: column;
 }
 
 body.obs-mode h1,
 body.obs-mode .nav-menu {
-    display: none !important; /* Disparition du titre et des menus */
+    display: none !important;
 }
 
 body.obs-mode .container {
-    max-width: 100%; /* Le contenu prend toute la largeur du panneau OBS */
+    max-width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
 }
 
+/* La barre de stats garde sa taille, mais le chat prend tout le reste de l'espace disponible */
 body.obs-mode .chat-container {
-    height: calc(100vh - 70px); /* Le chat s'adapte à la hauteur de la fenêtre OBS */
+    flex: 1; 
+    height: auto; /* On laisse Flexbox gérer la hauteur exacte */
+    margin-top: 10px;
+    margin-bottom: 5px;
 }
