@@ -1,62 +1,145 @@
 const tmi = require('tmi.js');
+const axios = require('axios');
+const db = require('../core/database');
 
 let client = null;
+let twitchTokens = null;
+
+// Variables pour l'application Twitch (générées dans la console Dev)
+const clientId = process.env.TWITCH_CLIENT_ID;
+const clientSecret = process.env.TWITCH_CLIENT_SECRET;
+const redirectUri = 'https://multichat.home.almeris.net/auth/twitch/callback';
 
 /**
- * Initialise et connecte le module Twitch
- * @param {Object} config - Extrait de config.json (contient le nom de la chaîne)
- * @param {Function} onMessage - Le callback du script principal (dispatchMessage)
+ * Initialise le module Twitch et cherche des jetons existants en BDD
  */
-function connect(config, onMessage) {
-    console.log(`[Twitch] Module activé pour la chaîne : ${config.channel}`);
+async function init(platformConfig) {
+    if (!platformConfig.useOAuth) {
+        return true; // En mode anonyme, pas besoin de jetons
+    }
 
-    // Configuration du client Twitch en mode anonyme (lecture seule)
-    client = new tmi.Client({
-        options: { debug: false },
-        connection: {
-            reconnect: true,
-            secure: true
-        },
-        channels: [config.channel]
-    });
+    if (!clientId || !clientSecret) {
+        console.error("[Twitch] Erreur : TWITCH_CLIENT_ID ou SECRET manquant dans le .env");
+        return false;
+    }
 
-    // Connexion au serveur de chat Twitch (IRC)
-    client.connect()
-        .then(() => console.log(`[Twitch] Connecté avec succès au chat de ${config.channel}`))
-        .catch(err => console.error('[Twitch] Erreur de connexion initialisation:', err));
+    try {
+        // Chargement des jetons persistants depuis SQLite
+        twitchTokens = await db.getTokens('twitch');
+        if (twitchTokens) {
+            console.log("[Twitch] Jetons OAuth persistants chargés depuis la base de données.");
+            return true;
+        }
+    } catch (e) {
+        console.error("[Twitch] Erreur lors du chargement des jetons Twitch BDD :", e.message);
+    }
 
-    // Écoute des messages du chat
-    client.on('message', (channel, tags, message, self) => {
-        // Sécurité : ignorer les messages du bot lui-même s'il y en a un
-        if (self) return;
-
-        // Extraction de la couleur de l'utilisateur (optionnel, mais sympa pour le CSS !)
-        const userColor = tags['color'] || '#9146FF'; // Violet Twitch par défaut
-
-        // Standardisation du message pour le chef d'orchestre (server.js)
-        const messageStandardise = {
-            platform: 'twitch',
-            author: tags['display-name'] || tags['username'],
-            text: message,
-            color: userColor,
-            timestamp: Date.now()
-        };
-
-        // Envoi du message standardisé au script principal
-        onMessage(messageStandardise);
-    });
+    return false;
 }
 
 /**
- * Déconnecte proprement le client Twitch lors de l'arrêt du serveur
+ * Génère l'URL d'autorisation Twitch
  */
-function disconnect() {
-    if (client) {
-        client.disconnect()
-            .then(() => console.log('[Twitch] Déconnecté proprement.'))
-            .catch(err => console.error('[Twitch] Erreur lors de la déconnexion:', err));
+function getAuthUrl() {
+    // Scopes demandés : chat:read (lire), chat:write (répondre), moderation:read (membres/modérateurs)
+    const scopes = encodeURIComponent('chat:read chat:write moderation:read');
+    return `https://id.twitch.tv/oauth2/authorize?client_id=${clientId}&redirect_uri=${encodeURIComponent(redirectUri)}&response_type=code&scope=${scopes}`;
+}
+
+/**
+ * Échange le code temporaire de Twitch contre les jetons définitifs
+ */
+async function handleCallback(code) {
+    try {
+        const response = await axios.post('https://id.twitch.tv/oauth2/token', null, {
+            params: {
+                client_id: clientId,
+                client_secret: clientSecret,
+                code: code,
+                grant_type: 'authorization_code',
+                redirect_uri: redirectUri
+            }
+        });
+
+        twitchTokens = response.data;
+        
+        // Sauvegarde physique dans le fichier SQLite du NAS
+        await db.saveTokens('twitch', twitchTokens);
+        console.log("[Twitch] Authentification OAuth réussie et jetons sauvegardés en BDD !");
+        return true;
+    } catch (error) {
+        console.error("[Twitch] Erreur lors de l'échange du code OAuth Twitch :", error.response?.data || error.message);
+        return false;
     }
 }
 
-// Exportation des fonctions selon le contrat de notre architecture
-module.exports = { connect, disconnect };
+/**
+ * Connexion au Chat (Anonyme ou Authentifiée)
+ */
+function connect(config, onMessage, onMemberListUpdate) {
+    const channelName = config.channel.toLowerCase();
+    
+    // Configuration de base du client TMI
+    const tmiConfig = {
+        options: { debug: false },
+        connection: { reconnect: true, secure: true },
+        channels: [channelName]
+    };
+
+    // Si l'OAuth est activé et qu'on a des jetons, on s'identifie auprès du serveur IRC de Twitch
+    if (config.useOAuth && twitchTokens) {
+        console.log(`[Twitch] Connexion authentifiée (OAuth) à la chaîne : ${config.channel}`);
+        tmiConfig.identity = {
+            username: channelName, // Votre nom d'utilisateur Twitch
+            password: `oauth:${twitchTokens.access_token}` // Le jeton d'accès sert de mot de passe IRC
+        };
+    } else {
+        console.log(`[Twitch] Connexion anonyme à la chaîne : ${config.channel}`);
+    }
+
+    client = new tmi.client(tmiConfig);
+
+    // Écoute des messages
+    client.on('message', (channel, tags, message, self) => {
+        if (self) return; // Ignore nos propres messages si on écrit un jour
+
+        onMessage({
+            platform: 'twitch',
+            author: tags['display-name'] || tags.username,
+            text: message,
+            color: tags.color || '#6441A5',
+            timestamp: Date.now()
+        });
+    });
+
+    // Écoute des utilisateurs qui rejoignent le chat (Anticipation /users)
+    client.on('join', (channel, username, self) => {
+        if (onMemberListUpdate) {
+            // Pour l'instant on simule une mise à jour brute avec le nouvel arrivant
+            onMemberListUpdate('twitch', [username]);
+        }
+    });
+
+    client.connect().catch(err => console.error("[Twitch] Erreur de connexion IRC :", err.message));
+}
+
+/**
+ * Permmettra d'envoyer un message sur le chat (Anticipation Étape 2)
+ */
+function sendMessage(text, channel) {
+    if (client && client.readyState() === "OPEN") {
+        client.say(channel, text).catch(err => console.error("[Twitch] Échec envoi message :", err));
+    } else {
+        console.error("[Twitch] Impossible d'envoyer le message, client non connecté.");
+    }
+}
+
+function disconnect() {
+    if (client) {
+        client.disconnect();
+        client = null;
+        console.log("[Twitch] Module déconnecté.");
+    }
+}
+
+module.exports = { init, getAuthUrl, handleCallback, connect, disconnect, sendMessage };
