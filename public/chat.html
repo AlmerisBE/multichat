@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MultiChat Almeris - Chat</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <style>
+        .chat-container {
+            display: flex;
+            flex-direction: column;
+            height: 65vh;
+            background: rgba(255, 255, 255, 0.03);
+            border: 2px solid var(--almeris-medium);
+            border-radius: 8px;
+            margin-top: 20px;
+            overflow: hidden;
+        }
+        .chat-messages {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            list-style: none;
+            margin: 0;
+        }
+        .message-item {
+            margin-bottom: 12px;
+            line-height: 1.5;
+            padding: 8px 12px;
+            background: rgba(255, 255, 255, 0.02);
+            border-radius: 6px;
+            border-left: 3px solid transparent;
+        }
+        .message-item.twitch { border-left-color: var(--twitch-color); }
+        .message-item.youtube { border-left-color: var(--youtube-color); }
+        
+        .msg-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 4px;
+        }
+        .msg-author { font-weight: 700; }
+        .msg-text { color: var(--text-pure); word-break: break-word; }
+
+        .nav-menu { display: flex; gap: 15px; margin-bottom: 25px; }
+        .nav-link {
+            color: var(--text-muted);
+            text-decoration: none;
+            padding: 8px 16px;
+            background: var(--almeris-medium);
+            border: 1px solid var(--border-subtle);
+            border-radius: 6px;
+            font-weight: 600;
+            transition: all 0.2s;
+        }
+        .nav-link:hover {
+            background: var(--almeris-light);
+            color: var(--text-pure);
+            border-color: var(--almeris-bright);
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>MultiChat Almeris</h1>
+    
+    <nav class="nav-menu">
+        <a href="/" class="nav-link">🏠 Accueil HUB</a>
+        <a href="/chat" class="nav-link" style="border-color: var(--almeris-bright); color: #fff;">💬 Chat Combiné</a>
+        <a href="/users" class="nav-link">👥 Spectateurs</a>
+    </nav>
+
+    <div class="stats-bar">
+        Flux de Discussion en Direct
+    </div>
+
+    <div class="chat-container">
+        <ul id="messages" class="chat-messages"></ul>
+    </div>
+</div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script>
+    const socket = io();
+    const messagesUl = document.getElementById('messages');
+
+    socket.on('chat-message', (msg) => {
+        const li = document.createElement('li');
+        li.className = `message-item ${msg.platform}`;
+        
+        li.innerHTML = `
+            <div class="msg-header">
+                <span class="platform-badge ${msg.platform}">${msg.platform}</span>
+                <span class="msg-author" style="color: ${msg.color}">${msg.author}</span>
+            </div>
+            <div class="msg-text">${msg.text}</div>
+        `;
+        
+        messagesUl.appendChild(li);
+        messagesUl.scrollTop = messagesUl.scrollHeight;
+    });
+</script>
+</body>
+</html>

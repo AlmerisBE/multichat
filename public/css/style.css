@@ -1,0 +1,122 @@
+/* Importation de la police officielle Exo depuis Google Fonts */
+@import url('https://fonts.googleapis.com/css2?family=Exo:wght@400;600;700&display=swap');
+
+:root {
+    /* Base de la charte Almeris */
+    --almeris-dark: #2e0a37;       /* Fond d'écran */
+    --almeris-medium: #521262;     /* Cartes, en-têtes */
+    --almeris-light: #761a8d;      /* Éléments interactifs secondaires */
+    --almeris-bright: #9a22b8;     /* Accents primaires / Boutons actifs */
+    
+    /* Neutres */
+    --text-pure: #ffffff;
+    --text-muted: #e6e6e6;
+    --border-subtle: rgba(255, 255, 255, 0.1);
+    
+    /* Plateformes */
+    --twitch-color: #6441A5;
+    --youtube-color: #FF0000;
+}
+
+body {
+    font-family: 'Exo', sans-serif;
+    background-color: var(--almeris-dark);
+    color: var(--text-muted);
+    margin: 0;
+    padding: 30px;
+    -webkit-font-smoothing: antialiased;
+}
+
+.container {
+    max-width: 900px;
+    margin: 0 auto;
+}
+
+h1 {
+    font-family: 'Exo', sans-serif;
+    font-weight: 700;
+    color: var(--text-pure);
+    margin-bottom: 5px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
+/* Barre de statistiques / Compteur */
+.stats-bar {
+    background: var(--almeris-medium);
+    padding: 18px;
+    border-radius: 8px;
+    margin-bottom: 25px;
+    font-size: 1.2rem;
+    font-weight: 600;
+    color: var(--text-pure);
+    border-left: 5px solid var(--almeris-bright);
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+}
+
+/* Barre de recherche style Almeris */
+.search-box {
+    width: 100%;
+    padding: 14px 20px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 2px solid var(--almeris-medium);
+    border-radius: 8px;
+    color: var(--text-pure);
+    font-size: 1rem;
+    font-family: 'Exo', sans-serif;
+    box-sizing: border-box;
+    margin-bottom: 25px;
+    transition: all 0.2s ease;
+}
+
+.search-box:focus {
+    outline: none;
+    border-color: var(--almeris-bright);
+    background: rgba(255, 255, 255, 0.08);
+    box-shadow: 0 0 10px rgba(154, 34, 184, 0.3);
+}
+
+/* Grille et Cartes Utilisateurs */
+.user-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 15px;
+}
+
+.user-card {
+    background: var(--almeris-medium);
+    padding: 15px 20px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border: 1px solid var(--border-subtle);
+    transition: transform 0.2s ease, border-color 0.2s ease;
+}
+
+.user-card:hover {
+    transform: translateY(-2px);
+    border-color: var(--almeris-bright);
+}
+
+.user-card span {
+    font-weight: 600;
+    color: var(--text-pure);
+}
+
+/* Badges Plateformes */
+.platform-badge {
+    font-size: 0.75rem;
+    padding: 4px 10px;
+    border-radius: 20px;
+    text-transform: uppercase;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+}
+
+.twitch { background-color: var(--twitch-color); color: #fff; }
+.youtube { background-color: var(--youtube-color); color: #fff; }
+.hidden { display: none !important; }

@@ -11,7 +11,17 @@ const io = new Server(server);
 
 app.use(express.static('public'));
 
-// Route pour l'interface des utilisateurs
+// 1. La racine '/' sert désormais le panneau d'accueil (le futur index.html)
+app.get('/', (req, res) => {
+    res.sendFile(path.join(__dirname, 'public/index.html'));
+});
+
+// 2. Le chat en direct est déplacé sur la route '/chat'
+app.get('/chat', (req, res) => {
+    res.sendFile(path.join(__dirname, 'public/chat.html'));
+});
+
+// 3. La route des spectateurs reste inchangée
 app.get('/users', (req, res) => {
     res.sendFile(path.join(__dirname, 'public/users.html'));
 });
