@@ -2,11 +2,13 @@
   "platforms": {
     "twitch": {
       "enabled": true,
-      "channel": "Almeris"
+      "channel": "Almeris",
+      "useOAuth": false
     },
     "youtube": {
       "enabled": true,
-      "channelId": "UCaJxRcDnptNuMXmvmTmigzA"
+      "channelId": "UCaJxRcDnptNuMXmvmTmigzA",
+      "useOAuth": false
     }
   }
 }
