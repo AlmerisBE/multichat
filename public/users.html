@@ -19,74 +19,28 @@
     </nav>
 
     <div class="stats-bar">
-        Total Connectés : <span id="total-count">0</span>
+        Total Actifs : <span id="total-count">0</span>
     </div>
 
     <input type="text" id="search" class="search-box" placeholder="Rechercher un spectateur Almeris...">
 
-    <ul id="users-grid" class="user-list">
-        </ul>
+    <ul id="users-grid" class="user-list"></ul>
 </div>
 
+<template id="user-row-template">
+    <li class="user-card">
+        <div class="user-info">
+            <i class="bi bi-person-fill user-avatar"></i>
+            <span class="user-name"></span>
+            <small class="last-seen-tag"></small>
+        </div>
+        <span class="platform-badge">
+            <i class="platform-icon bi"></i>
+        </span>
+    </li>
+</template>
+
 <script src="/socket.io/socket.io.js"></script>
-<script>
-    const socket = io();
-    let allViewers = [];
-
-    const searchInput = document.getElementById('search');
-    const totalCountSpan = document.getElementById('total-count');
-    const usersGrid = document.getElementById('users-grid');
-
-    socket.on('member-list-update', (data) => {
-        allViewers = data.viewers;
-        totalCountSpan.textContent = data.count;
-        renderList(allViewers);
-    });
-
-    function renderList(viewers) {
-        usersGrid.innerHTML = '';
-        
-        viewers.forEach(viewer => {
-            const li = document.createElement('li');
-            li.className = 'user-card';
-            li.setAttribute('data-name', viewer.name.toLowerCase());
-            
-            // Sélection de l'icône selon la plateforme
-            const iconClass = viewer.platform === 'twitch' ? 'bi-twitch' : 'bi-youtube';
-            
-            li.innerHTML = `
-                <span>${viewer.name}</span>
-                <span class="platform-icon ${viewer.platform}"><i class="bi ${iconClass}"></i></span>
-            `;
-            usersGrid.appendChild(li);
-        });
-        
-        filterUsers(searchInput.value);
-    }
-
-    function filterUsers(query) {
-        const cleanQuery = query.toLowerCase().trim();
-        const cards = usersGrid.getElementsByClassName('user-card');
-        
-        Array.from(cards).forEach(card => {
-            const name = card.getAttribute('data-name');
-            if (name.includes(cleanQuery)) {
-                card.classList.remove('hidden');
-            } else {
-                card.classList.add('hidden');
-            }
-        });
-    }
-
-    searchInput.addEventListener('input', (e) => {
-        filterUsers(e.target.value);
-    });
-
-    // Détection du mode OBS
-    const urlParams = new URLSearchParams(window.location.search);
-    if (urlParams.get('obs') === 'true') {
-        document.body.classList.add('obs-mode');
-    }
-</script>
+<script src="/js/users.js"></script>
 </body>
 </html>
