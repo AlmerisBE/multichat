@@ -80,6 +80,40 @@ function dispatchMemberList(platform, members) {
     });
 }
 
+// Route pour forcer la ré-authentification Twitch avec les nouveaux Scopes
+app.get('/auth/twitch/force', async (req, res) => {
+    try {
+        const sqlite3 = require('sqlite3').verbose();
+        const path = require('path');
+        const dbPath = path.join(__dirname, 'data/multichat.db');
+        const db = new sqlite3.Database(dbPath);
+
+        // 1. On supprime l'ancien jeton obsolète de la BDD
+        db.run(`DELETE FROM oauth_tokens WHERE platform = 'twitch'`, async (err) => {
+            if (err) {
+                return res.status(500).send("Erreur lors du nettoyage de la BDD : " + err.message);
+            }
+
+            // 2. On récupère dynamiquement le module Twitch pour générer l'URL toute neuve
+            const twitchModule = require('./platforms/twitch');
+            // On s'assure que le module charge l'environnement (Client ID, etc.)
+            await twitchModule.init(config.platforms.twitch); 
+            
+            const newAuthUrl = twitchModule.getAuthUrl();
+
+            if (newAuthUrl) {
+                // 3. On redirige automatiquement votre navigateur vers Twitch !
+                console.log("[Main] Redirection forcée vers Twitch OAuth demandée via le Web.");
+                res.redirect(newAuthUrl);
+            } else {
+                res.status(500).send("Impossible de générer l'URL Twitch. Vérifiez votre fichier .env");
+            }
+        });
+    } catch (e) {
+        res.status(500).send("Erreur système : " + e.message);
+    }
+});
+
 // --- INITIALISATION DES MODULES ---
 // On utilise une fonction asynchrone pour gérer proprement la base de données
 async function bootModules() {
