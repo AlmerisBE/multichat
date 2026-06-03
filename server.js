@@ -20,43 +20,44 @@ function dispatchMemberList(platform, members) {
 }
 
 // --- INITIALISATION DES MODULES ---
-Object.keys(config.platforms).forEach(platformName => {
-    const platformConfig = config.platforms[platformName];
-    if (!platformConfig.enabled) return;
+// On utilise une fonction asynchrone pour gérer proprement la base de données
+async function bootModules() {
+    for (const platformName of Object.keys(config.platforms)) {
+        const platformConfig = config.platforms[platformName];
+        if (!platformConfig.enabled) continue;
 
-    try {
-        const modulePlatform = require(`./platforms/${platformName}`);
-        
-        // 1. Initialisation du module (recherche de tokens existants)
-        const hasTokens = modulePlatform.init ? modulePlatform.init(platformConfig) : true;
-
-        if (platformConfig.useOAuth && !hasTokens) {
-            // 2. Si OAuth activé mais pas de token : on crée la route de connexion
-            const authUrl = modulePlatform.getAuthUrl();
-            console.log(`[${platformName.toUpperCase()}] OAuth requis. URL de connexion générée.`);
-            console.log(authUrl); // <-- LIGNE TEMPORAIRE
+        try {
+            const modulePlatform = require(`./platforms/${platformName}`);
             
-            // On crée dynamiquement une route sur notre serveur Express pour intercepter le retour de Google/Twitch
-            app.get(`/auth/${platformName}/callback`, async (req, res) => {
-                const code = req.query.code;
-                const success = await modulePlatform.handleCallback(code);
-                if (success) {
-                    res.send("Authentification réussie ! Vous pouvez fermer cette fenêtre.");
-                    modulePlatform.connect(platformConfig, dispatchMessage, dispatchMemberList);
-                } else {
-                    res.status(400).send("Échec de l'authentification.");
-                }
-            });
-        } else {
-            // 3. Mode classique (Anonyme actuel) ou OAuth déjà connecté
-            // On passe maintenant deux callbacks : un pour les messages, un pour les membres !
-            modulePlatform.connect(platformConfig, dispatchMessage, dispatchMemberList);
+            // On ajoute le 'await' ici car init() va lire le fichier SQLite
+            const hasTokens = modulePlatform.init ? await modulePlatform.init(platformConfig) : true;
+
+            if (platformConfig.useOAuth && !hasTokens) {
+                const authUrl = modulePlatform.getAuthUrl();
+                console.log(`[${platformName.toUpperCase()}] OAuth requis. URL de connexion générée.`);
+                
+                app.get(`/auth/${platformName}/callback`, async (req, res) => {
+                    const code = req.query.code;
+                    const success = await modulePlatform.handleCallback(code);
+                    if (success) {
+                        res.send("Authentification réussie ! Vous pouvez fermer cette fenêtre.");
+                        modulePlatform.connect(platformConfig, dispatchMessage, dispatchMemberList);
+                    } else {
+                        res.status(400).send("Échec de l'authentification.");
+                    }
+                });
+            } else {
+                modulePlatform.connect(platformConfig, dispatchMessage, dispatchMemberList);
+            }
+            
+        } catch (err) {
+            console.error(`[Main] Erreur module ${platformName}:`, err.message);
         }
-        
-    } catch (err) {
-        console.error(`[Main] Erreur module ${platformName}:`, err.message);
     }
-});
+}
+
+// Lancement du chargement
+bootModules();
 
 // Route d'envoi de message (Futur : Votre interface web appellera cette route pour envoyer un message)
 app.post('/api/send', express.json(), (req, res) => {

@@ -1,5 +1,6 @@
 const { google } = require('googleapis');
 const axios = require('axios'); // Conservé pour le polling du chat si nécessaire
+const db = require('../core/database');
 
 let scanIntervalId = null;
 let liveCheckIntervalId = null;
@@ -13,21 +14,31 @@ let oauth2Client = null;
  * Initialise le client OAuth2 avec les clés du fichier .env
  * @returns {boolean} true si des tokens validés existent déjà, false sinon
  */
-function init(platformConfig) {
+// Modifiez la signature pour accepter async
+async function init(platformConfig) {
     const clientId = process.env.YOUTUBE_CLIENT_ID;
     const clientSecret = process.env.YOUTUBE_CLIENT_SECRET;
-    // L'URL de redirection pointant vers notre Reverse Proxy HTTPS
     const redirectUri = 'https://multichat.home.almeris.net/auth/youtube/callback';
 
     if (!clientId || !clientSecret) {
-        console.error("[YouTube] Erreur : YOUTUBE_CLIENT_ID ou SECRET manquant dans le .env");
+        console.error("[YouTube] Erreur : YOUTUBE_CLIENT_ID ou SECRET manquant");
         return false;
     }
 
     oauth2Client = new google.auth.OAuth2(clientId, clientSecret, redirectUri);
 
-    // À TERME : On chargera les tokens depuis la base de données ici.
-    // Pour l'instant, on retourne false pour forcer le premier cycle de connexion.
+    try {
+        // On cherche si des jetons existent en base de données
+        const savedTokens = await db.getTokens('youtube');
+        if (savedTokens) {
+            oauth2Client.setCredentials(savedTokens);
+            console.log("[YouTube] Jetons OAuth persistants chargés depuis la base de données.");
+            return true; // Évite de demander une reconnexion !
+        }
+    } catch (e) {
+        console.error("[YouTube] Erreur lors du chargement des jetons BDD :", e.message);
+    }
+
     return false;
 }
 
@@ -54,10 +65,11 @@ async function handleCallback(code) {
     try {
         const { tokens } = await oauth2Client.getToken(code);
         oauth2Client.setCredentials(tokens);
-        
-        console.log("[YouTube] Authentification OAuth réussie et jetons enregistrés !");
-        // À TERME : Sauvegarder 'tokens' (surtout le tokens.refresh_token) en BDD SQLite ici.
-        
+
+        // Sauvegarde physique dans le fichier SQLite du NAS
+        await db.saveTokens('youtube', tokens);
+        console.log("[YouTube] Authentification OAuth réussie et jetons sauvegardés en BDD !");
+
         return true;
     } catch (error) {
         console.error("[YouTube] Erreur lors de l'échange du code OAuth :", error.message);
