@@ -1,6 +1,7 @@
 const tmi = require('tmi.js');
 const axios = require('axios');
 const db = require('../core/database');
+const twitchEventSub = require('./twitch-eventsub'); // S'occupe d'EventSub localement
 
 let client = null;
 let twitchTokens = null;
@@ -184,6 +185,14 @@ function connect(config, onMessage, onMemberListUpdate, onStreamEvent) {
         });
     }
 
+    // ==========================================================================
+    // 🔌 ENCAPSULATION : ALLUMAGE AUTOMATIQUE D'EVENTSUB
+    // ==========================================================================
+    if (config.useOAuth && onStreamEvent) {
+        console.log("[Twitch] Initialisation conjointe du canal EventSub de l'application...");
+        twitchEventSub.connect(config, onStreamEvent);
+    }
+
     client.connect().catch(err => console.error("[Twitch] Erreur de connexion IRC :", err.message));
 }
 
@@ -196,6 +205,7 @@ function sendMessage(text, channel) {
 }
 
 function disconnect() {
+    twitchEventSub.disconnect(); // Coupe proprement le WebSocket EventSub
     if (client) {
         client.disconnect();
         client = null;

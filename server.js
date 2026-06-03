@@ -96,7 +96,6 @@ async function bootModules() {
             if (platformConfig.useOAuth && !hasTokens) {
                 const authUrl = modulePlatform.getAuthUrl();
                 console.log(`[${platformName.toUpperCase()}] OAuth requis. URL de connexion générée.`);
-                console.log(authUrl); // <-- LIGNE TEMPORAIRE
                 
                 app.get(`/auth/${platformName}/callback`, async (req, res) => {
                     const code = req.query.code;
@@ -109,7 +108,7 @@ async function bootModules() {
                     }
                 });
             } else {
-                modulePlatform.connect(platformConfig, dispatchMessage, dispatchMemberList);
+                modulePlatform.connect(platformConfig, dispatchMessage, dispatchMemberList, dispatchStreamEvent);
             }
             
         } catch (err) {
