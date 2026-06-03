@@ -4,6 +4,7 @@ const http = require('http');
 const { Server } = require('socket.io');
 const config = require('./config.json');
 const path = require('path');
+const db = require('./core/database');
 
 const app = express();
 const server = http.createServer(app);
@@ -26,8 +27,34 @@ app.get('/users', (req, res) => {
     res.sendFile(path.join(__dirname, 'public/users.html'));
 });
 
+app.get('/activity', (req, res) => {
+    res.sendFile(path.join(__dirname, 'public/activity.html'));
+});
+
 function dispatchMessage(msg) {
     io.emit('chat-message', msg);
+}
+
+io.on('connection', async (socket) => {
+    // Dès qu'une interface d'activité se connecte, on lui envoie l'historique récent de la BDD
+    try {
+        const history = await db.getRecentEvents(50);
+        socket.emit('activity-history', history);
+    } catch (err) {
+        console.error("[Server] Impossible d'envoyer l'historique d'activité :", err.message);
+    }
+});
+
+async function dispatchStreamEvent(event) {
+    // Format attendu de l'event : { platform, type, username, detail_text, timestamp }
+    try {
+        // 1. Sauvegarde dans le fichier SQLite sur le NAS
+        await db.logStreamEvent(event);
+        // 2. Envoi immédiat en temps réel à toutes les pages Web et panneaux OBS ouverts
+        io.emit('new-stream-event', event);
+    } catch (err) {
+        console.error("[Server] Échec de l'enregistrement de l'événement :", err.message);
+    }
 }
 
 // Stockage en mémoire des spectateurs actifs

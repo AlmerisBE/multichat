@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MultiChat Almeris - Activité du Stream</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <style>
+        .activity-feed {
+            list-style: none;
+            padding: 0;
+            margin: 20px 0 0 0;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .event-card {
+            background: var(--almeris-medium);
+            border: 1px solid var(--border-subtle);
+            border-radius: 8px;
+            padding: 14px 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            animation: slideIn 0.3s ease;
+            border-left: 4px solid var(--almeris-bright);
+        }
+        .event-info {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        .event-type-badge {
+            font-size: 0.8rem;
+            font-weight: 700;
+            padding: 4px 10px;
+            border-radius: 4px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            background: rgba(255, 255, 255, 0.08);
+            color: var(--text-pure);
+        }
+        .event-user {
+            font-weight: 700;
+            color: var(--text-pure);
+        }
+        .event-detail {
+            color: var(--text-muted);
+            font-style: italic;
+            font-size: 0.95rem;
+        }
+        .event-time {
+            font-size: 0.8rem;
+            color: rgba(255, 255, 255, 0.4);
+        }
+
+        /* Couleurs thématiques par types d'alertes */
+        .type-sub { border-left-color: #ffd700; }       /* Or */
+        .type-redeem { border-left-color: #00ffcc; }    /* Cyan */
+        .type-cheer { border-left-color: #ff007f; }     /* Rose */
+        .type-superchat { border-left-color: #ff4500; } /* Orange/Rouge */
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Mode Compact OBS */
+        body.obs-mode .event-card {
+            padding: 8px 12px;
+            border-radius: 4px;
+        }
+        body.obs-mode .event-user { font-size: 0.9rem; }
+        body.obs-mode .event-detail { font-size: 0.85rem; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>MultiChat Almeris</h1>
+    
+    <nav class="nav-menu">
+        <a href="/" class="nav-link">🏠 Accueil HUB</a>
+        <a href="/chat" class="nav-link">💬 Chat Combiné</a>
+        <a href="/users" class="nav-link">👥 Spectateurs</a>
+        <a href="/activity" class="nav-link" style="border-color: var(--almeris-bright); color: #fff;">🔔 Activité</a>
+    </nav>
+
+    <div class="stats-bar">
+        Flux des Événements & Interactions Récents
+    </div>
+
+    <ul id="activity-list" class="activity-feed">
+        </ul>
+</div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script>
+    const socket = io();
+    const activityList = document.getElementById('activity-list');
+
+    // Dictionnaire de traduction lisible pour l'utilisateur
+    const typeLabels = {
+        'sub': 'Abonnement',
+        'sub_gift': 'Abonnement Offert',
+        'cheer': 'Bits / Cheers',
+        'redeem': 'Points de Chaîne',
+        'superchat': 'Super Chat'
+    };
+
+    // 1. Réception de l'historique au démarrage ou rafraîchissement
+    socket.on('activity-history', (events) => {
+        activityList.innerHTML = ''; // Reset
+        events.forEach(event => appendEvent(event, false));
+    });
+
+    // 2. Réception d'un nouvel événement en temps réel
+    socket.on('new-stream-event', (event) => {
+        appendEvent(event, true);
+    });
+
+    function appendEvent(event, isNew = false) {
+        const li = document.createElement('li');
+        li.className = `event-card type-${event.type}`;
+        
+        const date = new Date(event.timestamp);
+        const timeString = date.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+        const label = typeLabels[event.type] || event.type;
+        const iconClass = event.platform === 'twitch' ? 'bi-twitch' : 'bi-youtube';
+
+        li.innerHTML = `
+            <div class="event-info">
+                <span class="platform-icon ${event.platform}"><i class="bi ${iconClass}"></i></span>
+                <span class="event-type-badge">${label}</span>
+                <div>
+                    <span class="event-user">${event.username}</span>
+                    <span class="event-detail">${event.detail_text ? '— ' + event.detail_text : ''}</span>
+                </div>
+            </div>
+            <div class="event-time">${timeString}</div>
+        `;
+
+        if (isNew) {
+            activityList.insertBefore(li, activityList.firstChild); // Le plus récent en haut
+            // Optionnel : Limiter l'affichage à 50 éléments maximum à l'écran en live
+            if (activityList.children.length > 50) activityList.lastChild.remove();
+        } else {
+            activityList.appendChild(li); // Historique descendant
+        }
+    }
+
+    // Détection du mode OBS
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.get('obs') === 'true') {
+        document.body.classList.add('obs-mode');
+    }
+</script>
+</body>
+</html>
