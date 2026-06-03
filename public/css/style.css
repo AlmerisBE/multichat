@@ -1,5 +1,8 @@
-/* Importation de la police officielle Exo depuis Google Fonts */
+/* ==========================================================================
+   🛠️ CONFIGURATION ET VARIABLES (Toujours en tête)
+   ========================================================================== */
 @import url('https://fonts.googleapis.com/css2?family=Exo:wght@400;600;700&display=swap');
+@import url('https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css');
 
 :root {
     /* Base de la charte Almeris */
@@ -18,6 +21,9 @@
     --youtube-color: #FF0000;
 }
 
+/* ==========================================================================
+   🧱 SQUELETTE ET BASES GLOBALES
+   ========================================================================== */
 body {
     font-family: 'Exo', sans-serif;
     background-color: var(--almeris-dark);
@@ -39,6 +45,44 @@ h1 {
     margin-bottom: 5px;
     text-transform: uppercase;
     letter-spacing: 1px;
+}
+
+.hidden { 
+    display: none !important; 
+}
+
+/* ==========================================================================
+   🎛️ COMPOSANTS GÉNÉRIQUES PARTAGÉS
+   ========================================================================== */
+
+/* Barre de navigation commune Almeris */
+.nav-menu {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 15px;
+    margin-top: 15px;
+    margin-bottom: 25px;
+    padding: 0;
+}
+
+.nav-link {
+    color: var(--text-muted);
+    text-decoration: none;
+    padding: 8px 16px;
+    background: var(--almeris-medium);
+    border: 1px solid var(--border-subtle);
+    border-radius: 6px;
+    font-weight: 600;
+    font-size: 0.95rem;
+    transition: all 0.2s ease;
+    display: inline-flex;
+    align-items: center;
+}
+
+.nav-link:hover {
+    background: var(--almeris-light);
+    color: var(--text-pure);
+    border-color: var(--almeris-bright);
 }
 
 /* Barre de statistiques / Compteur */
@@ -76,7 +120,35 @@ h1 {
     box-shadow: 0 0 10px rgba(154, 34, 184, 0.3);
 }
 
-/* Grille et Cartes Utilisateurs */
+/* Icônes de plateforme unifiées (Bootstrap Icons) */
+.platform-icon {
+    font-size: 1.1rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 6px;
+    color: #ffffff !important;
+}
+.platform-icon.twitch { background-color: var(--twitch-color); }
+.platform-icon.youtube { background-color: var(--youtube-color); }
+
+/* Ancien système de badges (Conservé pour rétrocompatibilité /users si nécessaire) */
+.platform-badge {
+    font-size: 0.75rem;
+    padding: 4px 10px;
+    border-radius: 20px;
+    text-transform: uppercase;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+}
+.platform-badge.twitch { background-color: var(--twitch-color); color: #fff; }
+.platform-badge.youtube { background-color: var(--youtube-color); color: #fff; }
+
+/* ==========================================================================
+   👥 MODULE : SPECTATEURS ACTIFS (/users)
+   ========================================================================== */
 .user-list {
     list-style: none;
     padding: 0;
@@ -107,30 +179,136 @@ h1 {
     color: var(--text-pure);
 }
 
-/* Badges Plateformes */
-.platform-badge {
-    font-size: 0.75rem;
-    padding: 4px 10px;
-    border-radius: 20px;
-    text-transform: uppercase;
-    font-weight: 700;
-    letter-spacing: 0.5px;
+/* ==========================================================================
+   💬 MODULE : CHAT COMBINÉ (/chat)
+   ========================================================================== */
+.chat-container {
+    display: flex;
+    flex-direction: column;
+    height: 65vh;
+    background: rgba(255, 255, 255, 0.03);
+    border: 2px solid var(--almeris-medium);
+    border-radius: 8px;
+    margin-top: 20px;
+    overflow: hidden;
 }
 
-.twitch { background-color: var(--twitch-color); color: #fff; }
-.youtube { background-color: var(--youtube-color); color: #fff; }
-.hidden { display: none !important; }
+.chat-messages {
+    flex: 1;
+    padding: 20px;
+    overflow-y: auto;
+    list-style: none;
+    margin: 0;
+}
 
-/* --- CONFIGURATION SPÉCIFIQUE POUR OBS --- */
+.message-item {
+    margin-bottom: 12px;
+    line-height: 1.5;
+    padding: 8px 12px;
+    background: rgba(255, 255, 255, 0.02);
+    border-radius: 6px;
+    border-left: 3px solid transparent;
+}
+.message-item.twitch { border-left-color: var(--twitch-color); }
+.message-item.youtube { border-left-color: var(--youtube-color); }
 
-/* Lorsque le body possède la classe .obs-mode, on cache les éléments inutiles */
+.msg-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 4px;
+}
+
+.msg-author { 
+    font-weight: 700; 
+}
+
+.msg-text { 
+    color: var(--text-pure); 
+    word-break: break-word; 
+}
+
+/* ==========================================================================
+   🔔 MODULE : FLUX D'ACTIVITÉ (/activity)
+   ========================================================================== */
+.activity-feed {
+    list-style: none;
+    padding: 0;
+    margin: 20px 0 0 0;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.event-card {
+    background: var(--almeris-medium);
+    border: 1px solid var(--border-subtle);
+    border-radius: 8px;
+    padding: 14px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    animation: slideIn 0.3s ease;
+    border-left: 4px solid var(--almeris-bright);
+}
+
+.event-info {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+}
+
+.event-type-badge {
+    font-size: 0.8rem;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 4px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    background: rgba(255, 255, 255, 0.08);
+    color: var(--text-pure);
+}
+
+.event-user {
+    font-weight: 700;
+    color: var(--text-pure);
+}
+
+.event-detail {
+    color: var(--text-muted);
+    font-style: italic;
+    font-size: 0.95rem;
+}
+
+.event-time {
+    font-size: 0.8rem;
+    color: rgba(255, 255, 255, 0.4);
+}
+
+/* Couleurs thématiques par types d'alertes */
+.type-sub { border-left-color: #ffd700; }       /* Or */
+.type-redeem { border-left-color: #00ffcc; }    /* Cyan */
+.type-cheer { border-left-color: #ff007f; }     /* Rose */
+.type-superchat { border-left-color: #ff4500; } /* Orange/Rouge */
+
+@keyframes slideIn {
+    from { opacity: 0; transform: translateY(-10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+/* ==========================================================================
+   📺 CONFIGURATION SURCHARGE SPECIFIQUE POUR OBS (Toujours à la toute fin)
+   ========================================================================== */
+
+/* Masquages globaux en mode OBS */
 body.obs-mode h1,
 body.obs-mode .nav-menu,
-body.obs-mode .chat-container + .stats-bar, /* Si placée différemment */
+body.obs-mode .chat-container + .stats-bar,
 body.obs-mode .stats-bar { 
-    display: none !important; /* Disparition du titre, des menus ET du bandeau de discussion */
+    display: none !important;
 }
 
+/* Structure fluide du conteneur OBS */
 body.obs-mode {
     padding: 10px;
     height: 100vh;
@@ -149,6 +327,21 @@ body.obs-mode .container {
     box-sizing: border-box;
 }
 
+/* Éléments communs miniaturisés */
+body.obs-mode .platform-icon {
+    font-size: 0.9rem;
+    width: 20px;
+    height: 20px;
+    border-radius: 4px;
+}
+
+body.obs-mode .platform-badge {
+    font-size: 0.65rem;
+    padding: 2px 6px;
+    border-radius: 10px;
+}
+
+/* 🔍 OBS COMPACITÉ : Vue /chat */
 body.obs-mode .chat-container {
     flex: 1; 
     height: auto;
@@ -156,36 +349,22 @@ body.obs-mode .chat-container {
     margin-bottom: 5px;
 }
 
-/* ==========================================================================
-   🔍 OPTIMISATIONS DE COMPACITÉ POUR LA LISTE DES SPECTATEURS (?obs=true)
-   ========================================================================== */
-
-/* 1. On resserre la grille pour afficher plus de cartes verticalement et horizontalement */
+/* 🔍 OBS COMPACITÉ : Vue /users */
 body.obs-mode .user-list {
-    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); /* Cartes plus étroites */
-    gap: 6px; /* Espace entre les cartes divisé par deux */
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 6px;
 }
 
-/* 2. On réduit drastiquement la hauteur et la police de la carte utilisateur */
 body.obs-mode .user-card {
-    padding: 6px 10px; /* Moitié moins de rembourrage interne */
-    border-radius: 4px; /* Angles légèrement plus discrets pour le mode compact */
+    padding: 6px 10px;
+    border-radius: 4px;
 }
 
-/* 3. Réduction de la taille du texte du pseudo */
 body.obs-mode .user-card span {
-    font-size: 0.85rem; /* Écriture plus petite et fine */
+    font-size: 0.85rem;
     font-weight: 600;
 }
 
-/* 4. Miniaturisation du badge Twitch/YouTube pour qu'il reste discret */
-body.obs-mode .platform-badge {
-    font-size: 0.65rem; /* Badge miniature */
-    padding: 2px 6px;   /* Marges internes du badge minimalistes */
-    border-radius: 10px;
-}
-
-/* 5. Bonus : On rend la barre de recherche et le compteur plus compacts aussi */
 body.obs-mode .stats-bar {
     padding: 10px;
     font-size: 0.95rem;
@@ -198,30 +377,27 @@ body.obs-mode .search-box {
     margin-bottom: 12px;
 }
 
-/* --- CONFIGURATION DES ICÔNES DE PLATEFORME --- */
-
-/* Importation de la feuille de styles Bootstrap Icons */
-@import url('https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css');
-
-/* Style de base pour remplacer le badge textuel par une icône compacte */
-.platform-icon {
-    font-size: 1.1rem;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 28px;
-    height: 28px;
-    border-radius: 6px;
-    color: #ffffff !important;
+/* 🔍 OBS COMPACITÉ : Vue /activity */
+body.obs-mode .activity-feed {
+    margin-top: 5px;
+    gap: 6px;
 }
 
-.platform-icon.twitch { background-color: var(--twitch-color); }
-.platform-icon.youtube { background-color: var(--youtube-color); }
-
-/* Version OBS encore plus miniaturisée pour gagner de la place */
-body.obs-mode .platform-icon {
-    font-size: 0.9rem;
-    width: 20px;
-    height: 20px;
+body.obs-mode .event-card {
+    padding: 6px 12px;
     border-radius: 4px;
 }
+
+body.obs-mode .event-info {
+    gap: 10px;
+}
+
+body.obs-mode .event-type-badge {
+    font-size: 0.7rem;
+    padding: 2px 6px;
+    border-radius: 3px;
+}
+
+body.obs-mode .event-user { font-size: 0.85rem; }
+body.obs-mode .event-detail { font-size: 0.8rem; }
+body.obs-mode .event-time { font-size: 0.75rem; }
