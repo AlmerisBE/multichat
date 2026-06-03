@@ -202,3 +202,31 @@ body.obs-mode .search-box {
     font-size: 0.9rem;
     margin-bottom: 12px;
 }
+
+/* --- CONFIGURATION DES ICÔNES DE PLATEFORME --- */
+
+/* Importation de la feuille de styles Bootstrap Icons */
+@import url('https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css');
+
+/* Style de base pour remplacer le badge textuel par une icône compacte */
+.platform-icon {
+    font-size: 1.1rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 6px;
+    color: #ffffff !important;
+}
+
+.platform-icon.twitch { background-color: var(--twitch-color); }
+.platform-icon.youtube { background-color: var(--youtube-color); }
+
+/* Version OBS encore plus miniaturisée pour gagner de la place */
+body.obs-mode .platform-icon {
+    font-size: 0.9rem;
+    width: 20px;
+    height: 20px;
+    border-radius: 4px;
+}

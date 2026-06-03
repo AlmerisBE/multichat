@@ -73,9 +73,12 @@
             li.className = 'user-card';
             li.setAttribute('data-name', viewer.name.toLowerCase());
             
+            // Sélection de l'icône selon la plateforme
+            const iconClass = viewer.platform === 'twitch' ? 'bi-twitch' : 'bi-youtube';
+            
             li.innerHTML = `
                 <span>${viewer.name}</span>
-                <span class="platform-badge ${viewer.platform}">${viewer.platform}</span>
+                <span class="platform-icon ${viewer.platform}"><i class="bi ${iconClass}"></i></span>
             `;
             usersGrid.appendChild(li);
         });

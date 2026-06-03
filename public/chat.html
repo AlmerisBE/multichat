@@ -90,9 +90,12 @@
         const li = document.createElement('li');
         li.className = `message-item ${msg.platform}`;
         
+        // Sélection de l'icône selon la plateforme
+        const iconClass = msg.platform === 'twitch' ? 'bi-twitch' : 'bi-youtube';
+        
         li.innerHTML = `
             <div class="msg-header">
-                <span class="platform-badge ${msg.platform}">${msg.platform}</span>
+                <span class="platform-icon ${msg.platform}"><i class="bi ${iconClass}"></i></span>
                 <span class="msg-author" style="color: ${msg.color}">${msg.author}</span>
             </div>
             <div class="msg-text">${msg.text}</div>
