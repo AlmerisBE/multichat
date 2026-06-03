@@ -6,16 +6,12 @@ let ws = null;
 let twitchTokens = null;
 const clientId = process.env.TWITCH_CLIENT_ID;
 
-/**
- * Lance la connexion EventSub
- */
 async function connect(config, onStreamEvent) {
     if (!config.enabled || !config.useOAuth) return;
 
-    // 1. Récupération des jetons OAuth de la BDD
     twitchTokens = await db.getTokens('twitch');
     if (!twitchTokens) {
-        console.error("[EventSub] Impossible de se connecter, jetons OAuth manquants en BDD.");
+        console.error("[EventSub] Impossible de se connecter, jetons OAuth manquants.");
         return;
     }
 
@@ -30,42 +26,78 @@ async function connect(config, onStreamEvent) {
         const message = JSON.parse(data.toString());
         const messageType = message.metadata.message_type;
 
-        // A. Réception de l'ID de session (Obligatoire pour l'abonnement)
+        // A. Réception de l'ID de session -> On s'abonne en masse
         if (messageType === 'session_welcome') {
             const sessionId = message.payload.session.id;
             console.log(`[EventSub] Session validée. ID: ${sessionId}`);
             
-            // Récupération de l'ID utilisateur Twitch (nécessaire pour cibler votre chaîne)
             const userId = await getTwitchUserId();
             if (userId) {
-                // On s'abonne aux Points de Chaîne (Redeems)
-                subscribeToEvent(sessionId, userId, 'channel.channel_points_custom_reward_redemption.add');
+                // 1. Points de chaîne (Redeems)
+                subscribeToEvent(sessionId, userId, 'channel.channel_points_custom_reward_redemption.add', '1');
+                // 2. Abonnements (Subs & Resubs)
+                subscribeToEvent(sessionId, userId, 'channel.subscribe', '1');
+                // 3. Abonnements Offerts (Sub Gifts)
+                subscribeToEvent(sessionId, userId, 'channel.subscription.gift', '1');
+                // 4. Cheers (Bits)
+                subscribeToEvent(sessionId, userId, 'channel.cheer', '1');
             }
         }
 
-        // B. Réception d'une alerte en temps réel !
+        // B. Réception des alertes en temps réel
         if (messageType === 'notification') {
             const event = message.payload.event;
             const eventType = message.metadata.subscription_type;
+            
+            let payloadEvent = {
+                platform: 'twitch',
+                username: event.user_name || event.user_login,
+                timestamp: Date.now()
+            };
 
-            if (eventType === 'channel.channel_points_custom_reward_redemption.add') {
-                console.log(`[EventSub] Alerte reçue ! Récompense: ${event.reward.title} par ${event.user_name}`);
-                
-                if (onStreamEvent) {
-                    onStreamEvent({
-                        platform: 'twitch',
-                        type: 'redeem',
-                        username: event.user_name || event.user_login,
-                        detail_text: `Récompense : ${event.reward.title}`,
-                        timestamp: Date.now()
-                    });
-                }
+            switch (eventType) {
+                // 🔍 Cas 1 : Points de chaîne
+                case 'channel.channel_points_custom_reward_redemption.add':
+                    console.log(`[EventSub] Alerte Points de Chaîne de ${event.user_name}`);
+                    payloadEvent.type = 'redeem'; // Prendra la couleur Cyan automatique de style.css
+                    payloadEvent.detail_text = `Récompense : ${event.reward.title}`;
+                    if (onStreamEvent) onStreamEvent(payloadEvent);
+                    break;
+
+                // 🔍 Cas 2 : Abonnements (Nouveaux et renouvellements)
+                case 'channel.subscribe':
+                    console.log(`[EventSub] Alerte Abonnement de ${event.user_name}`);
+                    payloadEvent.type = 'sub'; // Couleur Or (#ffd700) dans style.css
+                    const tier = event.tier === 'Prime' ? 'Prime' : `Tier ${event.tier / 1000}`;
+                    payloadEvent.detail_text = event.is_gift 
+                        ? `A reçu un abonnement (${tier}) !`
+                        : `Nouvel abonnement (${tier}) !`;
+                    if (onStreamEvent) onStreamEvent(payloadEvent);
+                    break;
+
+                // 🔍 Cas 3 : Abonnements Offerts (En masse ou à l'unité)
+                case 'channel.subscription.gift':
+                    console.log(`[EventSub] Alerte Cadeau d'abonnement de ${event.user_name}`);
+                    payloadEvent.type = 'sub'; // Conserve la couleur thématique des Subs
+                    const totalGifts = event.total || 1;
+                    payloadEvent.detail_text = totalGifts > 1
+                        ? `A offert ${totalGifts} abonnements à la communauté !`
+                        : `A offert un abonnement à un spectateur !`;
+                    if (onStreamEvent) onStreamEvent(payloadEvent);
+                    break;
+
+                // 🔍 Cas 4 : Envoi de Bits (Cheers)
+                case 'channel.cheer':
+                    console.log(`[EventSub] Alerte Cheer de ${event.user_name}`);
+                    payloadEvent.type = 'cheer'; // Couleur Rose (#ff007f) dans style.css
+                    payloadEvent.detail_text = `A envoyé ${event.bits} Bits ! ${event.message ? `"${event.message}"` : ''}`;
+                    if (onStreamEvent) onStreamEvent(payloadEvent);
+                    break;
             }
         }
     });
 
-    ws.on('close', (code, reason) => {
-        // Si la fermeture vient d'une erreur normale ou d'une perte de réseau, on reconnecte
+    ws.on('close', (code) => {
         console.log(`[EventSub] Déconnecté de Twitch (Code: ${code}). Tentative de reconnexion dans 15 secondes...`);
         setTimeout(() => connect(config, onStreamEvent), 15000);
     });
@@ -75,9 +107,6 @@ async function connect(config, onStreamEvent) {
     });
 }
 
-/**
- * Interroge l'API Twitch pour transformer le nom du canal en ID numérique
- */
 async function getTwitchUserId() {
     try {
         const response = await axios.get('https://api.twitch.tv/helix/users', {
@@ -93,14 +122,11 @@ async function getTwitchUserId() {
     }
 }
 
-/**
- * Envoie la demande d'abonnement à l'API Twitch pour lier l'événement à notre WebSocket
- */
-async function subscribeToEvent(sessionId, userId, type) {
+async function subscribeToEvent(sessionId, userId, type, version = '1') {
     try {
         await axios.post('https://api.twitch.tv/helix/eventsub/subscriptions', {
             type: type,
-            version: '1',
+            version: version,
             condition: { broadcaster_user_id: userId },
             transport: {
                 method: 'websocket',
@@ -115,7 +141,8 @@ async function subscribeToEvent(sessionId, userId, type) {
         });
         console.log(`[EventSub] Abonnement réussi au type : ${type}`);
     } catch (err) {
-        console.error(`[EventSub] Échec de l'abonnement à ${type} :`, err.response?.data || err.message);
+        // Optionnel : On filtre si l'abonnement existe déjà pour ne pas polluer les logs
+        console.error(`[EventSub] Échec de l'abonnement à ${type} :`, err.response?.data?.message || err.message);
     }
 }
 
