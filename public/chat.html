@@ -27,35 +27,22 @@
     </div>
 </div>
 
+<!-- ========================================================================== -->
+<!-- 📝 TEMPLATE POUR UN MESSAGE DU CHAT (Isolé de la logique)                   -->
+<!-- ========================================================================== -->
+<template id="message-item-template">
+    <li class="message-item">
+        <div class="msg-header">
+            <span class="platform-badge"><i class="platform-icon bi"></i></span>
+            <span class="msg-author"><!-- Pseudo dynamique --></span>
+        </div>
+        <div class="msg-text"><!-- Texte du message dynamique --></div>
+    </li>
+</template>
+
+<!-- Scripts -->
 <script src="/socket.io/socket.io.js"></script>
-<script>
-    const socket = io();
-    const messagesUl = document.getElementById('messages');
-
-    socket.on('chat-message', (msg) => {
-        const li = document.createElement('li');
-        li.className = `message-item ${msg.platform}`;
-        
-        // Sélection de l'icône selon la plateforme
-        const iconClass = msg.platform === 'twitch' ? 'bi-twitch' : 'bi-youtube';
-        
-        li.innerHTML = `
-            <div class="msg-header">
-                <span class="platform-icon ${msg.platform}"><i class="bi ${iconClass}"></i></span>
-                <span class="msg-author" style="color: ${msg.color}">${msg.author}</span>
-            </div>
-            <div class="msg-text">${msg.text}</div>
-        `;
-        
-        messagesUl.appendChild(li);
-        messagesUl.scrollTop = messagesUl.scrollHeight;
-    });
-
-    // Détection du mode OBS
-    const urlParams = new URLSearchParams(window.location.search);
-    if (urlParams.get('obs') === 'true') {
-        document.body.classList.add('obs-mode');
-    }
-</script>
+<!-- On lie le nouveau fichier de logique js client dédié au chat -->
+<script src="/js/chat.js"></script>
 </body>
 </html>
