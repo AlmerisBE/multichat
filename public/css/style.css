@@ -123,6 +123,14 @@ h1 {
 
 /* --- CONFIGURATION SPÉCIFIQUE POUR OBS --- */
 
+/* Lorsque le body possède la classe .obs-mode, on cache les éléments inutiles */
+body.obs-mode h1,
+body.obs-mode .nav-menu,
+body.obs-mode .chat-container + .stats-bar, /* Si placée différemment */
+body.obs-mode .stats-bar { 
+    display: none !important; /* Disparition du titre, des menus ET du bandeau de discussion */
+}
+
 body.obs-mode {
     padding: 10px;
     height: 100vh;
