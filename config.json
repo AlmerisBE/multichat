@@ -3,12 +3,12 @@
     "twitch": {
       "enabled": true,
       "channel": "Almeris",
-      "useOAuth": false
+      "useOAuth": true
     },
     "youtube": {
       "enabled": true,
       "channelId": "UCaJxRcDnptNuMXmvmTmigzA",
-      "useOAuth": false
+      "useOAuth": true
     }
   }
 }
