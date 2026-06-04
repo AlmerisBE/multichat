@@ -12,7 +12,11 @@ class TwitchEventManager {
         this.eventSub = new TwitchEventSubManager();
     }
 
-    start() {
+    /**
+     * Démarre l'écoute IRC et injecte l'ID utilisateur dans EventSub
+     * @param {number} userId - L'identifiant de la session streamer
+     */
+    start(userId) {
         const channelName = this.config.channelId.toLowerCase().trim();
         const tmiConfig = {
             options: { debug: false },
