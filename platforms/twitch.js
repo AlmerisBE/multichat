@@ -5,6 +5,7 @@ const twitchEventSub = require('./twitch-eventsub'); // S'occupe d'EventSub loca
 
 let client = null;
 let twitchTokens = null;
+let updateOnAirStatus = null; // Stockage local du callback du serveur
 
 const clientId = process.env.TWITCH_CLIENT_ID;
 const clientSecret = process.env.TWITCH_CLIENT_SECRET;
@@ -35,7 +36,7 @@ function getAuthUrl() {
         client_id: clientId,
         redirect_uri: redirectUri,
         response_type: 'code',
-        scope: 'chat:read channel:read:redemptions channel:read:subscriptions channel:read:cheers bits:read'
+        scope: 'chat:read channel:read:redemptions channel:read:subscriptions channel:read:cheers bits:read channel:read:stream_key'
     });
     return `${baseUrl}?${params.toString()}`;
 }
@@ -61,7 +62,10 @@ async function handleCallback(code) {
     }
 }
 
-function connect(config, onMessage, onMemberListUpdate, onStreamEvent) {
+function connect(config, onMessage, onMemberListUpdate, onStreamEvent, onAirCallback) {
+    // On mémorise la fonction fournie par le serveur
+    updateOnAirStatus = onAirCallback;
+
     const channelName = config.channel.toLowerCase().trim();
     
     const tmiConfig = {
@@ -124,7 +128,7 @@ function connect(config, onMessage, onMemberListUpdate, onStreamEvent) {
     // ==========================================================================
     if (config.useOAuth && onStreamEvent) {
         console.log("[Twitch] Initialisation conjointe du canal EventSub de l'application...");
-        twitchEventSub.connect(config, onStreamEvent);
+        twitchEventSub.connect(config, onStreamEvent, updateOnAirStatus);
     }
 
     client.connect().catch(err => console.error("[Twitch] Erreur de connexion IRC :", err.message));

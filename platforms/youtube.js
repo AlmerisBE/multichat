@@ -7,6 +7,10 @@ let liveCheckIntervalId = null;
 let lastPageToken = null;
 let lastMessageTimestamp = 0;
 
+// Variables mémorisées au démarrage pour exécution différée
+let cachedOnMessage = null;
+let cachedOnMemberListUpdate = null;
+
 // Instance globale du client OAuth2 de Google
 let oauth2Client = null;
 
@@ -77,17 +81,28 @@ async function handleCallback(code) {
     }
 }
 
-/**
- * Démarre la surveillance du live et du chat (Méthode principale)
- */
-function connect(config, onMessage, onMemberListUpdate) {
-    console.log(`[YouTube] Mode OAuth activé pour la chaîne : ${config.channelId}`);
+function connect(config, onMessage, onMemberListUpdate, onStreamEvent, onAirCallback) {
+    console.log(`[YouTube] Module chargé. En attente du signal On Air.`);
+    
+    // On met simplement de côté les émetteurs pour le jour où le live démarre
+    cachedOnMessage = onMessage;
+    cachedOnMemberListUpdate = onMemberListUpdate;
+}
 
-    // Premier check immédiat, puis toutes les 2 minutes
-    checkLiveStatus(config.channelId, onMessage, onMemberListUpdate);
-    liveCheckIntervalId = setInterval(() => {
-        checkLiveStatus(config.channelId, onMessage, onMemberListUpdate);
-    }, 120000);
+/**
+ * 🔴 Appelé automatiquement par server.js quand la charte passe On Air
+ */
+function onAirWakeUp(platformConfig) {
+    console.log("[YouTube] Réveil ! Lancement de la détection du direct...");
+    checkLiveStatus(platformConfig.channelId, cachedOnMessage, cachedOnMemberListUpdate);
+}
+
+/**
+ * ⚫ Appelé automatiquement par server.js à la fin du stream
+ */
+function onAirSleep() {
+    console.log("[YouTube] Sommeil ! Arrêt des requêtes et du polling du tchat.");
+    disconnect(); // Appelle votre fonction existante qui Clear les intervals/timeouts
 }
 
 /**
@@ -212,4 +227,4 @@ function disconnect() {
     console.log("[YouTube] Module déconnecté.");
 }
 
-module.exports = { init, getAuthUrl, handleCallback, connect, disconnect };
+module.exports = { init, getAuthUrl, handleCallback, connect, disconnect, onAirWakeUp, onAirSleep };

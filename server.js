@@ -10,6 +10,9 @@ const app = express();
 const server = http.createServer(app);
 const io = new Server(server);
 
+// Tableau pour mémoriser les modules dépendants du On Air
+const dependentModules = [];
+
 app.use(express.static('public'));
 
 // --- LOGIQUE DE ROUTAGE ---
@@ -125,7 +128,27 @@ io.on('connection', async (socket) => {
     });
 });
 
-// --- INITIALISATION DES MODULES (100 % Agnostique et Épuré) ---
+// Fonction centrale de redistribution (Agnostique)
+function changeGlobalOnAirState(online) {
+    console.log(`\n📢 [MultiChat] Interrupteur général : ${online ? '🔴 EN DIRECT' : '⚫ HORS LIGNE'}`);
+    
+    // On boucle sur tous les modules dépendants enregistrés dynamiquement au boot
+    dependentModules.forEach(({ name, instance, platformConfig }) => {
+        try {
+            if (online && instance.onAirWakeUp) {
+                console.log(`[Main] Réveil du module dépendant : ${name.toUpperCase()}`);
+                instance.onAirWakeUp(platformConfig);
+            } else if (!online && instance.onAirSleep) {
+                console.log(`[Main] Mise en sommeil du module dépendant : ${name.toUpperCase()}`);
+                instance.onAirSleep();
+            }
+        } catch (err) {
+            console.error(`[Main] Erreur lors de la notification On Air du module ${name} :`, err.message);
+        }
+    });
+}
+
+// Modifiez la fonction d'initialisation pour enregistrer la dépendance et passer le callback
 async function bootModules() {
     for (const platformName of Object.keys(config.platforms)) {
         const platformConfig = config.platforms[platformName];
@@ -139,10 +162,28 @@ async function bootModules() {
                 app.use(`/auth/${platformName}`, modulePlatform.router);
             }
 
+            // 🛠️ ARCHITECTURE DYNAMIQUE : 
+            // Si le module dépend du On Air, on l'enregistre pour plus tard
+            if (platformConfig.dependsOnAir) {
+                dependentModules.push({
+                    name: platformName,
+                    instance: modulePlatform,
+                    platformConfig: platformConfig
+                });
+            }
+
             if (platformConfig.useOAuth && !hasTokens) {
                 console.log(`[${platformName.toUpperCase()}] OAuth requis. URL de connexion disponible.`);
             } else {
-                modulePlatform.connect(platformConfig, dispatchMessage, dispatchMemberList, dispatchStreamEvent);
+                // On passe le callback global de changement d'état "changeGlobalOnAirState" à CHAQUE module connecté.
+                // Libre à eux de l'appeler s'ils ont "providesOnAir: true".
+                modulePlatform.connect(
+                    platformConfig, 
+                    dispatchMessage, 
+                    dispatchMemberList, 
+                    dispatchStreamEvent,
+                    changeGlobalOnAirState 
+                );
             }
             
         } catch (err) {

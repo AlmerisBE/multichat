@@ -6,8 +6,14 @@ let ws = null;
 let twitchTokens = null;
 const clientId = process.env.TWITCH_CLIENT_ID;
 
-async function connect(config, onStreamEvent) {
+// Variable locale pour stocker la passerelle vers le serveur
+let updateOnAirStatus = null; 
+
+async function connect(config, onStreamEvent, onAirCallback) {
     if (!config.enabled || !config.useOAuth) return;
+
+    // On mémorise la fonction fournie par le serveur
+    updateOnAirStatus = onAirCallback;
 
     twitchTokens = await db.getTokens('twitch');
     if (!twitchTokens) {
@@ -39,6 +45,11 @@ async function connect(config, onStreamEvent) {
                 subscribeToEvent(sessionId, userId, 'channel.subscribe', '1');
                 // 3. Abonnements Offerts (Sub Gifts)
                 subscribeToEvent(sessionId, userId, 'channel.subscription.gift', '1');
+                
+                // 🔥 NOUVEAUX : Abonnements au statut du flux (En ligne / Hors ligne)
+                subscribeToEvent(sessionId, userId, 'stream.online', '1');
+                subscribeToEvent(sessionId, userId, 'stream.offline', '1');
+
                 // 4. Cheers (Bits)
                 setTimeout(() => {
                     subscribeToEvent(sessionId, userId, 'channel.cheer', '1');
@@ -53,23 +64,45 @@ async function connect(config, onStreamEvent) {
             
             let payloadEvent = {
                 platform: 'twitch',
-                username: event.user_name || event.user_login,
+                username: event.user_name || event.user_login || 'Système',
                 timestamp: Date.now()
             };
 
             switch (eventType) {
+                // 🔴 CAS UNIQUE : Le stream démarre sur OBS
+                case 'stream.online':
+                    console.log("🔴 [EventSub] Twitch détecte que le flux est EN LIGNE !");
+                    payloadEvent.type = 'live_online';
+                    payloadEvent.detail_text = "Début de la diffusion en direct !";
+                    
+                    // On prévient le serveur qui réveillera YouTube
+                    if (updateOnAirStatus) updateOnAirStatus(true);
+                    if (onStreamEvent) onStreamEvent(payloadEvent);
+                    break;
+
+                // ⚫ CAS UNIQUE : Le stream s'arrête sur OBS
+                case 'stream.offline':
+                    console.log("⚫ [EventSub] Twitch détecte que le flux est HORS LIGNE.");
+                    payloadEvent.type = 'live_offline';
+                    payloadEvent.detail_text = "Fin de la diffusion en direct.";
+                    
+                    // On prévient le serveur qui endormira YouTube
+                    if (updateOnAirStatus) updateOnAirStatus(false);
+                    if (onStreamEvent) onStreamEvent(payloadEvent);
+                    break;
+
                 // 🔍 Cas 1 : Points de chaîne
                 case 'channel.channel_points_custom_reward_redemption.add':
                     console.log(`[EventSub] Alerte Points de Chaîne de ${event.user_name}`);
-                    payloadEvent.type = 'redeem'; // Prendra la couleur Cyan automatique de style.css
+                    payloadEvent.type = 'redeem'; 
                     payloadEvent.detail_text = `Récompense : ${event.reward.title}`;
                     if (onStreamEvent) onStreamEvent(payloadEvent);
                     break;
 
-                // 🔍 Cas 2 : Abonnements (Nouveaux et renouvellements)
+                // 🔍 Cas 2 : Abonnements
                 case 'channel.subscribe':
                     console.log(`[EventSub] Alerte Abonnement de ${event.user_name}`);
-                    payloadEvent.type = 'sub'; // Couleur Or (#ffd700) dans style.css
+                    payloadEvent.type = 'sub'; 
                     const tier = event.tier === 'Prime' ? 'Prime' : `Tier ${event.tier / 1000}`;
                     payloadEvent.detail_text = event.is_gift 
                         ? `A reçu un abonnement (${tier}) !`
@@ -77,10 +110,10 @@ async function connect(config, onStreamEvent) {
                     if (onStreamEvent) onStreamEvent(payloadEvent);
                     break;
 
-                // 🔍 Cas 3 : Abonnements Offerts (En masse ou à l'unité)
+                // 🔍 Cas 3 : Abonnements Offerts
                 case 'channel.subscription.gift':
                     console.log(`[EventSub] Alerte Cadeau d'abonnement de ${event.user_name}`);
-                    payloadEvent.type = 'sub'; // Conserve la couleur thématique des Subs
+                    payloadEvent.type = 'sub'; 
                     const totalGifts = event.total || 1;
                     payloadEvent.detail_text = totalGifts > 1
                         ? `A offert ${totalGifts} abonnements à la communauté !`
@@ -91,7 +124,7 @@ async function connect(config, onStreamEvent) {
                 // 🔍 Cas 4 : Envoi de Bits (Cheers)
                 case 'channel.cheer':
                     console.log(`[EventSub] Alerte Cheer de ${event.user_name}`);
-                    payloadEvent.type = 'cheer'; // Couleur Rose (#ff007f) dans style.css
+                    payloadEvent.type = 'cheer'; 
                     payloadEvent.detail_text = `A envoyé ${event.bits} Bits ! ${event.message ? `"${event.message}"` : ''}`;
                     if (onStreamEvent) onStreamEvent(payloadEvent);
                     break;
@@ -101,7 +134,7 @@ async function connect(config, onStreamEvent) {
 
     ws.on('close', (code) => {
         console.log(`[EventSub] Déconnecté de Twitch (Code: ${code}). Tentative de reconnexion dans 15 secondes...`);
-        setTimeout(() => connect(config, onStreamEvent), 15000);
+        setTimeout(() => connect(config, onStreamEvent, updateOnAirStatus), 15000);
     });
 
     ws.on('error', (err) => {
@@ -143,7 +176,6 @@ async function subscribeToEvent(sessionId, userId, type, version = '1') {
         });
         console.log(`[EventSub] Abonnement réussi au type : ${type}`);
     } catch (err) {
-        // Optionnel : On filtre si l'abonnement existe déjà pour ne pas polluer les logs
         console.error(`[EventSub] Échec de l'abonnement à ${type} :`, err.response?.data?.message || err.message);
     }
 }
