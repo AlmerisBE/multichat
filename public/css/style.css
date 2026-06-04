@@ -111,8 +111,9 @@ h1 {
     box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
 }
 
-/* Barre de recherche style Almeris */
 .search-box {
+    position: relative;
+    z-index: 1;
     width: 100%;
     padding: 14px 20px;
     background: rgba(255, 255, 255, 0.05);
@@ -120,7 +121,7 @@ h1 {
     border-radius: 8px;
     color: var(--text-pure);
     font-size: 1rem;
-    font-family: 'Ubuntu', sans-serif; /* Saisie en Ubuntu pour le confort */
+    font-family: 'Ubuntu', sans-serif;
     box-sizing: border-box;
     margin-bottom: 25px;
     transition: all 0.2s ease;
@@ -181,7 +182,7 @@ h1 {
 .user-list::-webkit-scrollbar-track, .chat-messages::-webkit-scrollbar-track {
     background: rgba(0, 0, 0, 0.1);
 }
-...
+
 .user-list::-webkit-scrollbar-thumb, .chat-messages::-webkit-scrollbar-thumb {
     background: var(--almeris-bright);
     border-radius: 3px;
@@ -212,10 +213,9 @@ h1 {
     color: var(--text-pure);
 }
 
-/* 🔥 CORRECTIF HOVER : Passe devant la recherche et applique le Cyan Almeris */
 .user-card:hover {
-    z-index: 10;               /* 🚀 Passe au premier plan absolu */
-    border-color: #00ffcc;     /* Liseré Cyan Almeris de mise en valeur */
+    z-index: 5;                /* 🚀 Passe devant la search-box (z-index: 1) */
+    border-color: #00ffcc;     /* Liseré Cyan Almeris */
     transform: translateY(-2px);
     box-shadow: 0 4px 12px rgba(0, 255, 204, 0.15);
 }
