@@ -1,214 +1,234 @@
+const BasePlatform = require('../core/BasePlatform');
 const tmi = require('tmi.js');
 const axios = require('axios');
+const express = require('express');
 const db = require('../core/database');
-const twitchEventSub = require('./twitch-eventsub'); // S'occupe d'EventSub localement
+const twitchEventSub = require('./twitch-eventsub');
 
-let client = null;
-let twitchTokens = null;
-let updateOnAirStatus = null; // Stockage local du callback du serveur
+class TwitchPlatform extends BasePlatform {
+    constructor(config) {
+        super('twitch', config);
+        this.client = null;
+        this.twitchTokens = null;
+        
+        // Clés d'API Google/Twitch stockées au niveau de l'instance
+        this.clientId = process.env.TWITCH_CLIENT_ID;
+        this.clientSecret = process.env.TWITCH_CLIENT_SECRET;
+        this.redirectUri = 'https://multichat.home.almeris.net/auth/twitch/callback';
+        
+        // Initialisation du routeur Express privé du module
+        this.router = express.Router();
+        this._setupRouter();
+    }
 
-const clientId = process.env.TWITCH_CLIENT_ID;
-const clientSecret = process.env.TWITCH_CLIENT_SECRET;
-const redirectUri = 'https://multichat.home.almeris.net/auth/twitch/callback';
+    /**
+     * Initialisation des jetons d'accès persistants depuis SQLite
+     */
+    async init() {
+        if (!this.config.useOAuth) return true;
 
-async function init(platformConfig) {
-    if (!platformConfig.useOAuth) return true;
-    if (!clientId || !clientSecret) {
-        console.error("[Twitch] Erreur : TWITCH_CLIENT_ID ou SECRET manquant dans le .env");
+        if (!this.clientId || !this.clientSecret) {
+            console.error("[TWITCH] Erreur : TWITCH_CLIENT_ID ou SECRET manquant dans le .env");
+            return false;
+        }
+
+        try {
+            this.twitchTokens = await db.getTokens('twitch');
+            if (this.twitchTokens) {
+                console.log("[TWITCH] Jetons OAuth persistants chargés depuis la base de données.");
+                return true;
+            }
+        } catch (e) {
+            console.error("[TWITCH] Erreur lors du chargement des jetons Twitch BDD :", e.message);
+        }
+
         return false;
     }
-    try {
-        twitchTokens = await db.getTokens('twitch');
-        if (twitchTokens) {
-            console.log("[Twitch] Jetons OAuth persistants chargés depuis la base de données.");
-            return true;
-        }
-    } catch (e) {
-        console.error("[Twitch] Erreur lors du chargement des jetons Twitch BDD :", e.message);
+
+    /**
+     * Génère l'URL d'authentification unique
+     */
+    getAuthUrl() {
+        if (!this.clientId) return null;
+        const baseUrl = 'https://id.twitch.tv/oauth2/authorize';
+        const params = new URLSearchParams({
+            client_id: this.clientId,
+            redirect_uri: this.redirectUri,
+            response_type: 'code',
+            scope: 'chat:read channel:read:redemptions channel:read:subscriptions channel:read:cheers bits:read channel:read:stream_key'
+        });
+        return `${baseUrl}?${params.toString()}`;
     }
-    return false;
-}
 
-function getAuthUrl() {
-    if (!clientId) return null;
-    const baseUrl = 'https://id.twitch.tv/oauth2/authorize';
-    const params = new URLSearchParams({
-        client_id: clientId,
-        redirect_uri: redirectUri,
-        response_type: 'code',
-        scope: 'chat:read channel:read:redemptions channel:read:subscriptions channel:read:cheers bits:read channel:read:stream_key'
-    });
-    return `${baseUrl}?${params.toString()}`;
-}
+    /**
+     * Échange le code temporaire contre des Tokens d'accès longue durée
+     */
+    async handleCallback(code) {
+        try {
+            const response = await axios.post('https://id.twitch.tv/oauth2/token', null, {
+                params: {
+                    client_id: this.clientId,
+                    client_secret: this.clientSecret,
+                    code: code,
+                    grant_type: 'authorization_code',
+                    redirect_uri: this.redirectUri
+                }
+            });
+            this.twitchTokens = response.data;
+            await db.saveTokens('twitch', this.twitchTokens);
+            console.log("[TWITCH] Authentification OAuth réussie et jetons sauvegardés en BDD !");
+            return true;
+        } catch (error) {
+            console.error("[TWITCH] Erreur lors de l'échange du code OAuth Twitch :", error.response?.data || error.message);
+            return false;
+        }
+    }
 
-async function handleCallback(code) {
-    try {
-        const response = await axios.post('https://id.twitch.tv/oauth2/token', null, {
-            params: {
-                client_id: clientId,
-                client_secret: clientSecret,
-                code: code,
-                grant_type: 'authorization_code',
-                redirect_uri: redirectUri
+    /**
+     * Connexion au réseau passif de Twitch (IRC & EventSub WebSockets)
+     */
+    connect() {
+        const channelName = this.config.channelId.toLowerCase().trim();
+        
+        const tmiConfig = {
+            options: { debug: false }, // debug true passé à false pour nettoyer la console
+            connection: { reconnect: true, secure: true },
+            channels: [channelName]
+        };
+
+        if (this.config.useOAuth && this.twitchTokens) {
+            console.log(`[TWITCH] Connexion authentifiée (OAuth) à la chaîne : ${channelName}`);
+            tmiConfig.identity = {
+                username: channelName,
+                password: `oauth:${this.twitchTokens.access_token}`
+            };
+        } else {
+            console.log(`[TWITCH] Connexion anonyme à la chaîne : ${channelName}`);
+        }
+
+        this.client = new tmi.client(tmiConfig);
+
+        // 💬 ÉCOUTEUR DE MESSAGES STANDARD + DÉTECTION DES RECOMPENSES DE POINTS
+        this.client.on('message', (channel, tags, message, self) => {
+            if (self) return;
+            const author = tags['display-name'] || tags.username;
+            
+            // Mise à jour de présence instantanée envoyée à l'orchestrateur
+            this.emitMemberList([author]);
+
+            // --- VERIFICATION RECOMPENSE DE POINTS (REDEEM) ---
+            if (tags['custom-reward-id']) {
+                this.emitEvent('redeem', author, `A activé une récompense : "${message}"`);
+                return; 
+            }
+
+            // --- MESSAGE CHAT STANDARD ---
+            this.emitMessage(author, message, tags.color || '#6441A5');
+        });
+
+        // 👥 ÉCOUTEUR DE JOINS (Spectateurs)
+        this.client.on('join', (channel, username, self) => {
+            if (self) return;
+            this.emitMemberList([username]);
+        });
+
+        // ==========================================================================
+        // 🔌 ENCAPSULATION : ALLUMAGE AUTOMATIQUE D'EVENTSUB WEBSOCKETS
+        // ==========================================================================
+        if (this.config.useOAuth) {
+            console.log("[TWITCH] Initialisation conjointe du canal EventSub de l'application...");
+            
+            // On passe un dispatcher local anonyme pour mapper EventSub sur notre architecture de classe
+            const localEventDispatcher = (event) => {
+                this.emitEvent(event.type, event.username, event.detail_text);
+            };
+
+            // On passe un callback pour le rollback d'urgence asynchrone
+            const localRollbackDispatcher = () => {
+                this.emitRollback();
+            };
+
+            twitchEventSub.connect(this.config, localEventDispatcher, localRollbackDispatcher);
+        }
+
+        this.client.connect().catch(err => console.error("[TWITCH] Erreur de connexion IRC :", err.message));
+    }
+
+    /**
+     * Envoi d'un message vers le chat Twitch (Modération, Annonces)
+     */
+    sendMessage(text) {
+        const channelName = this.config.channelId.toLowerCase().trim();
+        if (this.client && this.client.readyState() === "OPEN") {
+            this.client.say(channelName, text).catch(err => console.error("[TWITCH] Échec envoi message :", err));
+        } else {
+            console.error("[TWITCH] Impossible d'envoyer le message, client IRC non connecté.");
+        }
+    }
+
+    /**
+     * Arrêt propre lors d'une déconnexion forcée
+     */
+    disconnect() {
+        twitchEventSub.disconnect(); 
+        if (this.client) {
+            this.client.disconnect();
+            this.client = null;
+            console.log("[TWITCH] Module déconnecté.");
+        }
+    }
+
+    /**
+     * 🛣️ CONFIGURATION DES ROUTES EXPRESS INTERNES (OAuth)
+     * @private
+     */
+    _setupRouter() {
+        // Route : https://multichat.home.almeris.net/auth/twitch/callback
+        this.router.get('/callback', async (req, res) => {
+            const code = req.query.code;
+            try {
+                const success = await this.handleCallback(code);
+                if (success) {
+                    res.send("Authentification réussie ! Vos nouveaux Scopes sont enregistrés. Vous pouvez fermer cette fenêtre.");
+                    
+                    // Réinitialisation et reconnexion en direct sans exiger le reboot du conteneur Docker !
+                    this.disconnect();
+                    this.connect();
+                } else {
+                    res.status(400).send("Échec de l'authentification.");
+                }
+            } catch (e) {
+                res.status(500).send("Erreur callback : " + e.message);
             }
         });
-        twitchTokens = response.data;
-        await db.saveTokens('twitch', twitchTokens);
-        console.log("[Twitch] Authentification OAuth réussie et jetons sauvegardés en BDD !");
-        return true;
-    } catch (error) {
-        console.error("[Twitch] Erreur lors de l'échange du code OAuth Twitch :", error.response?.data || error.message);
-        return false;
-    }
-}
 
-function connect(config, onMessage, onMemberListUpdate, onStreamEvent, onAirCallback) {
-    // On mémorise la fonction fournie par le serveur
-    updateOnAirStatus = onAirCallback;
+        // Route : https://multichat.home.almeris.net/auth/twitch/force
+        this.router.get('/force', async (req, res) => {
+            try {
+                // Nettoyage de l'ancien token en base SQLite
+                await new Promise((resolve, reject) => {
+                    const sqlite3 = require('sqlite3').verbose();
+                    const path = require('path');
+                    const dbConnection = new sqlite3.Database(path.join(__dirname, '../data/multichat.db'));
+                    dbConnection.run(`DELETE FROM oauth_tokens WHERE platform = 'twitch'`, (err) => {
+                        dbConnection.close();
+                        if (err) reject(err); else resolve();
+                    });
+                });
 
-    // 🔬 Alignement strict de production sur le config.json
-    const channelName = config.channelId.toLowerCase().trim();
-    
-    const tmiConfig = {
-        options: { debug: true },
-        connection: { reconnect: true, secure: true },
-        channels: [channelName]
-    };
-
-    if (config.useOAuth && twitchTokens) {
-        console.log(`[Twitch] Connexion authentifiée (OAuth) à la chaîne : ${channelName}`);
-        tmiConfig.identity = {
-            username: channelName,
-            password: `oauth:${twitchTokens.access_token}`
-        };
-    } else {
-        console.log(`[Twitch] Connexion anonyme à la chaîne : ${channelName}`);
-    }
-
-    client = new tmi.client(tmiConfig);
-
-    // 💬 ÉCOUTEUR DE MESSAGES STANDARD + DÉTECTION DES RECOMPENSES DE POINTS
-    client.on('message', (channel, tags, message, self) => {
-        if (self) return;
-        const author = tags['display-name'] || tags.username;
-        if (onMemberListUpdate) onMemberListUpdate('twitch', [author]);
-
-        // --- VERIFICATION RECOMPENSE DE POINTS (REDEEM) ---
-        if (tags['custom-reward-id'] && onStreamEvent) {
-            onStreamEvent({
-                platform: 'twitch',
-                type: 'redeem',
-                username: author,
-                detail_text: `A activé une récompense : "${message}"`, 
-                timestamp: Date.now()
-            });
-            return; 
-        }
-
-        // --- MESSAGE CHAT STANDARD ---
-        onMessage({
-            platform: 'twitch',
-            author: author,
-            text: message,
-            color: tags.color || '#6441A5',
-            timestamp: Date.now()
+                this.twitchTokens = null; 
+                const newUrl = this.getAuthUrl();
+                if (newUrl) {
+                    console.log("[TWITCH] Redirection vers le renouvellement des Scopes EventSub.");
+                    res.redirect(newUrl);
+                } else {
+                    res.status(500).send("Impossible de générer l'URL de redirection.");
+                }
+            } catch (e) {
+                res.status(500).send("Erreur Force : " + e.message);
+            }
         });
-    });
-
-    // 👥 ÉCOUTEUR DE JOINS (Spectateurs)
-    client.on('join', (channel, username, self) => {
-        if (self) return;
-        if (onMemberListUpdate) onMemberListUpdate('twitch', [username]);
-    });
-
-    // ==========================================================================
-    // 🔌 ENCAPSULATION : ALLUMAGE AUTOMATIQUE D'EVENTSUB
-    // ==========================================================================
-    if (config.useOAuth && onStreamEvent) {
-        console.log("[Twitch] Initialisation conjointe du canal EventSub de l'application...");
-        twitchEventSub.connect(config, onStreamEvent, updateOnAirStatus);
-    }
-
-    client.connect().catch(err => console.error("[Twitch] Erreur de connexion IRC :", err.message));
-}
-
-function sendMessage(text, channel) {
-    if (client && client.readyState() === "OPEN") {
-        client.say(channel, text).catch(err => console.error("[Twitch] Échec envoi message :", err));
-    } else {
-        console.error("[Twitch] Impossible d'envoyer le message, client non connecté.");
     }
 }
 
-function disconnect() {
-    twitchEventSub.disconnect(); // Coupe proprement le WebSocket EventSub
-    if (client) {
-        client.disconnect();
-        client = null;
-        console.log("[Twitch] Module déconnecté.");
-    }
-}
-
-// ==========================================================================
-// 🛣️ ROUTEUR INTERNE ET DÉPENDANCES EXPRESS (Privé au module)
-// ==========================================================================
-const express = require('express');
-const router = express.Router();
-
-// Route permanente : https://multichat.home.almeris.net/auth/twitch/callback
-router.get('/callback', async (req, res) => {
-    const code = req.query.code;
-    const configGlobal = require('../config.json'); // Pour récupérer les configurations
-    const serverModule = require('../server');      // Pour récupérer les émetteurs au besoin
-    
-    try {
-        const success = await handleCallback(code);
-        if (success) {
-            res.send("Authentification réussie ! Vos nouveaux Scopes sont enregistrés. Vous pouvez fermer cette fenêtre.");
-            
-            // Récupération des callbacks de transmission à la volée depuis l'instance globale si nécessaire,
-            // ou plus simplement, on relance la connexion du module.
-            // Note : Comme nous avons modifié server.js, le plus propre est de redémarrer le conteneur ou d'appeler l'initialisation.
-            // Pour l'instant, un simple redémarrage du conteneur après validation suffit à appliquer le token partout,
-            // mais on peut forcer la connexion en direct ici :
-            const platformConfig = configGlobal.platforms.twitch;
-            
-            // On récupère les fonctions de server.js de manière découplée (par événements ou via les exports globaux de server.js si configurés)
-            // Pour maintenir un découplage parfait, l'idéal est de laisser l'utilisateur redémarrer le conteneur,
-            // ou de recharger la fonction connect si vous exportez vos dispatchers.
-            // Pour ce test, le token étant sauvegardé en BDD, le module est prêt au prochain démarrage.
-        } else {
-            res.status(400).send("Échec de l'authentification.");
-        }
-    } catch (e) {
-        res.status(500).send("Erreur callback : " + e.message);
-    }
-});
-
-// Route permanente pour forcer le renouvellement : https://multichat.home.almeris.net/auth/twitch/force
-router.get('/force', async (req, res) => {
-    try {
-        // Nettoyage de l'ancien token en BDD
-        await new Promise((resolve, reject) => {
-            const sqlite3 = require('sqlite3').verbose();
-            const path = require('path');
-            const db = new sqlite3.Database(path.join(__dirname, '../data/multichat.db'));
-            db.run(`DELETE FROM oauth_tokens WHERE platform = 'twitch'`, (err) => {
-                if (err) reject(err); else resolve();
-            });
-        });
-
-        twitchTokens = null; // Reset en mémoire
-        const newUrl = getAuthUrl();
-        if (newUrl) {
-            console.log("[Twitch] Redirection vers le renouvellement des Scopes EventSub.");
-            res.redirect(newUrl);
-        } else {
-            res.status(500).send("Impossible de générer l'URL.");
-        }
-    } catch (e) {
-        res.status(500).send("Erreur Force : " + e.message);
-    }
-});
-
-module.exports = { init, getAuthUrl, handleCallback, connect, disconnect, sendMessage, router };
+module.exports = TwitchPlatform;
