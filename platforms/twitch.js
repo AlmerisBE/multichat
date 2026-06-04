@@ -66,7 +66,8 @@ function connect(config, onMessage, onMemberListUpdate, onStreamEvent, onAirCall
     // On mémorise la fonction fournie par le serveur
     updateOnAirStatus = onAirCallback;
 
-    const channelName = config.channel.toLowerCase().trim();
+    // 🔬 Alignement strict de production sur le config.json
+    const channelName = config.channelId.toLowerCase().trim();
     
     const tmiConfig = {
         options: { debug: true },
@@ -75,13 +76,13 @@ function connect(config, onMessage, onMemberListUpdate, onStreamEvent, onAirCall
     };
 
     if (config.useOAuth && twitchTokens) {
-        console.log(`[Twitch] Connexion authentifiée (OAuth) à la chaîne : ${config.channel}`);
+        console.log(`[Twitch] Connexion authentifiée (OAuth) à la chaîne : ${channelName}`);
         tmiConfig.identity = {
             username: channelName,
             password: `oauth:${twitchTokens.access_token}`
         };
     } else {
-        console.log(`[Twitch] Connexion anonyme à la chaîne : ${config.channel}`);
+        console.log(`[Twitch] Connexion anonyme à la chaîne : ${channelName}`);
     }
 
     client = new tmi.client(tmiConfig);
@@ -93,17 +94,14 @@ function connect(config, onMessage, onMemberListUpdate, onStreamEvent, onAirCall
         if (onMemberListUpdate) onMemberListUpdate('twitch', [author]);
 
         // --- VERIFICATION RECOMPENSE DE POINTS (REDEEM) ---
-        // Si le tag 'custom-reward-id' existe, c'est que ce message est un redeem !
         if (tags['custom-reward-id'] && onStreamEvent) {
             onStreamEvent({
                 platform: 'twitch',
                 type: 'redeem',
                 username: author,
-                // On essaie d'attraper le nom de la récompense s'il est dispo, sinon on met un texte générique
                 detail_text: `A activé une récompense : "${message}"`, 
                 timestamp: Date.now()
             });
-            // On peut s'arrêter là si on ne veut pas que la récompense s'affiche AUSSI comme un message de chat normal
             return; 
         }
 
