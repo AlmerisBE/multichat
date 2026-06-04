@@ -23,7 +23,14 @@ async loadModules(app, dispatchers, onRollback) {
                 instance.on('message', dispatchers.message);
                 instance.on('members', dispatchers.members);
                 instance.on('event', dispatchers.event);
-                instance.on('rollback', onRollback);
+                
+                // 🛡️ REPLI SÉCURISÉ : Si une plateforme demande un rollback, on la force d'abord
+                // à nettoyer son état local d'allumage avant d'enclencher le repli général.
+                instance.on('rollback', () => {
+                    console.warn(`[PlatformManager] Ordre de Rollback reçu de [${name.toUpperCase()}]. Nettoyage forcé...`);
+                    instance.onAirSleep(); // Restaure l'état de l'instance (this.isOnAir = false + arrêt des boucles)
+                    onRollback();          // Déclenche le interrupteur de crise dans server.js
+                });
 
                 // Initialisation asynchrone stricte (Authentification, vérification BDD...)
                 const ready = await instance.init();
