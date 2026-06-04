@@ -140,11 +140,13 @@ h1 {
 
 /* Le petit point lumineux */
 .onair-indicator {
-    width: 8px;
-    height: 8px;
+    width: 12px;
+    height: 12px;
     border-radius: 50%;
-    background: #555;
+    background: #666666; /* Éteint au repos */
+    box-shadow: none;
     transition: all 0.3s ease;
+    display: inline-block;
 }
 
 /* 🔥 ÉTAT ACTIF (Quand le stream tourne ou forcé manuellement) */
@@ -156,7 +158,7 @@ h1 {
 
 .onair-btn.active .onair-indicator {
     background: #ff0055;
-    box-shadow: 0 0 8px #ff0055;
+    box-shadow: 0 0 12px #ff0055;
     animation: pulseOnAir 1.5s infinite;
 }
 
