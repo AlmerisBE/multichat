@@ -1,5 +1,5 @@
 /* ==========================================================================
-   🛠️ CONFIGURATION, IMPORTS ET VARIABLES (Charte Graphique Almeris)
+   🛠️ 1. CONFIGURATION, IMPORTS ET VARIABLES (Charte Graphique Almeris)
    ========================================================================== */
 @import url('https://fonts.googleapis.com/css2?family=Exo:wght@600;800&family=Ubuntu:ital,wght@0,400;0,700;1,400&display=swap');
 @import url('https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css');
@@ -22,7 +22,7 @@
 }
 
 /* ==========================================================================
-   🧱 SQUELETTE ET BASES GLOBALES (Corps en Ubuntu, Titres en Exo)
+   🧱 2. SQUELETTE ET BASES GLOBALES (Corps en Ubuntu, Titres en Exo)
    ========================================================================== */
 body {
     font-family: 'Ubuntu', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -56,15 +56,23 @@ h1 {
     display: none !important; 
 }
 
-/* Discret pour le tag de dernière détection temporelle */
-.last-seen-tag {
-    color: rgba(255, 255, 255, 0.4);
-    font-size: 0.8rem;
-    margin-left: 6px;
+/* Personnalisation moderne des barres de défilement (Scrollbars) */
+.user-list::-webkit-scrollbar, 
+.chat-messages::-webkit-scrollbar {
+    width: 6px;
+}
+.user-list::-webkit-scrollbar-track, 
+.chat-messages::-webkit-scrollbar-track {
+    background: rgba(0, 0, 0, 0.1);
+}
+.user-list::-webkit-scrollbar-thumb, 
+.chat-messages::-webkit-scrollbar-thumb {
+    background: var(--almeris-bright);
+    border-radius: 3px;
 }
 
 /* ==========================================================================
-   🎛️ COMPOSANTS GÉNÉRIQUES PARTAGÉS
+   🎛️ 3. COMPOSANTS INTERFACES PARTAGÉS (Navigation, Boutons, Badges)
    ========================================================================== */
 
 /* Barre de navigation commune Almeris */
@@ -78,7 +86,7 @@ h1 {
 }
 
 .nav-link {
-    font-family: 'Exo', sans-serif; /* Les boutons de navigation utilisent la police des titres */
+    font-family: 'Exo', sans-serif;
     font-weight: 600;
     color: var(--text-muted);
     text-decoration: none;
@@ -98,7 +106,7 @@ h1 {
     border-color: var(--almeris-bright);
 }
 
-/* Barre de statistiques / Compteur */
+/* Barre de statistiques / Compteur d'en-tête */
 .stats-bar {
     background: var(--almeris-medium);
     padding: 14px 18px; 
@@ -109,16 +117,36 @@ h1 {
     color: var(--text-pure);
     border-left: 5px solid var(--almeris-bright);
     box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
-    
-    /* 📐 ALIGNEMENT : Pousse le bouton à droite proprement */
     display: flex;
     justify-content: space-between;
     align-items: center;
 }
 
-/* 🔘 BOUTON TOGGLE ON AIR (Visible partout par défaut) */
+/* Saisie de recherche générique */
+.search-box {
+    width: 100%;
+    padding: 14px 20px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 2px solid var(--almeris-medium);
+    border-radius: 8px;
+    color: var(--text-pure);
+    font-size: 1rem;
+    font-family: 'Ubuntu', sans-serif;
+    box-sizing: border-box;
+    margin-bottom: 12px;
+    transition: all 0.2s ease;
+}
+
+.search-box:focus {
+    outline: none;
+    border-color: var(--almeris-bright);
+    background: rgba(255, 255, 255, 0.08);
+    box-shadow: 0 0 10px rgba(154, 34, 184, 0.3);
+}
+
+/* Bouton Toggle d'override matériel "ON AIR" */
 .onair-btn {
-    display: inline-flex; /* 🚀 Changement ici : visible sur PC, Mac, Tablette et OBS */
+    display: inline-flex;
     align-items: center;
     gap: 8px;
     background: rgba(0, 0, 0, 0.3);
@@ -138,18 +166,15 @@ h1 {
     border-color: rgba(255, 255, 255, 0.2);
 }
 
-/* Le petit point lumineux */
 .onair-indicator {
     width: 12px;
     height: 12px;
     border-radius: 50%;
-    background: #666666; /* Éteint au repos */
-    box-shadow: none;
+    background: #666666;
     transition: all 0.3s ease;
     display: inline-block;
 }
 
-/* 🔥 ÉTAT ACTIF (Quand le stream tourne ou forcé manuellement) */
 .onair-btn.active {
     border-color: rgba(255, 0, 0, 0.4);
     background: rgba(255, 0, 0, 0.1);
@@ -162,34 +187,7 @@ h1 {
     animation: pulseOnAir 1.5s infinite;
 }
 
-@keyframes pulseOnAir {
-    0% { opacity: 0.6; }
-    50% { opacity: 1; }
-    100% { opacity: 0.6; }
-}
-
-.search-box {
-    width: 100%;
-    padding: 14px 20px;
-    background: rgba(255, 255, 255, 0.05);
-    border: 2px solid var(--almeris-medium);
-    border-radius: 8px;
-    color: var(--text-pure);
-    font-size: 1rem;
-    font-family: 'Ubuntu', sans-serif;
-    box-sizing: border-box;
-    margin-bottom: 12px; /* 📐 Espace réduit et propre */
-    transition: all 0.2s ease;
-}
-
-.search-box:focus {
-    outline: none;
-    border-color: var(--almeris-bright);
-    background: rgba(255, 255, 255, 0.08);
-    box-shadow: 0 0 10px rgba(154, 34, 184, 0.3);
-}
-
-/* Icônes de plateforme unifiées (Bootstrap Icons) */
+/* Couleurs des badges et icônes réseaux unifiés */
 .platform-icon {
     font-size: 1.1rem;
     display: inline-flex;
@@ -212,398 +210,15 @@ h1 {
     letter-spacing: 0.5px;
 }
 
-/* ==========================================================================
-   👥 MODULE : SPECTATEURS ACTIFS (/users)
-   ========================================================================== */
-
-/* 📐 LISTE DES SPECTATEURS : Mode Grille Adaptative (PC) */
-.user-list {
-    list-style: none;
-    padding: 0;
-    margin: 0;
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(45%, 1fr));
-    gap: 12px;
-    padding-top: 6px;    /* 🛡️ La zone tampon qui sauve l'animation */
-    max-height: 70vh;
-    overflow-y: auto;
-    overflow-x: hidden;
-    padding-right: 6px;
-}
-
-/* Personnalisation moderne de la scrollbar */
-.user-list::-webkit-scrollbar, .chat-messages::-webkit-scrollbar {
-    width: 6px;
-}
-.user-list::-webkit-scrollbar-track, .chat-messages::-webkit-scrollbar-track {
-    background: rgba(0, 0, 0, 0.1);
-}
-.user-list::-webkit-scrollbar-thumb, .chat-messages::-webkit-scrollbar-thumb {
-    background: var(--almeris-bright);
-    border-radius: 3px;
-}
-
-/* Style d'une ligne de spectateur */
-.user-card {
-    background: var(--almeris-medium);
-    padding: 10px 15px;
-    border-radius: 6px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    border: 1px solid rgba(255, 255, 255, 0.05);
-    transition: all 0.2s ease;
-}
-
-.user-info {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-}
-
-.user-card .user-name {
-    font-weight: 600;
-    color: var(--text-pure);
-}
-
-.user-card:hover {
-    border-color: #00ffcc; /* Liseré Cyan */
-    transform: translateY(-2px); /* Se déplace de 2px vers le haut dans son espace tampon */
-    box-shadow: 0 4px 12px rgba(0, 255, 204, 0.15);
-}
-
-/* ==========================================================================
-   💬 MODULE : CHAT COMBINÉ (/chat)
-   ========================================================================== */
-.chat-container {
-    display: flex;
-    flex-direction: column;
-    height: 65vh;
-    background: rgba(255, 255, 255, 0.03);
-    border: 2px solid var(--almeris-medium);
-    border-radius: 8px;
-    margin-top: 20px;
-    overflow: hidden;
-}
-
-.chat-messages {
-    flex: 1;
-    padding: 20px;
-    overflow-y: auto;
-    list-style: none;
-    margin: 0;
-}
-
-.message-item {
-    margin-bottom: 12px;
-    line-height: 1.5;
-    padding: 8px 12px;
-    background: rgba(255, 255, 255, 0.02);
-    border-radius: 6px;
-    border-left: 3px solid transparent;
-}
-.message-item.twitch { border-left-color: var(--twitch-color); }
-.message-item.youtube { border-left-color: var(--youtube-color); }
-
-.msg-header {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin-bottom: 4px;
-}
-
-.msg-author { 
-    font-weight: 700; 
-}
-
-.msg-text { 
-    color: var(--text-pure); 
-    word-break: break-word; 
-}
-
-/* ==========================================================================
-   💸 GRAPHISME DES MESSAGES MIS EN AVANT (Highlights Unifiés)
-   ========================================================================== */
-
-/* 1. Structure de base d'une carte de mise en avant */
-.message-item.highlight-card-item {
-    border-radius: 8px;
-    padding: 12px 16px;
-    margin-bottom: 16px;
-    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
-    border: 1px solid rgba(255, 255, 255, 0.05);
-    animation: highlightPop 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-}
-
-/* Le badge de statut à droite (Montants, types) */
-.highlight-status-badge {
-    color: #ffffff;
-    font-family: 'Exo', sans-serif;
-    font-size: 0.82rem;
-    font-weight: 800;
-    padding: 2px 10px;
-    border-radius: 4px;
-    letter-spacing: 0.5px;
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
-    margin-left: auto;
-}
-
-/* La bulle de texte interne */
-.highlight-text-box {
-    color: #ffffff !important;
-    font-size: 1.05rem;
-    font-weight: 600;
-    background: rgba(0, 0, 0, 0.2);
-    padding: 8px 12px;
-    border-radius: 6px;
-    margin-top: 6px;
-    border: 1px solid rgba(255, 255, 255, 0.05);
-}
-
-.highlight-text-empty {
-    color: rgba(255, 255, 255, 0.4) !important;
-    font-style: italic;
-    font-size: 0.9rem;
-    margin-top: 4px;
-}
-
-/* 2. Thématisation par types d'interactions */
-
-/* 🟥 Thème YouTube : Super Chats & Stickers (Dégradé Rouge) */
-.highlight-superchat, .highlight-supersticker {
-    background: linear-gradient(135deg, rgba(230, 33, 23, 0.18) 0%, rgba(46, 10, 55, 0.4) 100%) !important;
-    border-color: rgba(230, 33, 23, 0.4) !important;
-    border-left: 5px solid var(--youtube-color) !important;
-}
-.highlight-superchat .highlight-status-badge, .highlight-supersticker .highlight-status-badge {
-    background: #e62117;
-}
-
-/* 👑 Thème YouTube : Jalons de Membres / Sponsoring (Dégradé Vert émeraude) */
-.highlight-member_milestone, .highlight-membership_gift {
-    background: linear-gradient(135deg, rgba(0, 184, 147, 0.18) 0%, rgba(46, 10, 55, 0.4) 100%) !important;
-    border-color: rgba(0, 184, 147, 0.4) !important;
-    border-left: 5px solid #00b893 !important;
-}
-.highlight-member_milestone .highlight-status-badge, .highlight-membership_gift .highlight-status-badge {
-    background: #00b893;
-}
-
-/* 🟪 Thème Twitch : Dons de Bits (Dégradé Rose/Violet) */
-.highlight-twitch_cheer {
-    background: linear-gradient(135deg, rgba(154, 34, 184, 0.25) 0%, rgba(46, 10, 55, 0.4) 100%) !important;
-    border-color: rgba(154, 34, 184, 0.5) !important;
-    border-left: 5px solid var(--almeris-bright) !important;
-}
-.highlight-twitch_cheer .highlight-status-badge {
-    background: var(--almeris-bright);
-}
-
-/* 🟦 Thème Twitch : Récompenses de Points de chaîne (Dégradé Cyan Almeris) */
-.highlight-twitch_redeem {
-    background: linear-gradient(135deg, rgba(0, 255, 204, 0.15) 0%, rgba(46, 10, 55, 0.4) 100%) !important;
-    border-color: rgba(0, 255, 204, 0.3) !important;
-    border-left: 5px solid #00ffcc !important;
-}
-.highlight-twitch_redeem .highlight-status-badge {
-    background: #00ca9d;
-}
-
-@keyframes highlightPop {
-    0% { opacity: 0; transform: scale(0.95) translateY(8px); }
-    100% { opacity: 1; transform: scale(1) translateY(0); }
-}
-
-/* Version OBS Docks Compresse */
-body.obs-mode .message-item.highlight-card-item { padding: 8px 12px; margin-bottom: 8px; }
-body.obs-mode .highlight-status-badge { font-size: 0.72rem; padding: 1px 6px; }
-body.obs-mode .highlight-text-box { font-size: 0.9rem; padding: 4px 8px; }
-
-/* ==========================================================================
-   🔔 MODULE : FLUX D'ACTIVITÉ (/activity)
-   ========================================================================== */
-.activity-feed {
-    list-style: none;
-    padding: 0;
-    margin: 20px 0 0 0;
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-}
-
-.event-card {
-    background: var(--almeris-medium);
-    border: 1px solid var(--border-subtle);
-    border-radius: 8px;
-    padding: 14px 20px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    animation: slideIn 0.3s ease;
-    border-left: 4px solid var(--almeris-bright);
-}
-
-.event-info {
-    display: flex;
-    align-items: center;
-    gap: 15px;
-}
-
-.event-type-badge {
-    font-family: 'Exo', sans-serif;
-    font-size: 0.8rem;
-    font-weight: 700;
-    padding: 4px 10px;
-    border-radius: 4px;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-    background: rgba(255, 255, 255, 0.08);
-    color: var(--text-pure);
-}
-
-.event-user {
-    font-weight: 700;
-    color: var(--text-pure);
-}
-
-.event-detail {
-    color: var(--text-muted);
-    font-style: italic;
-    font-size: 0.95rem;
-}
-
-.event-time {
-    font-size: 0.8rem;
+/* Tag de présence temporelle relative */
+.last-seen-tag {
     color: rgba(255, 255, 255, 0.4);
-}
-
-/* Couleurs thématiques par types d'alertes EventSub */
-.type-sub { border-left-color: #ffd700; }       /* Or */
-.type-sub_gift { border-left-color: #ffd700; }  /* Or */
-.type-redeem { border-left-color: #00ffcc; }    /* Cyan Almeris */
-.type-cheer { border-left-color: #ff007f; }     /* Rose */
-.type-superchat { border-left-color: #ff4500; } /* Orange */
-
-@keyframes slideIn {
-    from { opacity: 0; transform: translateY(-10px); }
-    to { opacity: 1; transform: translateY(0); }
+    font-size: 0.8rem;
+    margin-left: 6px;
 }
 
 /* ==========================================================================
-   🎥 CONFIGURATION ET MINIATURISATION SPÉCIFIQUE OBS (?obs=true)
-   ========================================================================== */
-
-/* 1. RÈGLES ABSOLUMENT GLOBALES EN MODE OBS */
-body.obs-mode h1,
-body.obs-mode .nav-menu { 
-    display: none !important; /* Masque le gros titre et la navigation */
-}
-
-body.obs-mode {
-    padding: 10px;
-    height: 100vh;
-    box-sizing: border-box;
-    overflow: hidden;
-    display: flex;
-    flex-direction: column;
-}
-
-body.obs-mode .container {
-    max-width: 100% !important;
-    width: 100% !important;
-    height: 100%;
-    display: flex;
-    flex-direction: column;
-    box-sizing: border-box;
-    padding: 0;
-}
-
-body.obs-mode .platform-icon {
-    font-size: 0.9rem;
-    width: 20px;
-    height: 20px;
-    border-radius: 4px;
-}
-
-body.obs-mode .platform-badge {
-    font-size: 0.65rem;
-    padding: 2px 6px;
-    border-radius: 10px;
-}
-
-/* Compacité globale de la barre de statistiques sous OBS */
-body.obs-mode .stats-bar {
-    padding: 8px 12px;
-}
-
-/* 2. RÈGLES INTERFACES EXCLUSIVES PAR CLASSES DE BODY */
-
-/* 💬 PAGE DU CHAT OBS (.page-chat) : On efface sa stats-bar */
-body.obs-mode.page-chat .stats-bar {
-    display: none !important;
-}
-
-body.obs-mode.page-chat .chat-container {
-    flex: 1; 
-    height: auto;
-    margin-top: 5px;
-    margin-bottom: 5px;
-}
-
-/* 👥 PAGE DES SPECTATEURS OBS (.page-users) : On soigne et affiche le compteur 5min */
-body.obs-mode.page-users .stats-bar {
-    display: block !important;
-    display: flex !important; /* Maintient l'alignement interne avec le toggle */
-    background: var(--almeris-dark);
-    border-radius: 6px;
-    margin-bottom: 12px;
-    font-size: 1rem;
-    font-weight: bold;
-    border-left: 4px solid #00ffcc; /* Rappel Cyan Almeris */
-    box-shadow: none;
-}
-
-body.obs-mode.page-users .search-box {
-    padding: 10px 14px;
-    font-size: 0.9rem;
-    margin-bottom: 12px;
-}
-
-/* 📐 FORCE LE FORMAT EN COLONNE UNIQUE DANS LE DOCK OBS */
-body.obs-mode.page-users .user-list {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-}
-
-body.obs-mode.page-users .user-card {
-    padding: 8px 12px;
-    border-radius: 5px;
-}
-
-body.obs-mode.page-users .user-card .user-name {
-    font-size: 0.9rem;
-}
-
-/* 🔔 PAGE D'ACTIVITÉ OBS (.page-activity) */
-body.obs-mode.page-activity .activity-feed {
-    margin-top: 5px;
-    gap: 6px;
-}
-
-body.obs-mode.page-activity .event-card {
-    padding: 8px 14px;
-    border-radius: 5px;
-}
-
-body.obs-mode.page-activity .event-info { gap: 10px; }
-body.obs-mode.page-activity .event-type-badge { font-size: 0.7rem; padding: 2px 6px; }
-body.obs-mode.page-activity .event-user { font-size: 0.85rem; }
-body.obs-mode.page-activity .event-detail { font-size: 0.8rem; }
-body.obs-mode.page-activity .event-time { font-size: 0.75rem; }
-
-/* ==========================================================================
-   🏠 MODULE : ACCUEIL HUB CLIENT (/index.html)
+   🏠 4. MODULE : ACCUEIL HUB DE LA CONSOLE (/index.html)
    ========================================================================== */
 .hub-grid {
     display: grid;
@@ -660,4 +275,376 @@ body.obs-mode.page-activity .event-time { font-size: 0.75rem; }
 .hub-card:hover .hub-btn {
     background: var(--almeris-bright);
     border-color: var(--almeris-bright);
+}
+
+/* ==========================================================================
+   💬 5. MODULE : CHAT COMBINÉ ET FUSIONNÉ (/chat)
+   ========================================================================== */
+.chat-container {
+    display: flex;
+    flex-direction: column;
+    height: 65vh;
+    background: rgba(255, 255, 255, 0.03);
+    border: 2px solid var(--almeris-medium);
+    border-radius: 8px;
+    margin-top: 20px;
+    overflow: hidden;
+}
+
+.chat-messages {
+    flex: 1;
+    padding: 20px;
+    overflow-y: auto;
+    list-style: none;
+    margin: 0;
+}
+
+.message-item {
+    margin-bottom: 12px;
+    line-height: 1.5;
+    padding: 8px 12px;
+    background: rgba(255, 255, 255, 0.02);
+    border-radius: 6px;
+    border-left: 3px solid transparent;
+}
+.message-item.twitch { border-left-color: var(--twitch-color); }
+.message-item.youtube { border-left-color: var(--youtube-color); }
+
+.msg-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 4px;
+}
+
+.msg-author { 
+    font-weight: 700; 
+}
+
+.msg-text { 
+    color: var(--text-pure); 
+    word-break: break-word; 
+}
+
+/* ==========================================================================
+   👥 6. MODULE : GESTION DES SPECTATEURS ACTIFS (/users)
+   ========================================================================== */
+.user-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(45%, 1fr));
+    gap: 12px;
+    padding-top: 6px;
+    max-height: 70vh;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding-right: 6px;
+}
+
+.user-card {
+    background: var(--almeris-medium);
+    padding: 10px 15px;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    transition: all 0.2s ease;
+}
+
+.user-info {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.user-card .user-name {
+    font-weight: 600;
+    color: var(--text-pure);
+}
+
+.user-card:hover {
+    border-color: #00ffcc;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0, 255, 204, 0.15);
+}
+
+/* ==========================================================================
+   💸 7. MODULE : ENRICHISSEMENT DES INTERACTIONS CHAT (Highlights Unifiés)
+   ========================================================================== */
+.message-item.highlight-card-item {
+    border-radius: 8px;
+    padding: 12px 16px;
+    margin-bottom: 16px;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    animation: highlightPop 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+.highlight-status-badge {
+    color: #ffffff;
+    font-family: 'Exo', sans-serif;
+    font-size: 0.82rem;
+    font-weight: 800;
+    padding: 2px 10px;
+    border-radius: 4px;
+    letter-spacing: 0.5px;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+    margin-left: auto;
+}
+
+.highlight-text-box {
+    color: #ffffff !important;
+    font-size: 1.05rem;
+    font-weight: 600;
+    background: rgba(0, 0, 0, 0.2);
+    padding: 8px 12px;
+    border-radius: 6px;
+    margin-top: 6px;
+    border: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.highlight-text-empty {
+    color: rgba(255, 255, 255, 0.4) !important;
+    font-style: italic;
+    font-size: 0.9rem;
+    margin-top: 4px;
+}
+
+/* Variations thématiques par types de sub/interaction */
+.highlight-superchat, .highlight-supersticker {
+    background: linear-gradient(135deg, rgba(230, 33, 23, 0.18) 0%, rgba(46, 10, 55, 0.4) 100%) !important;
+    border-color: rgba(230, 33, 23, 0.4) !important;
+    border-left: 5px solid var(--youtube-color) !important;
+}
+.highlight-superchat .highlight-status-badge, .highlight-supersticker .highlight-status-badge {
+    background: #e62117;
+}
+
+.highlight-member_milestone, .highlight-membership_gift {
+    background: linear-gradient(135deg, rgba(0, 184, 147, 0.18) 0%, rgba(46, 10, 55, 0.4) 100%) !important;
+    border-color: rgba(0, 184, 147, 0.4) !important;
+    border-left: 5px solid #00b893 !important;
+}
+.highlight-member_milestone .highlight-status-badge, .highlight-membership_gift .highlight-status-badge {
+    background: #00b893;
+}
+
+.highlight-twitch_cheer {
+    background: linear-gradient(135deg, rgba(154, 34, 184, 0.25) 0%, rgba(46, 10, 55, 0.4) 100%) !important;
+    border-color: rgba(154, 34, 184, 0.5) !important;
+    border-left: 5px solid var(--almeris-bright) !important;
+}
+.highlight-twitch_cheer .highlight-status-badge {
+    background: var(--almeris-bright);
+}
+
+.highlight-twitch_redeem {
+    background: linear-gradient(135deg, rgba(0, 255, 204, 0.15) 0%, rgba(46, 10, 55, 0.4) 100%) !important;
+    border-color: rgba(0, 255, 204, 0.3) !important;
+    border-left: 5px solid #00ffcc !important;
+}
+.highlight-twitch_redeem .highlight-status-badge {
+    background: #00ca9d;
+}
+
+/* ==========================================================================
+   🔔 8. MODULE : HISTORIQUE ET FLUX D'ACTIVITÉ PERSISTANT (/activity)
+   ========================================================================== */
+.activity-feed {
+    list-style: none;
+    padding: 0;
+    margin: 20px 0 0 0;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.event-card {
+    background: var(--almeris-medium);
+    border: 1px solid var(--border-subtle);
+    border-radius: 8px;
+    padding: 14px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    animation: slideIn 0.3s ease;
+    border-left: 4px solid var(--almeris-bright);
+}
+
+.event-info {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+}
+
+.event-type-badge {
+    font-family: 'Exo', sans-serif;
+    font-size: 0.8rem;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 4px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    background: rgba(255, 255, 255, 0.08);
+    color: var(--text-pure);
+}
+
+.event-user {
+    font-weight: 700;
+    color: var(--text-pure);
+}
+
+.event-detail {
+    color: var(--text-muted);
+    font-style: italic;
+    font-size: 0.95rem;
+}
+
+.event-time {
+    font-size: 0.8rem;
+    color: rgba(255, 255, 255, 0.4);
+}
+
+/* Liserés thématiques du flux d'activité */
+.type-sub { border-left-color: #ffd700; }
+.type-sub_gift { border-left-color: #ffd700; }
+.type-redeem { border-left-color: #00ffcc; }
+.type-cheer { border-left-color: #ff007f; }
+.type-superchat { border-left-color: #ff4500; }
+
+/* ==========================================================================
+   🎬 9. STYLES EXCLUSIFS ET COMPACITÉ POUR LES DOCKS OBS STUDIO (?obs=true)
+   ========================================================================== */
+
+/* A. Règles d'affichage globales de structure OBS */
+body.obs-mode h1,
+body.obs-mode .nav-menu { 
+    display: none !important;
+}
+
+body.obs-mode {
+    padding: 10px;
+    height: 100vh;
+    box-sizing: border-box;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+}
+
+body.obs-mode .container {
+    max-width: 100% !important;
+    width: 100% !important;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    padding: 0;
+}
+
+body.obs-mode .stats-bar {
+    padding: 8px 12px;
+}
+
+body.obs-mode .platform-icon {
+    font-size: 0.9rem;
+    width: 20px;
+    height: 20px;
+    border-radius: 4px;
+}
+
+body.obs-mode .platform-badge {
+    font-size: 0.65rem;
+    padding: 2px 6px;
+    border-radius: 10px;
+}
+
+/* B. Ajustement du chat combiné OBS (.page-chat) */
+body.obs-mode.page-chat .stats-bar {
+    display: none !important;
+}
+body.obs-mode.page-chat .chat-container {
+    flex: 1; 
+    height: auto;
+    margin-top: 5px;
+    margin-bottom: 5px;
+}
+
+/* C. Ajustement des cartes enrichies OBS */
+body.obs-mode .message-item.highlight-card-item { 
+    padding: 8px 12px; 
+    margin-bottom: 8px; 
+}
+body.obs-mode .highlight-status-badge { 
+    font-size: 0.72rem; 
+    padding: 1px 6px; 
+}
+body.obs-mode .highlight-text-box { 
+    font-size: 0.9rem; 
+    padding: 4px 8px; 
+}
+
+/* D. Formatage colonne unique spectateurs OBS (.page-users) */
+body.obs-mode.page-users .stats-bar {
+    display: flex !important;
+    background: var(--almeris-dark);
+    border-radius: 6px;
+    margin-bottom: 12px;
+    font-size: 1rem;
+    font-weight: bold;
+    border-left: 4px solid #00ffcc;
+    box-shadow: none;
+}
+body.obs-mode.page-users .search-box {
+    padding: 10px 14px;
+    font-size: 0.9rem;
+    margin-bottom: 12px;
+}
+body.obs-mode.page-users .user-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+body.obs-mode.page-users .user-card {
+    padding: 8px 12px;
+    border-radius: 5px;
+}
+body.obs-mode.page-users .user-card .user-name {
+    font-size: 0.9rem;
+}
+
+/* E. Compacité du flux d'activité OBS (.page-activity) */
+body.obs-mode.page-activity .activity-feed {
+    margin-top: 5px;
+    gap: 6px;
+}
+body.obs-mode.page-activity .event-card {
+    padding: 8px 14px;
+    border-radius: 5px;
+}
+body.obs-mode.page-activity .event-info { gap: 10px; }
+body.obs-mode.page-activity .event-type-badge { font-size: 0.7rem; padding: 2px 6px; }
+body.obs-mode.page-activity .event-user { font-size: 0.85rem; }
+body.obs-mode.page-activity .event-detail { font-size: 0.8rem; }
+body.obs-mode.page-activity .event-time { font-size: 0.75rem; }
+
+/* ==========================================================================
+   🌀 10. ANIMATIONS ET KEYFRAMES SÉCURISÉES
+   ========================================================================== */
+@keyframes pulseOnAir {
+    0% { opacity: 0.6; }
+    50% { opacity: 1; }
+    100% { opacity: 0.6; }
+}
+
+@keyframes highlightPop {
+    0% { opacity: 0; transform: scale(0.95) translateY(8px); }
+    100% { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+@keyframes slideIn {
+    from { opacity: 0; transform: translateY(-10px); }
+    to { opacity: 1; transform: translateY(0); }
 }
