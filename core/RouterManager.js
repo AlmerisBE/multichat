@@ -17,11 +17,13 @@ function createRouter(context) {
         res.redirect('/login');
     }
 
-    // ==========================================================================
+// ==========================================================================
     // 🌐 ROUTES STATIQUES & INTERFACES GRAPHIQUES
     // ==========================================================================
+    
+    // Distribution globale et propre des dossiers d'assets de production
     router.use('/css', express.static(path.join(__dirname, '../public/css')));
-    router.use('/js/AppCore.js', express.static(path.join(__dirname, '../public/js/AppCore.js')));
+    router.use('/js', express.static(path.join(__dirname, '../public/js'))); // ⚡ Distribue AppCore.js, platforms.js, chat.js, etc.
 
     router.get('/login', (req, res) => res.sendFile(path.join(__dirname, '../public/login.html')));
 
