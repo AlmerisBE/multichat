@@ -106,6 +106,20 @@ h1 {
     border-color: var(--almeris-bright);
 }
 
+/* Bouton de déconnexion (Poussé à droite avec accent rouge) */
+#logout-btn {
+    margin-left: auto;
+    border-color: #ff4d4d;
+    color: #ff4d4d;
+}
+
+#logout-btn:hover {
+    background: rgba(255, 77, 77, 0.1);
+    color: #ff4d4d;
+    border-color: #ff0055;
+    box-shadow: 0 0 10px rgba(255, 77, 77, 0.2);
+}
+
 /* Barre de statistiques / Compteur d'en-tête */
 .stats-bar {
     background: var(--almeris-medium);

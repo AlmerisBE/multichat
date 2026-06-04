@@ -23,7 +23,8 @@ function createRouter(context) {
     
     // Distribution globale et propre des dossiers d'assets de production
     router.use('/css', express.static(path.join(__dirname, '../public/css')));
-    router.use('/js', express.static(path.join(__dirname, '../public/js'))); // ⚡ Distribue AppCore.js, platforms.js, chat.js, etc.
+    router.use('/js', express.static(path.join(__dirname, '../public/js')));
+    router.use('/components', express.static(path.join(__dirname, '../public/components')));
 
     router.get('/login', (req, res) => res.sendFile(path.join(__dirname, '../public/login.html')));
 

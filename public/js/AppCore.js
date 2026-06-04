@@ -4,22 +4,83 @@
  */
 class AppCore {
     constructor() {
-        // 1. Initialisation unique de Socket.io pour la page
         this.socket = io();
 
-        // 2. Éléments du DOM pour le On Air
         this.onAirBtn = document.getElementById('onair-toggle');
         this.onAirLabel = this.onAirBtn?.querySelector('.onair-label');
 
-        // Dictionnaire des plateformes pour éviter la répétition dans les modules
         this.platforms = {
             twitch: { icon: 'bi-twitch', color: '#6441A5' },
             youtube: { icon: 'bi-youtube', color: '#FF0000' }
         };
 
-        // Lancement automatique du câblage On Air si le bouton est présent sur la page
         if (this.onAirBtn) {
             this._setupOnAirManager();
+        }
+
+        // ⚡ Lancement de l'injection dynamique au boot
+        this._loadNavbar();
+    }
+
+    /**
+     * Charge la barre de navigation et applique les états dynamiques
+     * @private
+     */
+    async _loadNavbar() {
+        const placeholder = document.getElementById('navbar-placeholder');
+        
+        // Si aucun emplacement n'est prévu ou si on est dans OBS (optimisation réseau), on annule
+        if (!placeholder || document.body.classList.contains('obs-mode')) return;
+
+        try {
+            const response = await fetch('/components/navbar.html');
+            if (!response.ok) throw new Error("Fichier introuvable");
+            
+            const html = await response.text();
+            placeholder.innerHTML = html;
+
+            // 1. Détection dynamique de la page active
+            const currentPath = window.location.pathname;
+            const links = placeholder.querySelectorAll('.nav-link');
+            
+            links.forEach(link => {
+                if (link.getAttribute('data-path') === currentPath) {
+                    link.style.borderColor = 'var(--almeris-bright)';
+                    link.style.color = '#fff';
+                }
+            });
+
+            // 2. Câblage du bouton de déconnexion injecté
+            this.logoutBtn = document.getElementById('logout-btn');
+            if (this.logoutBtn) {
+                this.logoutBtn.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    this.handleLogout();
+                });
+            }
+
+        } catch (err) {
+            console.error("[AppCore] Échec de l'injection de la Navbar :", err);
+        }
+    }
+
+    /**
+     * Destructeur de session
+     */
+    async handleLogout() {
+        try {
+            if (this.logoutBtn) {
+                this.logoutBtn.style.opacity = '0.5';
+                this.logoutBtn.style.pointerEvents = 'none';
+            }
+
+            const response = await fetch('/api/auth/logout', { method: 'POST' });
+            if (response.ok) {
+                if (this.socket) this.socket.disconnect();
+                window.location.href = '/login';
+            }
+        } catch (err) {
+            console.error("[AppCore] Erreur déconnexion :", err);
         }
     }
 
