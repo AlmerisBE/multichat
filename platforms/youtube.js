@@ -2,8 +2,7 @@ const { google } = require('googleapis');
 const axios = require('axios'); // Conservé pour le polling du chat si nécessaire
 const db = require('../core/database');
 
-let scanIntervalId = null;
-let liveCheckIntervalId = null;
+let scanIntervalId = null; // Stockera désormais le Timeout de polling du chat
 let lastPageToken = null;
 let lastMessageTimestamp = 0;
 
@@ -18,7 +17,6 @@ let oauth2Client = null;
  * Initialise le client OAuth2 avec les clés du fichier .env
  * @returns {boolean} true si des tokens validés existent déjà, false sinon
  */
-// Modifiez la signature pour accepter async
 async function init(platformConfig) {
     const clientId = process.env.YOUTUBE_CLIENT_ID;
     const clientSecret = process.env.YOUTUBE_CLIENT_SECRET;
@@ -32,12 +30,11 @@ async function init(platformConfig) {
     oauth2Client = new google.auth.OAuth2(clientId, clientSecret, redirectUri);
 
     try {
-        // On cherche si des jetons existent en base de données
         const savedTokens = await db.getTokens('youtube');
         if (savedTokens) {
             oauth2Client.setCredentials(savedTokens);
             console.log("[YouTube] Jetons OAuth persistants chargés depuis la base de données.");
-            return true; // Évite de demander une reconnexion !
+            return true;
         }
     } catch (e) {
         console.error("[YouTube] Erreur lors du chargement des jetons BDD :", e.message);
@@ -53,11 +50,11 @@ function getAuthUrl() {
     if (!oauth2Client) return null;
 
     return oauth2Client.generateAuthUrl({
-        access_type: 'offline', // Crucial : permet d'obtenir un 'refresh_token' pour ne jamais se déconnecter
-        prompt: 'consent',       // Force Google à renvoyer le refresh_token à chaque reconnexion
+        access_type: 'offline', 
+        prompt: 'consent',       
         scope: [
             'https://www.googleapis.com/auth/youtube.readonly',
-            'https://www.googleapis.com/auth/youtube.force-ssl' // Utile pour vos futures réponses de chat
+            'https://www.googleapis.com/auth/youtube.force-ssl' 
         ]
     });
 }
@@ -70,10 +67,8 @@ async function handleCallback(code) {
         const { tokens } = await oauth2Client.getToken(code);
         oauth2Client.setCredentials(tokens);
 
-        // Sauvegarde physique dans le fichier SQLite du NAS
         await db.saveTokens('youtube', tokens);
         console.log("[YouTube] Authentification OAuth réussie et jetons sauvegardés en BDD !");
-
         return true;
     } catch (error) {
         console.error("[YouTube] Erreur lors de l'échange du code OAuth :", error.message);
@@ -81,10 +76,12 @@ async function handleCallback(code) {
     }
 }
 
+/**
+ * Liaison initiale agnostique au boot du serveur
+ */
 function connect(config, onMessage, onMemberListUpdate, onStreamEvent, onAirCallback) {
     console.log(`[YouTube] Module chargé. En attente du signal On Air.`);
     
-    // On met simplement de côté les émetteurs pour le jour où le live démarre
     cachedOnMessage = onMessage;
     cachedOnMemberListUpdate = onMemberListUpdate;
 }
@@ -102,20 +99,19 @@ function onAirWakeUp(platformConfig) {
  */
 function onAirSleep() {
     console.log("[YouTube] Sommeil ! Arrêt des requêtes et du polling du tchat.");
-    disconnect(); // Appelle votre fonction existante qui Clear les intervals/timeouts
+    disconnect(); 
 }
 
 /**
  * Vérifie le statut du live en utilisant les privilèges du compte connecté
  */
 async function checkLiveStatus(channelId, onMessage, onMemberListUpdate) {
-    if (scanIntervalId) return; // Si le chat tourne déjà, pas besoin de chercher
+    if (scanIntervalId) return; // Si le chat tourne déjà, inutile de chercher
 
     try {
         console.log("[YouTube] Recherche d'un direct actif via l'API OAuth...");
         const youtube = google.youtube({ version: 'v3', auth: oauth2Client });
 
-        // On cherche les diffusions en cours appartenant au compte connecté
         const response = await youtube.liveBroadcasts.list({
             part: 'id,snippet',
             broadcastStatus: 'active',
@@ -127,7 +123,6 @@ async function checkLiveStatus(channelId, onMessage, onMemberListUpdate) {
             const videoId = broadcast.id;
             console.log(`[YouTube] Live détecté en direct ! (ID: ${videoId})`);
 
-            // Récupération de l'ID du chat en direct
             const videoResponse = await youtube.videos.list({
                 part: 'liveStreamingDetails',
                 id: videoId
@@ -151,13 +146,18 @@ async function checkLiveStatus(channelId, onMessage, onMemberListUpdate) {
 }
 
 /**
- * Récupération des messages en boucle
+ * Récupération des messages en boucle via un Timeout Récursif sécurisé
  */
 function startChatPolling(liveChatId, youtubeInstance, onMessage, onMemberListUpdate) {
     lastMessageTimestamp = Date.now();
     lastPageToken = null;
+    let isPollingActive = true;
 
     const fetchMessages = async () => {
+        if (!isPollingActive) return;
+
+        let nextPollDelay = 5000; // Délai par défaut si non spécifié par l'API
+
         try {
             const params = {
                 liveChatId: liveChatId,
@@ -176,7 +176,6 @@ function startChatPolling(liveChatId, youtubeInstance, onMessage, onMemberListUp
                 data.items.forEach(item => {
                     const messageTime = new Date(item.snippet.publishedAt).getTime();
                     
-                    // Anticipation /users : On accumule les auteurs vus pour la liste des membres
                     if (!currentMembers.includes(item.authorDetails.displayName)) {
                         currentMembers.push(item.authorDetails.displayName);
                     }
@@ -192,39 +191,44 @@ function startChatPolling(liveChatId, youtubeInstance, onMessage, onMemberListUp
                     }
                 });
 
-                // Anticipation /users : Envoi de la liste des membres présents à l'application
                 if (onMemberListUpdate) onMemberListUpdate('youtube', currentMembers);
 
                 const latestItem = data.items[data.items.length - 1];
                 lastMessageTimestamp = new Date(latestItem.snippet.publishedAt).getTime();
             }
 
-            // Respect du délai demandé dynamiquement par Google pour ne pas griller le quota
-            const nextPollDelay = data.pollingIntervalMillis || 5000;
-            clearInterval(scanIntervalId);
-            scanIntervalId = setInterval(fetchMessages, nextPollDelay);
+            // On s'aligne rigoureusement sur l'intervalle recommandé par Google
+            nextPollDelay = data.pollingIntervalMillis || 5000;
 
         } catch (error) {
             console.error("[YouTube] Erreur de récupération des messages OAuth :", error.message);
             if (error.code === 404 || error.code === 403) {
-                console.log("[YouTube] Le chat est indisponible ou fermé.");
+                console.log("[YouTube] Le chat est indisponible ou fermé. Arrêt du processus.");
+                isPollingActive = false;
                 stopChatPolling();
+                return;
             }
         }
+
+        // Relance la fonction uniquement lorsque le traitement précédent est finalisé
+        scanIntervalId = setTimeout(fetchMessages, nextPollDelay);
     };
 
-    scanIntervalId = setInterval(fetchMessages, 5000);
+    // Premier déclenchement
+    scanIntervalId = setTimeout(fetchMessages, 1000);
 }
 
 function stopChatPolling() {
-    if (scanIntervalId) { clearInterval(scanIntervalId); scanIntervalId = null; }
+    if (scanIntervalId) { 
+        clearTimeout(scanIntervalId); 
+        scanIntervalId = null; 
+    }
     lastPageToken = null;
 }
 
 function disconnect() {
     stopChatPolling();
-    if (liveCheckIntervalId) { clearInterval(liveCheckIntervalId); liveCheckIntervalId = null; }
-    console.log("[YouTube] Module déconnecté.");
+    console.log("[YouTube] Module déconnecté et remis en veille.");
 }
 
 module.exports = { init, getAuthUrl, handleCallback, connect, disconnect, onAirWakeUp, onAirSleep };
