@@ -9,6 +9,7 @@ let lastMessageTimestamp = 0;
 // Variables mémorisées au démarrage pour exécution différée
 let cachedOnMessage = null;
 let cachedOnMemberListUpdate = null;
+let updateOnAirStatus = null;
 
 // Instance globale du client OAuth2 de Google
 let oauth2Client = null;
@@ -84,6 +85,7 @@ function connect(config, onMessage, onMemberListUpdate, onStreamEvent, onAirCall
     
     cachedOnMessage = onMessage;
     cachedOnMemberListUpdate = onMemberListUpdate;
+    updateOnAirStatus = onAirCallback;
 }
 
 /**
@@ -159,6 +161,16 @@ async function checkLiveStatus(channelId, onMessage, onMemberListUpdate) {
         }
     } catch (error) {
         console.error("[YouTube] Erreur lors du check de live OAuth :", error.message);
+
+        // Si Google renvoie une erreur de Quota (403) ou d'authentification expirée (401),
+        // on ordonne immédiatement au serveur de faire un Rollback global et d'éteindre le bouton.
+        if (error.code === 403 || error.code === 401 || error.message.includes('quota')) {
+            console.error("🚨 [YouTube] Erreur fatale d'API. Envoi d'un signal d'extinction d'urgence au serveur...");
+            
+            if (updateOnAirStatus) {
+                updateOnAirStatus(false); // 💥 Force le serveur à repasser instantanément à "HORS LIGNE"
+            }
+        }
     }
 }
 
