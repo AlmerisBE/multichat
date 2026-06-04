@@ -126,7 +126,12 @@ class YouTubeEventManager {
      */
     _planNextLiveCheck() {
         if (!this.isPollingActive) return;
-        if (this.liveCheckIntervalId) clearTimeout(this.liveCheckIntervalId);
+        
+        // 🔒 NETTOYAGE STRICT : Évite l'empilement d'intervalles parallèles
+        if (this.liveCheckIntervalId) {
+            clearTimeout(this.liveCheckIntervalId);
+        }
+        
         this.liveCheckIntervalId = setTimeout(() => this._checkLiveStatus(), 30000); // Ticks de 30 secondes
     }
 

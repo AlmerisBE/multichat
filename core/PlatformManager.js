@@ -22,6 +22,12 @@ class PlatformManager {
                     app.use(`/auth/${name}`, instance.router);
                 }
 
+                // 🧼 SÉCURITÉ ANTI-DUPLICATION : On nettoie les reliquats d'écouteurs avant tout ré-attachement
+                instance.removeAllListeners('message');
+                instance.removeAllListeners('members');
+                instance.removeAllListeners('event');
+                instance.removeAllListeners('rollback');
+
                 // Branchement des écouteurs standardisés vers l'orchestrateur central
                 instance.on('message', dispatchers.message);
                 instance.on('members', dispatchers.members);
