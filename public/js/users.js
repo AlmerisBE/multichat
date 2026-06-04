@@ -53,7 +53,8 @@ function updateTimeTags() {
         const tag = card.querySelector('.last-seen-tag');
         
         if (timestamp && tag) {
-            const minutesElapsed = Math.floor((now - parseInt(timestamp)) / 60000);
+            const diffMs = Math.max(0, now - parseInt(timestamp));
+            const minutesElapsed = Math.floor(diffMs / 60000);
             tag.textContent = minutesElapsed === 0 ? "(À l'instant)" : `(Il y a ${minutesElapsed} min)`;
         }
     });

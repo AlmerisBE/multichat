@@ -112,8 +112,6 @@ h1 {
 }
 
 .search-box {
-    position: relative;
-    z-index: 1;
     width: 100%;
     padding: 14px 20px;
     background: rgba(255, 255, 255, 0.05);
@@ -123,7 +121,7 @@ h1 {
     font-size: 1rem;
     font-family: 'Ubuntu', sans-serif;
     box-sizing: border-box;
-    margin-bottom: 25px;
+    margin-bottom: 12px; /* 📐 Espace réduit et propre */
     transition: all 0.2s ease;
 }
 
@@ -167,8 +165,9 @@ h1 {
     padding: 0;
     margin: 0;
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(45%, 1fr)); /* Deux colonnes optimales sur PC */
+    grid-template-columns: repeat(auto-fill, minmax(45%, 1fr));
     gap: 12px;
+    padding-top: 6px;    /* 🛡️ La zone tampon qui sauve l'animation */
     max-height: 70vh;
     overflow-y: auto;
     overflow-x: hidden;
@@ -190,8 +189,6 @@ h1 {
 
 /* Style d'une ligne de spectateur */
 .user-card {
-    position: relative;        /* 🛠️ Fixe le référentiel pour le z-index */
-    z-index: 1;                /* Placement de base sous la barre de recherche */
     background: var(--almeris-medium);
     padding: 10px 15px;
     border-radius: 6px;
@@ -214,9 +211,8 @@ h1 {
 }
 
 .user-card:hover {
-    z-index: 5;                /* 🚀 Passe devant la search-box (z-index: 1) */
-    border-color: #00ffcc;     /* Liseré Cyan Almeris */
-    transform: translateY(-2px);
+    border-color: #00ffcc; /* Liseré Cyan */
+    transform: translateY(-2px); /* Se déplace de 2px vers le haut dans son espace tampon */
     box-shadow: 0 4px 12px rgba(0, 255, 204, 0.15);
 }
 
