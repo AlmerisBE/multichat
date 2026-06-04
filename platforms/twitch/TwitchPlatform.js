@@ -22,6 +22,13 @@ class TwitchPlatform extends BasePlatform {
     }
 
     /**
+     * Pont de transmission de l'identifiant utilisateur vers la couche OAuth parente
+     */
+    async loadUserCredentials(userId) {
+        return await this.oauthManager.loadUserCredentials(userId);
+    }
+
+    /**
      * Lancement de la machine (IRC + EventSub au boot de l'app)
      */
     connect() {

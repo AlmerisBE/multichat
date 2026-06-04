@@ -5,12 +5,11 @@ const db = require('./DatabaseManager');
 
 /**
  * Encapsule toutes les routes de l'application
- * @param {Object} context - Objet contenant l'état général et les contrôleurs du serveur
+ * @param {Object} context - Contient l'état global et l'instance partagée du PlatformManager
  */
 function createRouter(context) {
     const router = express.Router();
 
-    // Middleware de protection des routes (Règles RGPD)
     function isAuthenticated(req, res, next) {
         if (req.session && req.session.userId) {
             return next();
@@ -21,15 +20,11 @@ function createRouter(context) {
     // ==========================================================================
     // 🌐 ROUTES STATIQUES & INTERFACES GRAPHIQUES
     // ==========================================================================
-    
-    // Les assets publics restent accessibles librement
     router.use('/css', express.static(path.join(__dirname, '../public/css')));
     router.use('/js/AppCore.js', express.static(path.join(__dirname, '../public/js/AppCore.js')));
 
-    // La page de login est publique
     router.get('/login', (req, res) => res.sendFile(path.join(__dirname, '../public/login.html')));
 
-    // 🔒 TOUTES les autres pages requièrent une session active
     router.get('/', isAuthenticated, (req, res) => res.sendFile(path.join(__dirname, '../public/index.html')));
     router.get('/chat', isAuthenticated, (req, res) => res.sendFile(path.join(__dirname, '../public/chat.html')));
     router.get('/users', isAuthenticated, (req, res) => res.sendFile(path.join(__dirname, '../public/users.html')));
@@ -39,43 +34,46 @@ function createRouter(context) {
     // 👤 SERVICES API : AUTHENTIFICATION & SESSIONS SECURISEES
     // ==========================================================================
 
-    // Inscription (Sécurisation forte via bcrypt)
     router.post('/api/auth/register', async (req, res) => {
         const { username, password } = req.body;
         try {
             const saltRounds = 12;
             const hash = await bcrypt.hash(password, saltRounds);
-            
             await db.createUser(username, hash);
-            res.json({ success: true, message: "Utilisateur créé." });
+            res.json({ success: true, message: "Utilisateur créé avec succès." });
         } catch (err) {
             res.status(400).json({ error: "Nom d'utilisateur déjà pris ou invalide." });
         }
     });
 
-// Connexion
-router.post('/api/auth/login', async (req, res) => {
-    const { username, password } = req.body;
-    const user = await db.getUserByUsername(username);
+    router.post('/api/auth/login', async (req, res) => {
+        const { username, password } = req.body;
+        try {
+            const user = await db.getUserByUsername(username);
 
-    if (user && await bcrypt.compare(password, user.password_hash)) {
-        req.session.userId = user.id;
-        req.session.username = user.username;
+            if (user && await bcrypt.compare(password, user.password_hash)) {
+                req.session.userId = user.id;
+                req.session.username = user.username;
 
-        // 🔌 ALLUMAGE DES MOTEURS : On réveille les connexions réseau spécifiques de cet utilisateur
-        // L'instance globale 'platforms' va charger ses jetons SQLite à la volée.
-        await platforms.initializeUserSession(user.id);
+                // 🔌 ALLUMAGE DYNAMIQUE : Chargement des tokens spécifiques de l'utilisateur
+                const operational = await context.platforms.initializeUserSession(user.id);
 
-        return res.json({ success: true });
-    }
-    
-    res.status(401).json({ error: "Identifiants incorrects." });
-});
+                if (!operational) {
+                    console.warn(`[Auth] Utilisateur ${username} connecté, mais aucune plateforme n'est configurée.`);
+                }
 
-    // Déconnexion (Logout / Nettoyage RGPD)
+                return res.json({ success: true });
+            }
+            
+            res.status(401).json({ error: "Identifiants ou mot de passe incorrects." });
+        } catch (err) {
+            res.status(500).json({ error: "Erreur serveur lors de la connexion : " + err.message });
+        }
+    });
+
     router.post('/api/auth/logout', (req, res) => {
         req.session.destroy((err) => {
-            if (err) return res.status(500).send("Impossible de se déconnecter.");
+            if (err) return res.status(500).send("Impossible de rompre la session.");
             res.clearCookie('connect.sid');
             res.json({ success: true });
         });
@@ -85,13 +83,11 @@ router.post('/api/auth/login', async (req, res) => {
     // 🎛️ SERVICES API : CONTROLE DES FLUX ET COMPOSANTS MATERIELS
     // ==========================================================================
 
-    // Interrupteur manuel On/Off Air depuis l'UI
     router.post('/api/onair/toggle', isAuthenticated, (req, res) => { 
         context.changeGlobalOnAirState(!context.getOnAirState()); 
         res.json({ success: true, isOnAir: context.getOnAirState() }); 
     });
 
-    // Activer/Désactiver logiciellement l'écoute d'une plateforme (RGPD Compliance)
     router.post('/api/platforms/toggle', isAuthenticated, async (req, res) => {
         const { platform, enabled } = req.body;
         try {

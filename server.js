@@ -65,10 +65,11 @@ function handleIncomingMemberList(platform, members) {
 }
 
 // --- BRANCHEMENT DU ROUTEUR EXPERT ---
-// On injecte les dépendances requises sous forme de pont pour le routeur découplé
+// On injecte les instances de services requises pour le routeur découplé
 const routingContext = {
     getOnAirState: () => isOnAir,
-    changeGlobalOnAirState: changeGlobalOnAirState
+    changeGlobalOnAirState: changeGlobalOnAirState,
+    platforms: platforms // 🔌 Injection de l'instance pour lever l'anomalie de scope
 };
 app.use('/', createRouter(routingContext));
 

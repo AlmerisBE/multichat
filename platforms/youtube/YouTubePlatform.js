@@ -18,6 +18,13 @@ class YouTubePlatform extends BasePlatform {
         return await this.oauthManager.init();
     }
 
+    /**
+     * Pont de transmission de l'identifiant utilisateur vers la couche OAuth parente
+     */
+    async loadUserCredentials(userId) {
+        return await this.oauthManager.loadUserCredentials(userId);
+    }
+
     connect() {
         console.log(`[YOUTUBE] Module initialisé et parqué en attente d'un signal de mise en direct (On Air).`);
     }
