@@ -22,67 +22,64 @@ class DatabaseManager {
     }
 
     /**
-     * Crée l'ossature des tables de production si elles n'existent pas
+     * Crée l'ossature des tables si elles n'existent pas
      * @private
      */
     _initTables() {
         this.db.serialize(() => {
-            // Table des tokens d'authentification des plateformes
+            // 👤 NOUVELLE TABLE : Utilisateurs de l'application
             this.db.run(`
-                CREATE TABLE IF NOT EXISTS oauth_tokens (
-                    platform TEXT PRIMARY KEY,
-                    tokens_json TEXT,
-                    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+                CREATE TABLE IF NOT EXISTS users (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    username TEXT UNIQUE NOT EXISTS,
+                    password_hash TEXT NOT EXISTS,
+                    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
                 )
             `);
 
-            // Table de l'historique événementiel d'activité du direct
+            // 🔄 MODIFICATION TABLE TOKENS : Clé composite (user_id, platform) et statut d'activation
+            this.db.run(`
+                CREATE TABLE IF NOT EXISTS oauth_tokens (
+                    user_id INTEGER,
+                    platform TEXT,
+                    tokens_json TEXT,
+                    is_enabled INTEGER DEFAULT 1, -- 0 = désactivé, 1 = activé
+                    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+                    PRIMARY KEY (user_id, platform),
+                    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+                )
+            `);
+
+            // 🔔 MODIFICATION TABLE EVENTS : Liée à un utilisateur
             this.db.run(`
                 CREATE TABLE IF NOT EXISTS stream_events (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    user_id INTEGER,
                     platform TEXT,
-                    type TEXT,          -- 'sub', 'sub_gift', 'cheer', 'redeem', 'superchat'
+                    type TEXT,
                     username TEXT,
-                    detail_text TEXT,   -- Message optionnel ou détails (ex: "Niveau 3", "100 Bits")
-                    timestamp INTEGER
+                    detail_text TEXT,
+                    timestamp INTEGER,
+                    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
                 )
             `);
         });
     }
 
-    /**
-     * Sauvegarde ou écrase les jetons d'accès d'une API
-     */
-    saveTokens(platform, tokens) {
-        return new Promise((resolve, reject) => {
-            const query = `INSERT OR REPLACE INTO oauth_tokens (platform, tokens_json, updated_at) VALUES (?, ?, CURRENT_TIMESTAMP)`;
-            this.db.run(query, [platform, JSON.stringify(tokens)], (err) => {
-                if (err) reject(err);
-                else resolve(true);
-            });
-        });
-    }
+    // ==========================================================================
+    // 👤 GESTION DES UTILISATEURS (Conformité Sécurité / RGPD)
+    // ==========================================================================
 
     /**
-     * Extrait les jetons JSON décodés d'une API
+     * Crée un nouvel utilisateur avec son mot de passe haché
+     * @param {string} username 
+     * @param {string} passwordHash 
+     * @returns {Promise<number>} L'ID de l'utilisateur créé
      */
-    getTokens(platform) {
+    createUser(username, passwordHash) {
         return new Promise((resolve, reject) => {
-            const query = `SELECT tokens_json FROM oauth_tokens WHERE platform = ?`;
-            this.db.get(query, [platform], (err, row) => {
-                if (err) reject(err);
-                else resolve(row ? JSON.parse(row.tokens_json) : null);
-            });
-        });
-    }
-
-    /**
-     * Enregistre un événement de flux (Alerte, Points) en base
-     */
-    logStreamEvent(event) {
-        return new Promise((resolve, reject) => {
-            const query = `INSERT INTO stream_events (platform, type, username, detail_text, timestamp) VALUES (?, ?, ?, ?, ?)`;
-            this.db.run(query, [event.platform, event.type, event.username, event.detail_text, event.timestamp], function(err) {
+            const query = `INSERT INTO users (username, password_hash) VALUES (?, ?)`;
+            this.db.run(query, [username, passwordHash], function(err) {
                 if (err) reject(err);
                 else resolve(this.lastID);
             });
@@ -90,35 +87,157 @@ class DatabaseManager {
     }
 
     /**
-     * Récupère l'historique récent de l'activité du stream
+     * Récupère un utilisateur complet par son nom d'identifiant unique
+     * @param {string} username 
+     * @returns {Promise<Object|null>}
      */
-    getRecentEvents(limit = 50) {
+    getUserByUsername(username) {
         return new Promise((resolve, reject) => {
-            const query = `SELECT * FROM stream_events ORDER BY timestamp DESC LIMIT ?`;
-            this.db.all(query, [limit], (err, rows) => {
+            const query = `SELECT * FROM users WHERE username = ?`;
+            this.db.get(query, [username], (err, row) => {
+                if (err) reject(err);
+                else resolve(row || null);
+            });
+        });
+    }
+
+    // ==========================================================================
+    // 🔏 GESTION DES JETONS OAUTH ET COUCHE D'ACTIVATION DES MODULES
+    // ==========================================================================
+
+    /**
+     * Sauvegarde ou écrase les jetons d'accès d'un utilisateur pour une API
+     * @param {number} userId 
+     * @param {string} platform 
+     * @param {Object} tokens 
+     */
+    saveTokens(userId, platform, tokens) {
+        return new Promise((resolve, reject) => {
+            const query = `
+                INSERT INTO oauth_tokens (user_id, platform, tokens_json, updated_at) 
+                VALUES (?, ?, ?, CURRENT_TIMESTAMP)
+                ON CONFLICT(user_id, platform) DO UPDATE SET
+                    tokens_json = excluded.tokens_json,
+                    updated_at = CURRENT_TIMESTAMP
+            `;
+            this.db.run(query, [userId, platform, JSON.stringify(tokens)], (err) => {
+                if (err) reject(err);
+                else resolve(true);
+            });
+        });
+    }
+
+    /**
+     * Extrait les jetons JSON décodés d'un utilisateur si la plateforme est active
+     * @param {number} userId 
+     * @param {string} platform 
+     * @returns {Promise<Object|null>}
+     */
+    getTokens(userId, platform) {
+        return new Promise((resolve, reject) => {
+            const query = `SELECT tokens_json FROM oauth_tokens WHERE user_id = ? AND platform = ? AND is_enabled = 1`;
+            this.db.get(query, [userId, platform], (err, row) => {
+                if (err) reject(err);
+                else resolve(row ? JSON.parse(row.tokens_json) : null);
+            });
+        });
+    }
+
+    /**
+     * Active ou désactive logiciellement l'accès d'une plateforme (Principe RGPD de non-scrutation)
+     * @param {number} userId 
+     * @param {string} platform 
+     * @param {number} isEnabled - 0 pour Désactivé, 1 pour Activé
+     */
+    updatePlatformStatus(userId, platform, isEnabled) {
+        return new Promise((resolve, reject) => {
+            const query = `
+                INSERT INTO oauth_tokens (user_id, platform, tokens_json, is_enabled, updated_at)
+                VALUES (?, ?, NULL, ?, CURRENT_TIMESTAMP)
+                ON CONFLICT(user_id, platform) DO UPDATE SET
+                    is_enabled = excluded.is_enabled,
+                    updated_at = CURRENT_TIMESTAMP
+            `;
+            this.db.run(query, [userId, platform, isEnabled], (err) => {
+                if (err) reject(err);
+                else resolve(true);
+            });
+        });
+    }
+
+    /**
+     * Récupère le statut actuel d'activation d'une plateforme pour un utilisateur
+     * @param {number} userId 
+     * @param {string} platform 
+     * @returns {Promise<boolean>}
+     */
+    getPlatformStatus(userId, platform) {
+        return new Promise((resolve, reject) => {
+            const query = `SELECT is_enabled FROM oauth_tokens WHERE user_id = ? AND platform = ?`;
+            this.db.get(query, [userId, platform], (err, row) => {
+                if (err) reject(err);
+                else resolve(row ? row.is_enabled === 1 : false);
+            });
+        });
+    }
+
+    /**
+     * Purge définitivement les lignes de tokens d'un utilisateur pour une plateforme
+     * @param {number} userId 
+     * @param {string} platform 
+     */
+    deleteTokens(userId, platform) {
+        return new Promise((resolve, reject) => {
+            const query = `DELETE FROM oauth_tokens WHERE user_id = ? AND platform = ?`;
+            this.db.run(query, [userId, platform], (err) => {
+                if (err) {
+                    console.error(`[DB] Échec de la purge des jetons pour ${platform} (User: ${userId}) :`, err.message);
+                    reject(err);
+                } else {
+                    console.log(`[DB] Jetons purgés avec succès pour la plateforme : ${platform} (User: ${userId})`);
+                    resolve();
+                }
+            });
+        });
+    }
+
+    // ==========================================================================
+    // 🔔 INTERACTIONS ET LOGS ÉVÉNEMENTIELS
+    // ==========================================================================
+
+    /**
+     * Enregistre un événement de flux (Alerte, Points) en base pour un utilisateur
+     * @param {number} userId 
+     * @param {Object} event 
+     */
+    logStreamEvent(userId, event) {
+        return new Promise((resolve, reject) => {
+            const query = `INSERT INTO stream_events (user_id, platform, type, username, detail_text, timestamp) VALUES (?, ?, ?, ?, ?, ?)`;
+            this.db.run(query, [userId, event.platform, event.type, event.username, event.detail_text, event.timestamp], function(err) {
+                if (err) reject(err);
+                else resolve(this.lastID);
+            });
+        });
+    }
+
+    /**
+     * Récupère l'historique récent de l'activité du stream d'un utilisateur
+     * @param {number} userId 
+     * @param {number} [limit=50] 
+     */
+    getRecentEvents(userId, limit = 50) {
+        return new Promise((resolve, reject) => {
+            const query = `SELECT * FROM stream_events WHERE user_id = ? ORDER BY timestamp DESC LIMIT ?`;
+            this.db.all(query, [userId, limit], (err, rows) => {
                 if (err) reject(err);
                 else resolve(rows || []);
             });
         });
     }
 
-    /**
-     * Purge définitivement les lignes de tokens d'une plateforme
-     */
-    deleteTokens(platform) {
-        return new Promise((resolve, reject) => {
-            const query = `DELETE FROM oauth_tokens WHERE platform = ?`;
-            this.db.run(query, [platform], (err) => {
-                if (err) {
-                    console.error(`[DB] Échec de la purge des jetons pour ${platform} :`, err.message);
-                    reject(err);
-                } else {
-                    console.log(`[DB] Jetons purgés avec succès pour la plateforme : ${platform}`);
-                    resolve();
-                }
-            });
-        });
-    }
+    // ==========================================================================
+    // 🔌 PROTOCOLES DE NETTOYAGE
+    // ==========================================================================
 
     /**
      * Fermeture propre de la ressource (Optionnel, utile pour les tests ou arrêts serveurs)

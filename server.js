@@ -1,13 +1,14 @@
 require('dotenv').config();
 const express = require('express');
 const http = require('http');
-const path = require('path');
+const session = require('express-session');
 const config = require('./config.json');
 const db = require('./core/DatabaseManager');
 
-// Import de nos nouveaux composants spécialisés
+// Import de nos composants spécialisés
 const SocketManager = require('./core/SocketManager');
 const PlatformManager = require('./core/PlatformManager');
+const createRouter = require('./core/RouterManager'); // ⚡ Importation du gestionnaire de routes
 
 const app = express();
 const server = http.createServer(app);
@@ -18,11 +19,22 @@ const platforms = new PlatformManager(config);
 
 let isOnAir = false;
 
-// Middlewares et Routage
-app.use(express.static(path.join(__dirname, 'public')));
+// Middlewares obligatoires de parsing de requêtes (Placés en amont du routeur)
 app.use(express.json());
-['chat', 'users', 'activity'].forEach(p => app.get(`/${p}`, (req, res) => res.sendFile(path.join(__dirname, `public/${p}.html`))));
-app.get('/', (req, res) => res.sendFile(path.join(__dirname, 'public/index.html')));
+app.use(express.urlencoded({ extended: true }));
+
+// Configuration de la couche Session de l'application
+app.use(session({
+    secret: process.env.SESSION_SECRET || 'un_secret_tres_robuste_almeris',
+    resave: false,
+    saveUninitialized: false,
+    cookie: {
+        httpOnly: true, // 🔒 Protection contre le vol de session via JS (XSS)
+        secure: process.env.NODE_ENV === 'production', // HTTPS obligatoire en prod
+        sameSite: 'strict', // Protection contre les attaques CSRF
+        maxAge: 24 * 60 * 60 * 1000 // Expire après 24 heures
+    }
+}));
 
 // --- INTERRUPTEUR CENTRAL ---
 function changeGlobalOnAirState(online) {
@@ -41,7 +53,6 @@ function changeGlobalOnAirState(online) {
 
 // --- CONTEXTE ET SPECTATEURS (Logique RAM locale conservée) ---
 const activeViewers = new Map();
-const INACTIVITY_THRESHOLD = 20 * 60 * 1000;
 
 function handleIncomingMemberList(platform, members) {
     const now = Date.now();
@@ -52,6 +63,14 @@ function handleIncomingMemberList(platform, members) {
     const count = list.filter(v => (now - v.lastSeen) <= 5 * 60 * 1000).length;
     sockets.broadcastMemberList({ viewers: list, count });
 }
+
+// --- BRANCHEMENT DU ROUTEUR EXPERT ---
+// On injecte les dépendances requises sous forme de pont pour le routeur découplé
+const routingContext = {
+    getOnAirState: () => isOnAir,
+    changeGlobalOnAirState: changeGlobalOnAirState
+};
+app.use('/', createRouter(routingContext));
 
 // --- INITIALISATION DES SERVICES ---
 async function startServer() {
@@ -69,7 +88,9 @@ async function startServer() {
             if (msg.author && msg.platform) handleIncomingMemberList(msg.platform, [msg.author]);
         },
         event: async (event) => {
-            await db.logStreamEvent(event);
+            // Note : Pour s'adapter totalement au multi-compte, 
+            // il faudra passer ici l'ID de l'utilisateur concerné
+            await db.logStreamEvent(1, event); 
             sockets.broadcastEvent(event);
 
             // ⚡ INTERCEPTION SYNC : Si Twitch EventSub annonce un changement de statut matériel
@@ -86,9 +107,6 @@ async function startServer() {
 
     // 3. Charger et lier les plateformes en passant 'app' en premier argument
     await platforms.loadModules(app, dispatchers, () => changeGlobalOnAirState(false));
-
-    // 4. API Endpoints restants
-    app.post('/api/onair/toggle', (req, res) => { changeGlobalOnAirState(!isOnAir); res.json({ success: true, isOnAir }); });
 
     server.listen(config.PORT || 3000, () => console.log(`🚀 MultiChat OOP pleinement opérationnel.`));
 }
