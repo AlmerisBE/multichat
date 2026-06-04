@@ -116,9 +116,9 @@ h1 {
     align-items: center;
 }
 
-/* 🔘 BOUTON TOGGLE ON AIR (Discret par défaut, stylisé pour OBS) */
+/* 🔘 BOUTON TOGGLE ON AIR (Visible partout par défaut) */
 .onair-btn {
-    display: none; /* ❌ Caché sur navigateur standard par défaut */
+    display: inline-flex; /* 🚀 Changement ici : visible sur PC, Mac, Tablette et OBS */
     align-items: center;
     gap: 8px;
     background: rgba(0, 0, 0, 0.3);
@@ -429,11 +429,6 @@ body.obs-mode .platform-badge {
     font-size: 0.65rem;
     padding: 2px 6px;
     border-radius: 10px;
-}
-
-/* 🦾 FORCE LE BOUTON TOGGLE À DEVENIR FLEX UNIQUEMENT DANS OBS */
-body.obs-mode .onair-btn {
-    display: inline-flex; 
 }
 
 /* Compacité globale de la barre de statistiques sous OBS */
