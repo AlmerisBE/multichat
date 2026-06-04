@@ -27,17 +27,17 @@ class DatabaseManager {
      */
     _initTables() {
         this.db.serialize(() => {
-            // 👤 NOUVELLE TABLE : Utilisateurs de l'application
+            // 👤 TABLE UTILISATEURS : Correction des "NOT EXISTS" en "NOT NULL"
             this.db.run(`
                 CREATE TABLE IF NOT EXISTS users (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    username TEXT UNIQUE NOT EXISTS,
-                    password_hash TEXT NOT EXISTS,
+                    username TEXT UNIQUE NOT NULL,
+                    password_hash TEXT NOT NULL,
                     created_at DATETIME DEFAULT CURRENT_TIMESTAMP
                 )
             `);
 
-            // 🔄 MODIFICATION TABLE TOKENS : Clé composite (user_id, platform) et statut d'activation
+            // 🔄 TABLE TOKENS : Correction des "NOT EXISTS" en "NOT NULL"
             this.db.run(`
                 CREATE TABLE IF NOT EXISTS oauth_tokens (
                     user_id INTEGER,
@@ -50,7 +50,7 @@ class DatabaseManager {
                 )
             `);
 
-            // 🔔 MODIFICATION TABLE EVENTS : Liée à un utilisateur
+            // 🔔 TABLE EVENTS : Structure déjà saine
             this.db.run(`
                 CREATE TABLE IF NOT EXISTS stream_events (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
