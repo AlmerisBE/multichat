@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MultiChat Almeris - Gestion des Plateformes</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <style>
+        .platform-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+        .platform-manage-card {
+            background: var(--almeris-medium);
+            border: 1px solid var(--border-subtle);
+            border-radius: 10px;
+            padding: 25px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            position: relative;
+        }
+        .platform-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 15px;
+        }
+        .platform-title {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 1.3rem;
+            margin: 0;
+        }
+        .status-indicator-badge {
+            font-size: 0.75rem;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+        .status-connected { background: rgba(0, 255, 204, 0.15); color: #00ffcc; border: 1px solid rgba(0, 255, 204, 0.3); }
+        .status-disconnected { background: rgba(255, 255, 255, 0.05); color: rgba(255, 255, 255, 0.4); border: 1px solid var(--border-subtle); }
+        
+        .toggle-container {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: rgba(0, 0, 0, 0.15);
+            padding: 12px 16px;
+            border-radius: 6px;
+            margin-top: 15px;
+            margin-bottom: 25px;
+        }
+        .toggle-label {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+        }
+        
+        /* Boutons d'action */
+        .action-link-btn {
+            display: block;
+            text-align: center;
+            text-decoration: none;
+            font-family: 'Exo', sans-serif;
+            font-weight: 700;
+            padding: 12px;
+            border-radius: 6px;
+            transition: all 0.2s ease;
+            cursor: pointer;
+        }
+        .btn-link-connect { background: var(--almeris-bright); color: #fff; border: 1px solid var(--almeris-bright); }
+        .btn-link-connect:hover { background: #af2fd0; box-shadow: 0 0 12px rgba(154, 34, 184, 0.4); }
+        .btn-link-purge { background: rgba(230, 33, 23, 0.1); color: #ff4d4d; border: 1px solid rgba(230, 33, 23, 0.3); }
+        .btn-link-purge:hover { background: rgba(230, 33, 23, 0.2); border-color: var(--youtube-color); }
+
+        /* Le Switch iOS-like pour le respect du RGPD */
+        .switch { position: relative; display: inline-block; width: 44px; height: 24px; }
+        .switch input { opacity: 0; width: 0; height: 0; }
+        .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #444; transition: .3s; border-radius: 24px; }
+        .slider:before { position: absolute; content: ""; height: 16px; width: 16px; left: 4px; bottom: 4px; background-color: white; transition: .3s; border-radius: 50%; }
+        input:checked + .slider { background-color: #00ffcc; }
+        input:checked + .slider:before { transform: translateX(20px); }
+        input:disabled + .slider { opacity: 0.3; cursor: not-allowed; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>MultiChat Almeris</h1>
+    
+    <nav class="nav-menu">
+        <a href="/" class="nav-link">🏠 Accueil HUB</a>
+        <a href="/chat" class="nav-link">💬 Chat Combiné</a>
+        <a href="/users" class="nav-link">👥 Spectateurs</a>
+        <a href="/activity" class="nav-link">🔔 Activité</a>
+        <a href="/platforms" class="nav-link" style="border-color: var(--almeris-bright); color: #fff;">🔑 Intégrations</a>
+    </nav>
+
+    <div class="stats-bar">
+        Gestion des Autorisations API & Liaisons de Flux
+    </div>
+
+    <div class="platform-grid">
+        
+        <div class="platform-manage-card" id="card-twitch">
+            <div>
+                <div class="platform-header">
+                    <h2 class="platform-title"><i class="bi bi-twitch platform-icon twitch"></i> Twitch</h2>
+                    <span class="status-indicator-badge status-disconnected" id="status-twitch">Vérification...</span>
+                </div>
+                <p>Permet la connexion automatique au tchat IRC et l'écoute continue des alertes (Sub, Gifts, Cheers) via EventSub.</p>
+                
+                <div class="toggle-container">
+                    <span class="toggle-label">Activer la scrutation</span>
+                    <label class="switch">
+                        <input type="checkbox" id="toggle-twitch" disabled>
+                        <span class="slider"></span>
+                    </label>
+                </div>
+            </div>
+            <a id="auth-btn-twitch" class="action-link-btn btn-link-connect">Associer mon compte</a>
+        </div>
+
+        <div class="platform-manage-card" id="card-youtube">
+            <div>
+                <div class="platform-header">
+                    <h2 class="platform-title"><i class="bi bi-youtube platform-icon youtube"></i> YouTube Live</h2>
+                    <span class="status-indicator-badge status-disconnected" id="status-youtube">Vérification...</span>
+                </div>
+                <p>Permet l'analyse automatique des lives actifs et la capture des Super Chats, Stickers et Milestone Events.</p>
+                
+                <div class="toggle-container">
+                    <span class="toggle-label">Activer la scrutation</span>
+                    <label class="switch">
+                        <input type="checkbox" id="toggle-youtube" disabled>
+                        <span class="slider"></span>
+                    </label>
+                </div>
+            </div>
+            <a id="auth-btn-youtube" class="action-link-btn btn-link-connect">Associer mon compte</a>
+        </div>
+
+    </div>
+</div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script src="/js/AppCore.js"></script>
+<script src="/js/platforms.js"></script>
+</body>
+</html>

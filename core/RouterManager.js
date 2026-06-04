@@ -98,6 +98,45 @@ function createRouter(context) {
         }
     });
 
+    // 📄 AJOUT ROUTE INTERFACE : Page de configuration des plateformes
+    router.get('/platforms', isAuthenticated, (req, res) => res.sendFile(path.join(__dirname, '../public/platforms.html')));
+
+    // 🔑 API : Récupérer le statut OAuth et RGPD d'un utilisateur pour une plateforme
+    router.get('/api/platforms/status/:platform', isAuthenticated, async (req, res) => {
+        const platformName = req.params.platform;
+        try {
+            // On vérifie si les jetons existent de manière brute (sans filtrer is_enabled = 1)
+            const query = `SELECT tokens_json, is_enabled FROM oauth_tokens WHERE user_id = ? AND platform = ?`;
+            db.db.get(query, [req.session.userId, platformName], (err, row) => {
+                if (err) return res.status(500).json({ error: err.message });
+                
+                res.json({
+                    hasTokens: row ? row.tokens_json !== null : false,
+                    isEnabled: row ? row.is_enabled === 1 : false
+                });
+            });
+        } catch (err) {
+            res.status(500).json({ error: err.message });
+        }
+    });
+
+    // 🔑 API : Générer dynamiquement l'URL OAuth externe correspondante
+    router.get('/api/platforms/auth-url/:platform', isAuthenticated, (req, res) => {
+        const platformName = req.params.platform;
+        const platformInstance = context.platforms.platforms.get(platformName);
+
+        if (!platformInstance || !platformInstance.oauthManager) {
+            return res.status(404).json({ error: "Module de plateforme ou gestionnaire OAuth introuvable." });
+        }
+
+        const authUrl = platformInstance.oauthManager.getAuthUrl();
+        if (authUrl) {
+            res.redirect(authUrl); // Redirection directe vers Twitch ou Google Sign-In
+        } else {
+            res.status(500).json({ error: "Impossible de fabriquer l'URL d'autorisation." });
+        }
+    });
+
     return router;
 }
 
