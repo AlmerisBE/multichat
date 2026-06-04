@@ -89,6 +89,13 @@ class TwitchPlatform extends BasePlatform {
                 break;
         }
     }
+
+    /**
+     * Surcharge de la méthode parente de callback pour y injecter l'userId
+     */
+    async handleCallback(code, userId) {
+        return await this.oauthManager.handleCallback(code, userId);
+    }
 }
 
 module.exports = TwitchPlatform;

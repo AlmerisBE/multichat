@@ -24,7 +24,12 @@ class TwitchOAuthManager extends BaseOAuthPlatform {
         return `${this.authEndpoint}?${params.toString()}`;
     }
 
-    async handleCallback(code) {
+    /**
+     * Échange le code temporaire contre des jetons d'accès réels et les persiste
+     * @param {string} code 
+     * @param {number} userId 
+     */
+    async handleCallback(code, userId) {
         try {
             const response = await axios.post(this.tokenEndpoint, null, {
                 params: {
@@ -35,12 +40,16 @@ class TwitchOAuthManager extends BaseOAuthPlatform {
                     redirect_uri: this.redirectUri
                 }
             });
+            
             this.tokens = response.data;
             const db = require('../../core/DatabaseManager');
-            await db.saveTokens('twitch', this.tokens);
+            
+            // 🔒 RECTIFIÉ : Enregistrement étanche lié à l'utilisateur de la session
+            await db.saveTokens(userId, 'twitch', this.tokens);
+            console.log(`[TWITCH-OAUTH] ✅ Jetons d'accès sauvegardés avec succès pour l'utilisateur ID: ${userId}`);
             return true;
         } catch (error) {
-            console.error("[TWITCH-OAUTH] Erreur lors de l'échange du token :", error.message);
+            console.error("[TWITCH-OAUTH] Échec de l'échange de jetons Helix :", error.message);
             return false;
         }
     }
