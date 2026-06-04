@@ -1,0 +1,60 @@
+const BasePlatform = require('../../core/BasePlatform');
+const YouTubeOAuthManager = require('./YouTubeOAuthManager');
+const YouTubeEventManager = require('./YouTubeEventManager');
+
+class YouTubePlatform extends BasePlatform {
+    constructor(config) {
+        super('youtube', config);
+
+        // Composition structurelle
+        this.oauthManager = new YouTubeOAuthManager(config);
+        this.eventManager = new YouTubeEventManager(config, this.oauthManager, (type, payload) => this._handleSubManagerEvents(type, payload));
+
+        // Raccordement transparent pour Express App / PlatformManager
+        this.router = this.oauthManager.router;
+    }
+
+    async init() {
+        return await this.oauthManager.init();
+    }
+
+    connect() {
+        console.log(`[YOUTUBE] Module initialisé et parqué en attente d'un signal de mise en direct (On Air).`);
+    }
+
+    /**
+     * Intercepte le réveil On Air déclenché par le serveur
+     */
+    _startLiveServices() {
+        return this.eventManager.start();
+    }
+
+    /**
+     * Intercepte l'extinction Off Air déclenchée par le serveur
+     */
+    _stopLiveServices() {
+        this.eventManager.stop();
+    }
+
+    /**
+     * @private
+     */
+    _handleSubManagerEvents(type, payload) {
+        switch (type) {
+            case 'message':
+                this.emitMessage(payload.author, payload.text, payload.color);
+                break;
+            case 'members':
+                this.emitMemberList(payload);
+                break;
+            case 'event':
+                this.emitEvent(payload.type, payload.username, payload.detail_text);
+                break;
+            case 'rollback':
+                this.emitRollback();
+                break;
+        }
+    }
+}
+
+module.exports = YouTubePlatform;

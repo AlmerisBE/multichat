@@ -1,4 +1,4 @@
-const BasePlatform = require('../core/BasePlatform');
+const BasePlatform = require('../../core/BasePlatform');
 const TwitchOAuthManager = require('./TwitchOAuthManager');
 const TwitchEventManager = require('./TwitchEventManager');
 

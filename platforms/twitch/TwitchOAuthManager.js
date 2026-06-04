@@ -1,4 +1,4 @@
-const BaseOAuthPlatform = require('../core/BaseOAuthPlatform');
+const BaseOAuthPlatform = require('../../core/BaseOAuthPlatform');
 const axios = require('axios');
 
 class TwitchOAuthManager extends BaseOAuthPlatform {
@@ -36,7 +36,7 @@ class TwitchOAuthManager extends BaseOAuthPlatform {
                 }
             });
             this.tokens = response.data;
-            const db = require('../core/DatabaseManager');
+            const db = require('../../core/DatabaseManager');
             await db.saveTokens('twitch', this.tokens);
             return true;
         } catch (error) {
