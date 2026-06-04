@@ -79,10 +79,10 @@ document.addEventListener("DOMContentLoaded", () => {
     socket.on('onair-status-update', (data) => {
         if (data.isOnAir) {
             onAirBtn.classList.add('active');
-            if (onAirLabel) onAirLabel.textContent = "🔴 ON AIR";
+            if (onAirLabel) onAirLabel.textContent = "ON AIR";
         } else {
             onAirBtn.classList.remove('active');
-            if (onAirLabel) onAirLabel.textContent = "⚫ VEILLE";
+            if (onAirLabel) onAirLabel.textContent = "VEILLE";
         }
     });
 });
