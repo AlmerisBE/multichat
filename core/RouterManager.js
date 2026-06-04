@@ -53,19 +53,24 @@ function createRouter(context) {
         }
     });
 
-    // Connexion (Login)
-    router.post('/api/auth/login', async (req, res) => {
-        const { username, password } = req.body;
-        const user = await db.getUserByUsername(username);
+// Connexion
+router.post('/api/auth/login', async (req, res) => {
+    const { username, password } = req.body;
+    const user = await db.getUserByUsername(username);
 
-        if (user && await bcrypt.compare(password, user.password_hash)) {
-            req.session.userId = user.id;
-            req.session.username = user.username;
-            return res.json({ success: true });
-        }
-        
-        res.status(401).json({ error: "Identifiants incorrects." });
-    });
+    if (user && await bcrypt.compare(password, user.password_hash)) {
+        req.session.userId = user.id;
+        req.session.username = user.username;
+
+        // 🔌 ALLUMAGE DES MOTEURS : On réveille les connexions réseau spécifiques de cet utilisateur
+        // L'instance globale 'platforms' va charger ses jetons SQLite à la volée.
+        await platforms.initializeUserSession(user.id);
+
+        return res.json({ success: true });
+    }
+    
+    res.status(401).json({ error: "Identifiants incorrects." });
+});
 
     // Déconnexion (Logout / Nettoyage RGPD)
     router.post('/api/auth/logout', (req, res) => {
