@@ -101,14 +101,69 @@ h1 {
 /* Barre de statistiques / Compteur */
 .stats-bar {
     background: var(--almeris-medium);
-    padding: 18px;
+    padding: 14px 18px; 
     border-radius: 8px;
     margin-bottom: 25px;
-    font-size: 1.2rem;
+    font-size: 1.1rem;
     font-weight: 600;
     color: var(--text-pure);
     border-left: 5px solid var(--almeris-bright);
     box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+    
+    /* 📐 ALIGNEMENT : Pousse le bouton à droite proprement */
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+/* 🔘 BOUTON TOGGLE ON AIR (Discret par défaut, stylisé pour OBS) */
+.onair-btn {
+    display: none; /* ❌ Caché sur navigateur standard par défaut */
+    align-items: center;
+    gap: 8px;
+    background: rgba(0, 0, 0, 0.3);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    padding: 4px 10px;
+    border-radius: 4px;
+    color: var(--text-muted);
+    font-family: 'Exo', sans-serif;
+    font-size: 0.75rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.onair-btn:hover {
+    background: rgba(255, 255, 255, 0.05);
+    border-color: rgba(255, 255, 255, 0.2);
+}
+
+/* Le petit point lumineux */
+.onair-indicator {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #555;
+    transition: all 0.3s ease;
+}
+
+/* 🔥 ÉTAT ACTIF (Quand le stream tourne ou forcé manuellement) */
+.onair-btn.active {
+    border-color: rgba(255, 0, 0, 0.4);
+    background: rgba(255, 0, 0, 0.1);
+    color: var(--text-pure);
+}
+
+.onair-btn.active .onair-indicator {
+    background: #ff0055;
+    box-shadow: 0 0 8px #ff0055;
+    animation: pulseOnAir 1.5s infinite;
+}
+
+@keyframes pulseOnAir {
+    0% { opacity: 0.6; }
+    50% { opacity: 1; }
+    100% { opacity: 0.6; }
 }
 
 .search-box {
@@ -181,7 +236,6 @@ h1 {
 .user-list::-webkit-scrollbar-track, .chat-messages::-webkit-scrollbar-track {
     background: rgba(0, 0, 0, 0.1);
 }
-
 .user-list::-webkit-scrollbar-thumb, .chat-messages::-webkit-scrollbar-thumb {
     background: var(--almeris-bright);
     border-radius: 3px;
@@ -371,6 +425,22 @@ body.obs-mode .platform-icon {
     border-radius: 4px;
 }
 
+body.obs-mode .platform-badge {
+    font-size: 0.65rem;
+    padding: 2px 6px;
+    border-radius: 10px;
+}
+
+/* 🦾 FORCE LE BOUTON TOGGLE À DEVENIR FLEX UNIQUEMENT DANS OBS */
+body.obs-mode .onair-btn {
+    display: inline-flex; 
+}
+
+/* Compacité globale de la barre de statistiques sous OBS */
+body.obs-mode .stats-bar {
+    padding: 8px 12px;
+}
+
 /* 2. RÈGLES INTERFACES EXCLUSIVES PAR CLASSES DE BODY */
 
 /* 💬 PAGE DU CHAT OBS (.page-chat) : On efface sa stats-bar */
@@ -388,8 +458,8 @@ body.obs-mode.page-chat .chat-container {
 /* 👥 PAGE DES SPECTATEURS OBS (.page-users) : On soigne et affiche le compteur 5min */
 body.obs-mode.page-users .stats-bar {
     display: block !important;
+    display: flex !important; /* Maintient l'alignement interne avec le toggle */
     background: var(--almeris-dark);
-    padding: 10px 14px;
     border-radius: 6px;
     margin-bottom: 12px;
     font-size: 1rem;
