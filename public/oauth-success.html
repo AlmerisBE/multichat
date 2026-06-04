@@ -64,21 +64,26 @@
 </div>
 
 <script>
-    // 🧠 Dynamisme : On extrait le nom de la plateforme depuis l'URL (ex: /auth/twitch/callback)
     const pathParts = window.location.pathname.split('/');
-    const platformName = pathParts[2]; // Récupère 'twitch' ou 'youtube'
+    const platformName = pathParts[2];
     
     if (platformName) {
         document.getElementById('platform-title').textContent = `🔑 Liaison ${platformName.toUpperCase()} Réussie !`;
     }
 
-    // ⚡ ORDRE AU PARENT : Si l'onglet principal est ouvert, on le force à se rafraîchir
-    if (window.opener && !window.opener.closed) {
-        window.opener.location.reload();
-    }
-
-    // Auto-destruction sécurisée de l'onglet OAuth après 2,5 secondes
-    setTimeout(() => window.close(), 2500);
+    // On laisse 1,5 seconde à SQLite pour respirer et figer les données
+    setTimeout(() => {
+        if (window.opener && !window.opener.closed) {
+            // 🧠 AU LIEU DE RELOAD() : On appelle la fonction JS de mise à jour de la ligne !
+            if (typeof window.opener.refreshPlatformRow === 'function') {
+                window.opener.refreshPlatformRow(platformName);
+            } else {
+                // Repli de secours au cas où
+                window.opener.location.reload();
+            }
+        }
+        window.close();
+    }, 1500);
 </script>
 </body>
 </html>
