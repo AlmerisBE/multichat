@@ -8,3 +8,4 @@ node_modules/
 data/*
 # Sauf le fichier .gitkeep pour que Git crée le dossier vide chez les autres
 !data/.gitkeep
+app_snapshot.txt
