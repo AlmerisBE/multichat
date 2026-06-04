@@ -32,12 +32,13 @@ class BasePlatform extends EventEmitter {
         return this._startLiveServices();
     }
 
-    /**
-     * Déclenche la mise en sommeil
+/**
+     * Déclenche la mise en sommeil et force l'arrêt des boucles enfants
      */
     onAirSleep() {
-        if (!this.isOnAir) return;
-        console.log(`[${this.name.toUpperCase()}] Signal Off Air reçu. Sommeil...`);
+        // Même si la classe de base pense être déjà hors ligne,
+        // on exécute systématiquement l'extinction interne pour tuer les timeouts résiduels.
+        console.log(`[${this.name.toUpperCase()}] Signal Off Air / Veille traité.`);
         this.isOnAir = false;
         this._stopLiveServices();
     }
