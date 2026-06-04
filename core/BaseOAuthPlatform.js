@@ -1,5 +1,6 @@
 const BasePlatform = require('./BasePlatform');
 const express = require('express');
+const path = require('path');
 const db = require('./DatabaseManager');
 
 class BaseOAuthPlatform extends BasePlatform {
@@ -69,9 +70,11 @@ class BaseOAuthPlatform extends BasePlatform {
                 // Passage de l'userId de la session pour lier les jetons d'accès
                 const success = await this.handleCallback(code, req.session.userId);
                 if (success) {
-                    res.send(`Authentification ${this.name.toUpperCase()} réussie ! Vous pouvez fermer cette fenêtre.`);
-                    this.onAirSleep(); 
-                    if (this.isOnAir) this.onAirWakeUp(); 
+                    // 🚀 ARCHITECTURE NETTE : Envoi du fichier HTML découplé
+                    res.sendFile(path.join(__dirname, '../public/oauth-success.html'));
+                    
+                    this.onAirSleep();
+                    if (this.isOnAir) this.onAirWakeUp();
                 } else {
                     res.status(400).send("Échec de l'authentification.");
                 }

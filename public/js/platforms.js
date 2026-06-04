@@ -41,6 +41,7 @@ async function refreshPlatformRow(platform) {
             actionBtn.textContent = "Associer mon compte";
             actionBtn.className = "action-link-btn btn-link-connect";
             actionBtn.href = `/api/platforms/auth-url/${platform}`; // Route d'obtention de l'URL OAuth
+            actionBtn.setAttribute('target', '_blank');
         }
 
         // Câblage de l'interrupteur RGPD (uniquement au premier chargement ou si actif)
