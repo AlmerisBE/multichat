@@ -2,9 +2,15 @@ const sqlite3 = require('sqlite3').verbose();
 const path = require('path');
 
 class DatabaseManager {
-    constructor() {
-        // Définition du chemin et ouverture de la connexion au niveau de l'instance
-        this.dbPath = path.join(__dirname, '../data/multichat.db');
+    /**
+     * @param {string} [customDbPath] - Chemin optionnel vers un fichier SQLite personnalisé
+     */
+    constructor(customDbPath) {
+        // 🛠️ INJECTION : Si un chemin est fourni, on l'utilise. Sinon, on prend le chemin par défaut.
+        this.dbPath = customDbPath || path.join(__dirname, '../data/multichat.db');
+        
+        console.log(`[DB] Connexion à la base de données : ${this.dbPath}`);
+        
         this.db = new sqlite3.Database(this.dbPath, (err) => {
             if (err) {
                 console.error(`[DB] Erreur critique d'ouverture SQLite :`, err.message);
@@ -129,3 +135,7 @@ class DatabaseManager {
 
 // 🔌 EXPORT DU SINGLETON : On exporte une unique instance partagée par toute l'application
 module.exports = new DatabaseManager();
+
+// 💡 BONUS : On expose aussi la classe brute au cas où vous auriez besoin d'instancier 
+// une base totalement isolée (très utile pour les fichiers de tests unitaires).
+module.exports.DatabaseManager = DatabaseManager;
