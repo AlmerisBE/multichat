@@ -601,3 +601,63 @@ body.obs-mode.page-activity .event-type-badge { font-size: 0.7rem; padding: 2px 
 body.obs-mode.page-activity .event-user { font-size: 0.85rem; }
 body.obs-mode.page-activity .event-detail { font-size: 0.8rem; }
 body.obs-mode.page-activity .event-time { font-size: 0.75rem; }
+
+/* ==========================================================================
+   🏠 MODULE : ACCUEIL HUB CLIENT (/index.html)
+   ========================================================================== */
+.hub-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 20px;
+    margin-top: 30px;
+}
+
+.hub-card {
+    background: var(--almeris-medium);
+    border: 1px solid var(--border-subtle);
+    border-radius: 10px;
+    padding: 25px;
+    text-decoration: none;
+    color: var(--text-muted);
+    transition: all 0.2s ease;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+
+.hub-card:hover {
+    transform: translateY(-4px);
+    border-color: var(--almeris-bright);
+    box-shadow: 0 8px 25px rgba(154, 34, 184, 0.15);
+}
+
+.hub-card h2 {
+    margin: 0 0 10px 0;
+    color: var(--text-pure);
+    font-size: 1.4rem;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.hub-card p {
+    margin: 0 0 20px 0;
+    font-size: 0.95rem;
+    line-height: 1.4;
+}
+
+.hub-btn {
+    align-self: flex-start;
+    padding: 8px 16px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid var(--almeris-light);
+    border-radius: 6px;
+    font-weight: 600;
+    color: var(--text-pure);
+    transition: background 0.2s;
+}
+
+.hub-card:hover .hub-btn {
+    background: var(--almeris-bright);
+    border-color: var(--almeris-bright);
+}
