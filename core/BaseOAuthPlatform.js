@@ -85,18 +85,20 @@ class BaseOAuthPlatform extends BasePlatform {
             }
         });
 
-        // Route de nettoyage forcé : /auth/twitch/force
+        // Route de nettoyage forcé : /auth/twitch/force ou /auth/youtube/force
         this.router.get('/force', async (req, res) => {
             try {
-                await new Promise((resolve, reject) => {
-                    db.run(`DELETE FROM oauth_tokens WHERE platform = ?`, [this.name], (err) => {
-                        if (err) reject(err); else resolve();
-                    });
-                });
-                this.tokens = null;
+                // 🧼 Appel à notre nouvelle fonction asynchrone centralisée
+                await db.deleteTokens(this.name);
+                
+                this.tokens = null; // Reset de la mémoire vive de l'instance
+                
                 const url = this.getAuthUrl();
-                if (url) res.redirect(url);
-                else res.status(500).send("Impossible de générer l'URL d'authentification.");
+                if (url) {
+                    res.redirect(url);
+                } else {
+                    res.status(500).send("Impossible de générer l'URL d'authentification.");
+                }
             } catch (e) {
                 res.status(500).send("Erreur lors de la réinitialisation : " + e.message);
             }

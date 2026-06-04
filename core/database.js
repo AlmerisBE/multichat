@@ -74,4 +74,22 @@ function getRecentEvents(limit = 50) {
     });
 }
 
-module.exports = { saveTokens, getTokens, logStreamEvent, getRecentEvents };
+/**
+ * Purge les jetons d'une plateforme spécifique (Utile pour forcer le renouvellement OAuth)
+ */
+function deleteTokens(platform) {
+    return new Promise((resolve, reject) => {
+        // Remplacer 'db' ci-dessous par le nom exact de votre variable d'instance SQLite dans ce fichier (souvent 'db')
+        db.run(`DELETE FROM oauth_tokens WHERE platform = ?`, [platform], (err) => {
+            if (err) {
+                console.error(`[DB] Échec de la purge des jetons pour ${platform} :`, err.message);
+                reject(err);
+            } else {
+                console.log(`[DB] Jetons purgés avec succès pour la plateforme : ${platform}`);
+                resolve();
+            }
+        });
+    });
+}
+
+module.exports = { saveTokens, getTokens, logStreamEvent, getRecentEvents, deleteTokens };
