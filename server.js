@@ -75,8 +75,8 @@ async function startServer() {
         members: ({ platform, members }) => handleIncomingMemberList(platform, members)
     };
 
-    // 3. Charger et lier les plateformes héritant de BasePlatform
-    await platforms.loadModules(dispatchers, () => changeGlobalOnAirState(false));
+    // 3. Charger et lier les plateformes en passant 'app' en premier argument
+    await platforms.loadModules(app, dispatchers, () => changeGlobalOnAirState(false));
 
     // 4. API Endpoints restants
     app.post('/api/onair/toggle', (req, res) => { changeGlobalOnAirState(!isOnAir); res.json({ success: true, isOnAir }); });

@@ -13,6 +13,11 @@ class PlatformManager {
                 const PlatformClass = require(`../platforms/${name}`);
                 const instance = new PlatformClass(platformConfig);
 
+                if (instance.router) {
+                    console.log(`[PlatformManager] Montage du routeur OAuth pour /auth/${name}`);
+                    app.use(`/auth/${name}`, instance.router);
+                }
+
                 // Initialisation (Authentification, BDD...)
                 const ready = await instance.init();
                 
