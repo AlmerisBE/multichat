@@ -22,11 +22,21 @@ class TwitchPlatform extends BasePlatform {
     }
 
     /**
-     * Lancement de la machine
+     * Lancement de la machine (IRC + EventSub au boot de l'app)
      */
     connect() {
         this.eventManager.start();
     }
+
+    /**
+     * 🧼 DESTRUCTEUR NETTOYAGE : Invoqué uniquement lors d'un arrêt total ou reset forcé
+     */
+    disconnect() {
+        console.log("[TWITCH] Arrêt forcé des liaisons IRC et EventSub.");
+        this.eventManager.stop();
+    }
+
+    // ✂️ Ligne supprimée : _stopLiveServices() {} (Twitch ne s'endort jamais en OnAirSleep)
 
     /**
      * 🔌 INTERCEPTION INTERNE : Invoqué par la classe mère lors d'un onAirSleep()

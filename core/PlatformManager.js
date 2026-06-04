@@ -49,7 +49,7 @@ async loadModules(app, dispatchers, onRollback) {
         }
     }
 
-/**
+    /**
      * Dispatcher de crise : Réveille ou endort les modules dépendants du direct
      */
     toggleLiveStates(online) {
@@ -58,7 +58,7 @@ async loadModules(app, dispatchers, onRollback) {
 
         for (const [name, instance] of this.platforms.entries()) {
             if (online) {
-                // Lors de l'allumage, seules les plateformes dépendantes du direct se réveillent
+                // Lors de l'allumage, seules les plateformes dépendantes se réveillent
                 if (!this.config.platforms[name].dependsOnAir) continue;
 
                 const success = instance.onAirWakeUp();
@@ -68,8 +68,10 @@ async loadModules(app, dispatchers, onRollback) {
                 }
                 activatedThisSession.push(instance);
             } else {
-                // 🛑 EXTINCTION GÉNÉRALE : On éteint TOUTES les plateformes sans exception
-                // pour nettoyer les états résiduels, les sockets zombies et les boucles.
+                // 🛑 EXTINCTION CIBLÉE : Seules les plateformes dépendantes du direct s'endorment.
+                // Les plateformes fournissant le signal (comme Twitch EventSub) restent en alerte permanente.
+                if (!this.config.platforms[name].dependsOnAir) continue;
+                
                 instance.onAirSleep();
             }
         }
