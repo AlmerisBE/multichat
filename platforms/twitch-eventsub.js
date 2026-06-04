@@ -1,6 +1,6 @@
 const WebSocket = require('ws');
 const axios = require('axios');
-const db = require('../core/database');
+const db = require('../core/DatabaseManager');
 
 let ws = null;
 let twitchTokens = null;

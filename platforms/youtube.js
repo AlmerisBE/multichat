@@ -54,7 +54,7 @@ class YouTubePlatform extends BaseOAuthPlatform {
             this.tokens = tokens;
             this.oauth2Client.setCredentials(tokens);
 
-            const db = require('../core/database');
+            const db = require('../core/DatabaseManager');
             await db.saveTokens('youtube', tokens);
             console.log("[YOUTUBE] Authentification Google OAuth validée et synchronisée.");
             return true;

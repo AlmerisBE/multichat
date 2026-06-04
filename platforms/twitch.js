@@ -39,7 +39,7 @@ class TwitchPlatform extends BaseOAuthPlatform {
                 }
             });
             this.tokens = response.data;
-            const db = require('../core/database');
+            const db = require('../core/DatabaseManager');
             await db.saveTokens('twitch', this.tokens);
             return true;
         } catch (error) {

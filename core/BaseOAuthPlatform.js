@@ -1,6 +1,6 @@
 const BasePlatform = require('./BasePlatform');
 const express = require('express');
-const db = require('./database');
+const db = require('./DatabaseManager');
 
 class BaseOAuthPlatform extends BasePlatform {
     constructor(name, config, oauthOptions) {

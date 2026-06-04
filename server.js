@@ -3,7 +3,7 @@ const express = require('express');
 const http = require('http');
 const path = require('path');
 const config = require('./config.json');
-const db = require('./core/database');
+const db = require('./core/DatabaseManager');
 
 // Import de nos nouveaux composants spécialisés
 const SocketManager = require('./core/SocketManager');
