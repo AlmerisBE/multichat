@@ -6,14 +6,8 @@ let ws = null;
 let twitchTokens = null;
 const clientId = process.env.TWITCH_CLIENT_ID;
 
-// Variable locale pour stocker la passerelle vers le serveur
-let updateOnAirStatus = null; 
-
 async function connect(config, onStreamEvent, onAirCallback) {
     if (!config.enabled || !config.useOAuth) return;
-
-    // On mémorise la fonction fournie par le serveur
-    updateOnAirStatus = onAirCallback;
 
     twitchTokens = await db.getTokens('twitch');
     if (!twitchTokens) {
@@ -76,7 +70,6 @@ async function connect(config, onStreamEvent, onAirCallback) {
                     payloadEvent.detail_text = "Début de la diffusion en direct !";
                     
                     // On prévient le serveur qui réveillera YouTube
-                    if (updateOnAirStatus) updateOnAirStatus(true);
                     if (onStreamEvent) onStreamEvent(payloadEvent);
                     break;
 
@@ -134,7 +127,7 @@ async function connect(config, onStreamEvent, onAirCallback) {
 
     ws.on('close', (code) => {
         console.log(`[EventSub] Déconnecté de Twitch (Code: ${code}). Tentative de reconnexion dans 15 secondes...`);
-        setTimeout(() => connect(config, onStreamEvent, updateOnAirStatus), 15000);
+        setTimeout(() => connect(config, onStreamEvent, null), 15000);
     });
 
     ws.on('error', (err) => {

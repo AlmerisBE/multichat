@@ -71,6 +71,15 @@ async function startServer() {
         event: async (event) => {
             await db.logStreamEvent(event);
             sockets.broadcastEvent(event);
+
+            // ⚡ INTERCEPTION SYNC : Si Twitch EventSub annonce un changement de statut matériel
+            if (event.type === 'live_online') {
+                console.log("[Main] Activation automatique On Air suite à la détection EventSub.");
+                changeGlobalOnAirState(true);
+            } else if (event.type === 'live_offline') {
+                console.log("[Main] Désactivation automatique On Air suite à la détection EventSub.");
+                changeGlobalOnAirState(false);
+            }
         },
         members: ({ platform, members }) => handleIncomingMemberList(platform, members)
     };
