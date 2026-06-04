@@ -8,40 +8,58 @@ const messageTemplate = document.getElementById('message-item-template');
 const SCROLL_THRESHOLD = 50;
 
 // Réception d'un nouveau message de discussion en temps réel
+// Réception unifiée et POO des messages du chat
 socket.on('chat-message', (msg) => {
     if (!messageTemplate || !messagesUl) return;
 
-    // 1. CLONAGE DU TEMPLATE HTML
     const clone = document.importNode(messageTemplate.content, true);
     const li = clone.querySelector('.message-item');
 
-    // Configuration des classes CSS spécifiques à la plateforme (twitch / youtube)
     li.classList.add(msg.platform);
     
     const iconClass = msg.platform === 'twitch' ? 'bi-twitch' : 'bi-youtube';
     li.querySelector('.platform-badge').classList.add(msg.platform);
     li.querySelector('.platform-icon').classList.add(iconClass);
 
-    // 2. INJECTION SÉCURISÉE DES DONNÉES (Anti-XSS)
     const authorSpan = li.querySelector('.msg-author');
     authorSpan.textContent = msg.author;
     
-    // Application de la couleur fournie par l'API (Twitch) si elle existe
     if (msg.color) {
         authorSpan.style.color = msg.color;
     }
 
-    // Le texte du message
-    li.querySelector('.msg-text').textContent = msg.text;
+    // 🎯 DÉTERMINATION DE LA MISE EN AVANT SUR PARAMÈTRE INJECTÉ (Twitch & YouTube)
+    if (msg.isHighlight && msg.meta) {
+        // Classe générique de mise en avant
+        li.classList.add('highlight-card-item');
+        // Sous-classe spécifique pour appliquer les couleurs thématiques (ex: highlight-superchat, highlight-twitch_cheer)
+        li.classList.add(`highlight-${msg.meta.type}`);
 
-    // 3. GESTION DU SMART AUTO-SCROLL
-    // On vérifie si l'utilisateur est déjà tout en bas du conteneur avant d'ajouter le message
+        // Fabrication dynamique du badge d'interaction s'il y a un montant ou détail
+        const badgeText = msg.meta.amount || msg.meta.detail || 'Interaction';
+        if (badgeText) {
+            const badge = document.createElement('span');
+            badge.className = 'highlight-status-badge';
+            badge.textContent = badgeText;
+            li.querySelector('.msg-header').appendChild(badge);
+        }
+
+        const textContainer = li.querySelector('.msg-text');
+        if (msg.text) {
+            textContainer.textContent = msg.text;
+            textContainer.className = 'msg-text highlight-text-box';
+        } else {
+            textContainer.textContent = "A soutenu le stream !";
+            textContainer.className = 'msg-text highlight-text-empty';
+        }
+    } else {
+        // Message classique standard
+        li.querySelector('.msg-text').textContent = msg.text;
+    }
+
     const isUserAtBottom = (messagesUl.scrollHeight - messagesUl.scrollTop - messagesUl.clientHeight) <= SCROLL_THRESHOLD;
-
-    // Injection du véritable élément LI extrait du fragment
     messagesUl.appendChild(li);
 
-    // Si le modérateur ou le streamer n'a pas scrollé vers le haut, on suit la discussion
     if (isUserAtBottom) {
         messagesUl.scrollTop = messagesUl.scrollHeight;
     }

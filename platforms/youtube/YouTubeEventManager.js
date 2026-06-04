@@ -125,8 +125,24 @@ class YouTubeEventManager {
                                 case 'superChatEvent':
                                     const scDetails = item.snippet.superChatDetails;
                                     if (scDetails) {
-                                        this.emitToPlatform('event', { type: 'superchat', username: author, detail_text: `A envoyé un Super Chat de ${scDetails.amountDisplayString} ! ${scDetails.userCommentary ? `"${scDetails.userCommentary}"` : ''}` });
-                                        this.emitToPlatform('message', { author, text: `💸 [SUPER CHAT ${scDetails.amountDisplayString}] : ${scDetails.userCommentary || ''}`, color: '#FFD700' });
+                                        // 1. On log l'événement riche système comme avant
+                                        this.emitToPlatform('event', { 
+                                            type: 'superchat', 
+                                            username: author, 
+                                            detail_text: `A envoyé un Super Chat de ${scDetails.amountDisplayString} ! ${scDetails.userCommentary ? `"${scDetails.userCommentary}"` : ''}` 
+                                        });
+                                        
+                                        // 2. 🔥 NOUVEAU : On envoie un message enrichi au chat avec le flag "isHighlight"
+                                        this.emitToPlatform('message', { 
+                                            author, 
+                                            text: scDetails.userCommentary || "", 
+                                            color: '#FFD700',
+                                            isHighlight: true,
+                                            meta: {
+                                                type: 'superchat',
+                                                amount: scDetails.amountDisplayString
+                                            }
+                                        });
                                     }
                                     break;
 
@@ -134,6 +150,18 @@ class YouTubeEventManager {
                                     const ssDetails = item.snippet.superStickerDetails;
                                     if (ssDetails) {
                                         this.emitToPlatform('event', { type: 'superchat', username: author, detail_text: `A envoyé un Super Sticker de ${ssDetails.amountDisplayString} !` });
+                                        
+                                        // Un sticker n'a pas de texte, on génère un message de soutien mis en avant
+                                        this.emitToPlatform('message', { 
+                                            author, 
+                                            text: "A envoyé un Super Sticker !", 
+                                            color: '#FFD700',
+                                            isHighlight: true,
+                                            meta: {
+                                                type: 'supersticker',
+                                                amount: ssDetails.amountDisplayString
+                                            }
+                                        });
                                     }
                                     break;
 
@@ -141,9 +169,17 @@ class YouTubeEventManager {
                                     const memberDetails = item.snippet.memberMilestoneChatEventDetails;
                                     const months = memberDetails?.memberLevelName || 'Soutien';
                                     this.emitToPlatform('event', { type: 'sub', username: author, detail_text: `S'est abonné à la chaîne ! (Niveau: ${months})` });
-                                    if (memberDetails?.userCommentary) {
-                                        this.emitToPlatform('message', { author, text: `👑 [MEMBRE] : ${memberDetails.userCommentary}`, color: '#00FFCC' });
-                                    }
+                                    
+                                    this.emitToPlatform('message', { 
+                                        author, 
+                                        text: memberDetails?.userCommentary || "Devient membre de la chaîne !", 
+                                        color: '#00FFCC',
+                                        isHighlight: true,
+                                        meta: {
+                                            type: 'member_milestone',
+                                            detail: months
+                                        }
+                                    });
                                     break;
 
                                 case 'membershipGiftingEvent':
@@ -151,6 +187,17 @@ class YouTubeEventManager {
                                     if (giftDetails) {
                                         const count = giftDetails.giftMembershipsCount || 1;
                                         this.emitToPlatform('event', { type: 'sub_gift', username: author, detail_text: `A offert ${count} abonnements de membre à la communauté !` });
+                                        
+                                        this.emitToPlatform('message', { 
+                                            author, 
+                                            text: `A offert ${count} abonnements de membre à la communauté ! 🎁`, 
+                                            color: '#00FFCC',
+                                            isHighlight: true,
+                                            meta: {
+                                                type: 'membership_gift',
+                                                count: count
+                                            }
+                                        });
                                     }
                                     break;
 
@@ -159,7 +206,6 @@ class YouTubeEventManager {
                                     this.emitToPlatform('message', { author, text: item.snippet.displayMessage, color: defaultColor });
                                     break;
                             }
-                        }
                     });
 
                     this.emitToPlatform('members', currentMembers);

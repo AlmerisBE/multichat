@@ -322,6 +322,104 @@ h1 {
 }
 
 /* ==========================================================================
+   💸 GRAPHISME DES MESSAGES MIS EN AVANT (Highlights Unifiés)
+   ========================================================================== */
+
+/* 1. Structure de base d'une carte de mise en avant */
+.message-item.highlight-card-item {
+    border-radius: 8px;
+    padding: 12px 16px;
+    margin-bottom: 16px;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    animation: highlightPop 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+/* Le badge de statut à droite (Montants, types) */
+.highlight-status-badge {
+    color: #ffffff;
+    font-family: 'Exo', sans-serif;
+    font-size: 0.82rem;
+    font-weight: 800;
+    padding: 2px 10px;
+    border-radius: 4px;
+    letter-spacing: 0.5px;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+    margin-left: auto;
+}
+
+/* La bulle de texte interne */
+.highlight-text-box {
+    color: #ffffff !important;
+    font-size: 1.05rem;
+    font-weight: 600;
+    background: rgba(0, 0, 0, 0.2);
+    padding: 8px 12px;
+    border-radius: 6px;
+    margin-top: 6px;
+    border: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.highlight-text-empty {
+    color: rgba(255, 255, 255, 0.4) !important;
+    font-style: italic;
+    font-size: 0.9rem;
+    margin-top: 4px;
+}
+
+/* 2. Thématisation par types d'interactions */
+
+/* 🟥 Thème YouTube : Super Chats & Stickers (Dégradé Rouge) */
+.highlight-superchat, .highlight-supersticker {
+    background: linear-gradient(135deg, rgba(230, 33, 23, 0.18) 0%, rgba(46, 10, 55, 0.4) 100%) !important;
+    border-color: rgba(230, 33, 23, 0.4) !important;
+    border-left: 5px solid var(--youtube-color) !important;
+}
+.highlight-superchat .highlight-status-badge, .highlight-supersticker .highlight-status-badge {
+    background: #e62117;
+}
+
+/* 👑 Thème YouTube : Jalons de Membres / Sponsoring (Dégradé Vert émeraude) */
+.highlight-member_milestone, .highlight-membership_gift {
+    background: linear-gradient(135deg, rgba(0, 184, 147, 0.18) 0%, rgba(46, 10, 55, 0.4) 100%) !important;
+    border-color: rgba(0, 184, 147, 0.4) !important;
+    border-left: 5px solid #00b893 !important;
+}
+.highlight-member_milestone .highlight-status-badge, .highlight-membership_gift .highlight-status-badge {
+    background: #00b893;
+}
+
+/* 🟪 Thème Twitch : Dons de Bits (Dégradé Rose/Violet) */
+.highlight-twitch_cheer {
+    background: linear-gradient(135deg, rgba(154, 34, 184, 0.25) 0%, rgba(46, 10, 55, 0.4) 100%) !important;
+    border-color: rgba(154, 34, 184, 0.5) !important;
+    border-left: 5px solid var(--almeris-bright) !important;
+}
+.highlight-twitch_cheer .highlight-status-badge {
+    background: var(--almeris-bright);
+}
+
+/* 🟦 Thème Twitch : Récompenses de Points de chaîne (Dégradé Cyan Almeris) */
+.highlight-twitch_redeem {
+    background: linear-gradient(135deg, rgba(0, 255, 204, 0.15) 0%, rgba(46, 10, 55, 0.4) 100%) !important;
+    border-color: rgba(0, 255, 204, 0.3) !important;
+    border-left: 5px solid #00ffcc !important;
+}
+.highlight-twitch_redeem .highlight-status-badge {
+    background: #00ca9d;
+}
+
+@keyframes highlightPop {
+    0% { opacity: 0; transform: scale(0.95) translateY(8px); }
+    100% { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+/* Version OBS Docks Compresse */
+body.obs-mode .message-item.highlight-card-item { padding: 8px 12px; margin-bottom: 8px; }
+body.obs-mode .highlight-status-badge { font-size: 0.72rem; padding: 1px 6px; }
+body.obs-mode .highlight-text-box { font-size: 0.9rem; padding: 4px 8px; }
+
+/* ==========================================================================
    🔔 MODULE : FLUX D'ACTIVITÉ (/activity)
    ========================================================================== */
 .activity-feed {

@@ -32,15 +32,49 @@ class TwitchEventManager {
 
         this.client = new tmi.client(tmiConfig);
 
+// 💬 ÉCOUTE DU CHAT IRC TRADITIONNEL ENRICHI
         this.client.on('message', (channel, tags, message, self) => {
             if (self) return;
             const author = tags['display-name'] || tags.username;
+
             this.emitToPlatform('members', [author]);
 
+            // 🟢 CAS 1 : RÉCOMPENSE DE POINTS DE CHAÎNE (Redeem) AVEC TEXTE
             if (tags['custom-reward-id']) {
                 this.emitToPlatform('event', { type: 'redeem', username: author, detail_text: `A activé une récompense : "${message}"` });
+                
+                this.emitToPlatform('message', {
+                    author,
+                    text: message,
+                    color: tags.color || '#6441A5',
+                    isHighlight: true,
+                    meta: {
+                        type: 'twitch_redeem',
+                        detail: 'Points de chaîne'
+                    }
+                });
                 return;
             }
+
+            // 🟢 CAS 2 : MESSAGE AVEC CHEER (BITS)
+            if (tags.bits) {
+                const bitsAmount = parseInt(tags.bits);
+                this.emitToPlatform('event', { type: 'cheer', username: author, detail_text: `A envoyé ${bitsAmount} Bits !` });
+
+                this.emitToPlatform('message', {
+                    author,
+                    text: message,
+                    color: tags.color || '#9a22b8',
+                    isHighlight: true,
+                    meta: {
+                        type: 'twitch_cheer',
+                        amount: `${bitsAmount} Bits`
+                    }
+                });
+                return;
+            }
+
+            // Message de chat standardisé
             this.emitToPlatform('message', { author, text: message, color: tags.color || '#6441A5' });
         });
 
