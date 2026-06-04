@@ -10,27 +10,36 @@ class YouTubeOAuthManager extends BaseOAuthPlatform {
             authEndpoint: 'https://accounts.google.com/o/oauth2/v2/auth',
             tokenEndpoint: 'https://oauth2.googleapis.com/token'
         });
-        this.oauth2Client = null;
+        
+        // ⚡ RÉSOLU : Le client Google est instancié immédiatement au boot du serveur
+        this.oauth2Client = new google.auth.OAuth2(this.clientId, this.clientSecret, this.redirectUri);
+        this._setupTokenRefreshListener();
     }
 
-/**
-     * Surcharge de l'initialisation des identifiants Google SDK avec persistance automatique
+    /**
+     * Surcharge parent : On applique simplement les credentials chargés si existants
      * @private
      */
     _applyCredentials() {
-        this.oauth2Client = new google.auth.OAuth2(this.clientId, this.clientSecret, this.redirectUri);
-        this.oauth2Client.setCredentials(this.tokens);
+        if (this.oauth2Client && this.tokens) {
+            this.oauth2Client.setCredentials(this.tokens);
+        }
+    }
 
-        // 🔄 INTERCEPTION DU RAFRAÎCHISSEMENT : Déclenché par Google quand le token expire
+    /**
+     * Isoler l'écouteur de rafraîchissement automatique de Google
+     * @private
+     */
+    _setupTokenRefreshListener() {
         this.oauth2Client.on('tokens', async (newTokens) => {
             console.log("[YOUTUBE-OAUTH] 🔄 Un nouveau jeton d'accès a été généré automatiquement par Google.");
-            
-            // Fusionner les nouveaux jetons avec les anciens pour conserver le refresh_token
             this.tokens = { ...this.tokens, ...newTokens };
             
             try {
+                // Note : Pour le multi-utilisateur global, il faudra lier l'ID utilisateur ici.
+                // Par défaut, on met à jour les tokens de la session active.
                 const db = require('../../core/DatabaseManager');
-                await db.saveTokens('youtube', this.tokens);
+                await db.saveTokens(1, 'youtube', this.tokens);
                 console.log("[YOUTUBE-OAUTH] 💾 Nouveau jeton sauvegardé avec succès en base SQLite.");
             } catch (err) {
                 console.error("[YOUTUBE-OAUTH] Échec de la sauvegarde du jeton rafraîchi :", err.message);
@@ -50,15 +59,20 @@ class YouTubeOAuthManager extends BaseOAuthPlatform {
         });
     }
 
-    async handleCallback(code) {
+    /**
+     * Échange le code Google contre les jetons définitifs
+     */
+    async handleCallback(code, userId) {
         try {
             const { tokens } = await this.oauth2Client.getToken(code);
             this.tokens = tokens;
             this.oauth2Client.setCredentials(tokens);
 
             const db = require('../../core/DatabaseManager');
-            await db.saveTokens('youtube', tokens);
-            console.log("[YOUTUBE-OAUTH] Authentification Google OAuth validée et synchronisée.");
+            // 🔒 RECTIFIÉ : Liaison étanche avec l'ID utilisateur
+            await db.saveTokens(userId, 'youtube', tokens);
+            
+            console.log(`[YOUTUBE-OAUTH] ✅ Authentification Google OAuth validée pour l'utilisateur ${userId}`);
             return true;
         } catch (error) {
             console.error("[YOUTUBE-OAUTH] Échec de l'échange du code d'accès Google :", error.message);

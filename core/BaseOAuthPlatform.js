@@ -64,22 +64,25 @@ class BaseOAuthPlatform extends BasePlatform {
         this.router.get('/callback', async (req, res) => {
             const code = req.query.code;
             if (!req.session || !req.session.userId) {
-                return res.status(401).send("Session MultiChat expiré ou invalide. Veuillez vous reconnecter.");
+                return res.status(401).send("Session MultiChat expirée ou invalide. Veuillez vous reconnecter.");
             }
             try {
-                // Passage de l'userId de la session pour lier les jetons d'accès
-                const success = await this.handleCallback(code, req.session.userId);
+                const userId = req.session.userId;
+                const success = await this.handleCallback(code, userId);
+                
                 if (success) {
-                    // 🚀 ARCHITECTURE NETTE : Envoi du fichier HTML découplé
-                    res.sendFile(path.join(__dirname, '../public/oauth-success.html'));
+                    // ⚡ RE-SYNCHRONISATION EN RAM : Force l'instance à relire immédiatement SQLite
+                    await this.loadUserCredentials(userId);
                     
-                    this.onAirSleep();
+                    this.onAirSleep(); 
                     if (this.isOnAir) this.onAirWakeUp();
+
+                    return res.sendFile(path.join(__dirname, '../public/oauth-success.html'));
                 } else {
-                    res.status(400).send("Échec de l'authentification.");
+                    return res.status(400).send("Échec de l'authentification OAuth.");
                 }
             } catch (e) {
-                res.status(500).send("Erreur de callback OAuth : " + e.message);
+                return res.status(500).send("Erreur de callback OAuth : " + e.message);
             }
         });
 
