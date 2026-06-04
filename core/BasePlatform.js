@@ -16,10 +16,10 @@ class BasePlatform extends EventEmitter {
     }
 
     /**
-     * @abstract Démarre l'écoute passive ou active (chat, etc.)
+     * @abstract Démarre l'écoute passive ou active (IRC, Polling...) de la plateforme
      */
-    connect(dispatchers) {
-        throw new Error(`[${this.name.toUpperCase()}] La méthode connect() doit être implémentée.`);
+    connect() {
+        throw new Error(`[${this.name.toUpperCase()}] La méthode connect() doit être implémentée par la classe enfant.`);
     }
 
     /**

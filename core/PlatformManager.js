@@ -4,37 +4,40 @@ class PlatformManager {
         this.platforms = new Map();
     }
 
-    async loadModules(app, dispatchers, onRollback) {
+async loadModules(app, dispatchers, onRollback) {
         for (const [name, platformConfig] of Object.entries(this.config.platforms)) {
             if (!platformConfig.enabled) continue;
 
             try {
-                // Instanciation dynamique de la classe
+                // Instanciation dynamique via le package.json local du répertoire
                 const PlatformClass = require(`../platforms/${name}`);
                 const instance = new PlatformClass(platformConfig);
 
+                // Branchement immédiat du routeur Express s'il existe (OAuth)
                 if (instance.router) {
                     console.log(`[PlatformManager] Montage du routeur OAuth pour /auth/${name}`);
                     app.use(`/auth/${name}`, instance.router);
                 }
 
-                // Initialisation (Authentification, BDD...)
-                const ready = await instance.init();
-                
                 // Branchement des écouteurs standardisés de la classe de base
                 instance.on('message', dispatchers.message);
                 instance.on('members', dispatchers.members);
                 instance.on('event', dispatchers.event);
                 instance.on('rollback', onRollback);
 
+                // Initialisation asynchrone stricte (Authentification, vérification BDD...)
+                const ready = await instance.init();
+                
                 if (ready) {
                     instance.connect();
+                    this.platforms.set(name, instance);
+                    console.log(`[PlatformManager] Module [${name.toUpperCase()}] chargé et connecté avec succès.`);
+                } else {
+                    console.warn(`[PlatformManager] Module [${name.toUpperCase()}] ignoré : Échec de l'initialisation (Tokens manquants ou expirés).`);
                 }
 
-                this.platforms.set(name, instance);
-                console.log(`[PlatformManager] Module [${name.toUpperCase()}] chargé avec succès.`);
             } catch (err) {
-                console.error(`[PlatformManager] Échec du chargement de [${name}] :`, err.message);
+                console.error(`[PlatformManager] Échec critique du chargement de [${name}] :`, err.message);
             }
         }
     }
