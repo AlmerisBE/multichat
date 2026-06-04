@@ -166,8 +166,10 @@ h1 {
     padding-right: 6px;
 }
 
-/* Ajustement de la carte */
+/* Style par défaut d'une carte spectateur */
 .user-card {
+    position: relative;        /* 🛠️ INDISPENSABLE pour que le z-index fonctionne */
+    z-index: 1;                /* Niveau de base */
     background: var(--almeris-medium, #2a1b40);
     padding: 10px 15px;
     border-radius: 6px;
@@ -175,6 +177,7 @@ h1 {
     align-items: center;
     justify-content: space-between;
     border: 1px solid rgba(255, 255, 255, 0.05);
+    transition: all 0.2s ease; /* Fluidifie l'effet au survol */
 }
 
 /* Cache l'élément quand la recherche filtre */
@@ -182,9 +185,11 @@ h1 {
     display: none !important;
 }
 
+/* 🔥 CORRECTIF : Comportement au survol de la souris */
 .user-card:hover {
+    z-index: 10;               /* 🚀 Passe instantanément au-dessus de la barre de recherche et des autres cartes */
+    border-color: var(--almeris-bright, #00ffcc); /* Exemple : met en valeur la bordure en Cyan Almeris */
     transform: translateY(-2px);
-    border-color: var(--almeris-bright);
 }
 
 .user-card span {
