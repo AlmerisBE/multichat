@@ -141,6 +141,22 @@ class DatabaseManager {
     }
 
     /**
+     * Récupère le statut OAuth brut et d'activation d'un module pour un utilisateur
+     * @param {number} userId
+     * @param {string} platform
+     * @returns {Promise<Object|null>}
+     */
+    getPlatformOAuthConfig(userId, platform) {
+        return new Promise((resolve, reject) => {
+            const query = `SELECT tokens_json, is_enabled FROM oauth_tokens WHERE user_id = ? AND platform = ?`;
+            this.db.get(query, [userId, platform], (err, row) => {
+                if (err) reject(err);
+                else resolve(row || null);
+            });
+        });
+    }
+
+    /**
      * Active ou désactive logiciellement l'accès d'une plateforme (Principe RGPD de non-scrutation)
      * @param {number} userId 
      * @param {string} platform 
