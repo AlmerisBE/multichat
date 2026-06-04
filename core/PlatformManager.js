@@ -4,7 +4,7 @@ class PlatformManager {
         this.platforms = new Map();
     }
 
-    async loadModules(dispatchers, onRollback) {
+    async loadModules(app, dispatchers, onRollback) {
         for (const [name, platformConfig] of Object.entries(this.config.platforms)) {
             if (!platformConfig.enabled) continue;
 
