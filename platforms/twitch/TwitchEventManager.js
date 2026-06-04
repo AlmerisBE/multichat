@@ -1,17 +1,15 @@
 const tmi = require('tmi.js');
-const twitchEventSub = require('./twitch-eventsub');
+const TwitchEventSubManager = require('./TwitchEventSubManager'); // 🔄 Mise à jour du nom du fichier
 
 class TwitchEventManager {
-    /**
-     * @param {Object} config - Configuration du module
-     * @param {Object} authManager - Instance du gestionnaire de jetons
-     * @param {Function} eventEmitterCallback - Passerelle pour faire remonter les événements vers TwitchPlatform
-     */
     constructor(config, authManager, eventEmitterCallback) {
         this.config = config;
         this.auth = authManager;
-        this.emitToPlatform = eventEmitterCallback; // Format: (type, data)
+        this.emitToPlatform = eventEmitterCallback;
         this.client = null;
+        
+        // 🧱 COMPOSITION POO : On instancie la sous-classe EventSub dédiée
+        this.eventSub = new TwitchEventSubManager();
     }
 
     start() {
@@ -22,7 +20,6 @@ class TwitchEventManager {
             channels: [channelName]
         };
 
-        // Extraction sécurisée du token depuis l'infrastructure OAuth isolée
         if (this.config.useOAuth && this.auth.tokens) {
             console.log(`[TWITCH-EVENTS] Liaison IRC authentifiée à la chaîne : ${channelName}`);
             tmiConfig.identity = {
@@ -35,21 +32,15 @@ class TwitchEventManager {
 
         this.client = new tmi.client(tmiConfig);
 
-        // 💬 ÉCOUTE DU CHAT IRC TRADITIONNEL
         this.client.on('message', (channel, tags, message, self) => {
             if (self) return;
             const author = tags['display-name'] || tags.username;
-
-            // Notification de présence
             this.emitToPlatform('members', [author]);
 
-            // Détection des récompenses de points de chaîne (si configurées en IRC)
             if (tags['custom-reward-id']) {
                 this.emitToPlatform('event', { type: 'redeem', username: author, detail_text: `A activé une récompense : "${message}"` });
                 return;
             }
-
-            // Message de chat standardisé
             this.emitToPlatform('message', { author, text: message, color: tags.color || '#6441A5' });
         });
 
@@ -57,9 +48,9 @@ class TwitchEventManager {
             if (!self) this.emitToPlatform('members', [username]);
         });
 
-        // 🔌 ALLUMAGE AUTOMATIQUE DES WEBSOCKETS EVENTSUB
+        // 🔌 ALLUMAGE VIA L'INSTANCE DE CLASSE ORIENTÉE OBJET
         if (this.config.useOAuth) {
-            twitchEventSub.connect(
+            this.eventSub.connect(
                 this.config,
                 (ev) => this.emitToPlatform('event', { type: ev.type, username: ev.username, detail_text: ev.detail_text }),
                 () => this.emitToPlatform('rollback', null)
@@ -77,7 +68,8 @@ class TwitchEventManager {
     }
 
     stop() {
-        twitchEventSub.disconnect();
+        // 🛑 Arrêt via la méthode de l'instance
+        this.eventSub.disconnect();
         if (this.client) {
             this.client.disconnect();
             this.client = null;
