@@ -71,15 +71,13 @@ class DatabaseManager {
     // ==========================================================================
 
     /**
-     * Crée un nouvel utilisateur avec son mot de passe haché
-     * @param {string} username 
-     * @param {string} passwordHash 
-     * @returns {Promise<number>} L'ID de l'utilisateur créé
+     * Crée un nouvel utilisateur avec son mot de passe haché (username stocké en minuscules)
      */
     createUser(username, passwordHash) {
         return new Promise((resolve, reject) => {
+            const cleanUsername = username.toLowerCase().trim();
             const query = `INSERT INTO users (username, password_hash) VALUES (?, ?)`;
-            this.db.run(query, [username, passwordHash], function(err) {
+            this.db.run(query, [cleanUsername, passwordHash], function(err) {
                 if (err) reject(err);
                 else resolve(this.lastID);
             });
@@ -87,14 +85,13 @@ class DatabaseManager {
     }
 
     /**
-     * Récupère un utilisateur complet par son nom d'identifiant unique
-     * @param {string} username 
-     * @returns {Promise<Object|null>}
+     * Récupère un utilisateur par son identifiant unique (Insensible à la casse)
      */
     getUserByUsername(username) {
         return new Promise((resolve, reject) => {
-            const query = `SELECT * FROM users WHERE username = ?`;
-            this.db.get(query, [username], (err, row) => {
+            const cleanUsername = username.toLowerCase().trim();
+            const query = `SELECT * FROM users WHERE username = ? COLLATE NOCASE`;
+            this.db.get(query, [cleanUsername], (err, row) => {
                 if (err) reject(err);
                 else resolve(row || null);
             });

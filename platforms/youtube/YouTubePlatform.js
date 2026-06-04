@@ -19,6 +19,13 @@ class YouTubePlatform extends BasePlatform {
     }
 
     /**
+     * 👤 Pont multi-utilisateur : Relaye l'ID de session vers le manager d'authentification Google
+     */
+    async loadUserCredentials(userId) {
+        return await this.oauthManager.loadUserCredentials(userId);
+    }
+
+    /**
      * Pont de transmission de l'identifiant utilisateur vers la couche OAuth parente
      */
     async loadUserCredentials(userId) {
