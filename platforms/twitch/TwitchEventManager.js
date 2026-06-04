@@ -82,9 +82,10 @@ class TwitchEventManager {
             if (!self) this.emitToPlatform('members', [username]);
         });
 
-        // 🔌 ALLUMAGE VIA L'INSTANCE DE CLASSE ORIENTÉE OBJET
+        // 🔌 ALLUMAGE RECTIFIÉ : On passe l'userId à la méthode connect de l'instance EventSub
         if (this.config.useOAuth) {
             this.eventSub.connect(
+                userId,
                 this.config,
                 (ev) => this.emitToPlatform('event', { type: ev.type, username: ev.username, detail_text: ev.detail_text }),
                 () => this.emitToPlatform('rollback', null)

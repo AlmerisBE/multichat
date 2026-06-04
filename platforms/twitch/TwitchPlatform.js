@@ -28,11 +28,12 @@ class TwitchPlatform extends BasePlatform {
         return await this.oauthManager.loadUserCredentials(userId);
     }
 
-    /**
-     * Lancement de la machine (IRC + EventSub au boot de l'app)
+/**
+     * Lancement de la machine IRC + EventSub
+     * @param {number} [userId=1] - Id de secours si appelé au boot global
      */
-    connect() {
-        this.eventManager.start();
+    connect(userId = 1) {
+        this.eventManager.start(userId);
     }
 
     /**

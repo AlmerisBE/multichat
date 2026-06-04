@@ -63,7 +63,7 @@ class PlatformManager {
                 
                 if (hasCredentials) {
                     // 3. Connexion au réseau passif (ex: IRC Twitch de lecture ou boucle de polling passive)
-                    instance.connect();
+                    instance.connect(userId);
                     atLeastOneReady = true;
                     console.log(`[PlatformManager] Module [${name.toUpperCase()}] pleinement opérationnel pour l'utilisateur ${userId}.`);
                 } else {

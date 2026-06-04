@@ -15,18 +15,19 @@ class TwitchEventSubManager {
     /**
      * Initialise la connexion et configure les écouteurs de paquets
      */
-    async connect(config, onStreamEvent, onRollback) {
+    async connect(userId, config, onStreamEvent, onRollback) {
         if (!config.enabled || !config.useOAuth) return;
 
-        // Mémorisation du contexte d'exécution et des passerelles d'événements
         this.config = config;
         this.onStreamEvent = onStreamEvent;
         this.onRollback = onRollback;
 
         try {
-            this.tokens = await db.getTokens('twitch');
+            // 🔒 RECTIFIÉ : Utilisation de la nouvelle signature multi-utilisateur
+            this.tokens = await db.getTokens(userId, 'twitch');
+            
             if (!this.tokens) {
-                console.error("[TWITCH-EVENTSUB] Impossible de démarrer : Jetons OAuth absents en BDD.");
+                console.error(`[TWITCH-EVENTSUB] Impossible de démarrer : Jetons OAuth absents pour l'utilisateur ${userId}.`);
                 return;
             }
 
