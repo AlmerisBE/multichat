@@ -23,18 +23,20 @@ let isOnAir = false;
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-// Configuration de la couche Session de l'application
-app.use(session({
+// 1. Déclaration isolée du middleware de session pour partage horizontal
+const sessionMiddleware = session({
     secret: process.env.SESSION_SECRET || 'un_secret_tres_robuste_almeris',
     resave: false,
     saveUninitialized: false,
     cookie: {
-        httpOnly: true, // 🔒 Protection contre le vol de session via JS (XSS)
-        secure: process.env.NODE_ENV === 'production', // HTTPS obligatoire en prod
-        sameSite: 'strict', // Protection contre les attaques CSRF
-        maxAge: 24 * 60 * 60 * 1000 // Expire après 24 heures
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'strict',
+        maxAge: 24 * 60 * 60 * 1000
     }
-}));
+});
+
+app.use(sessionMiddleware); // Injection dans Express
 
 // --- INTERRUPTEUR CENTRAL ---
 function changeGlobalOnAirState(online) {
@@ -75,26 +77,31 @@ app.use('/', createRouter(routingContext));
 
 // --- INITIALISATION DES SERVICES ---
 async function startServer() {
-    // 1. Démarrer les interfaces de communication Web
+    // 1. Allumage du SocketManager avec partage de la session Express
     sockets.init(
-        () => isOnAir,
-        () => db.getRecentEvents(50),
+        sessionMiddleware,
+        () => isOnAir, // Note : à terme, cet état global passera par l'ID utilisateur
+        (userId) => db.getRecentEvents(userId, 50),
         () => changeGlobalOnAirState(!isOnAir)
     );
 
     // 2. Définir le dictionnaire de dispatchers pour les modules de plateforme
     const dispatchers = {
         message: (msg) => {
-            sockets.broadcastMessage(msg);
+            // Note : Pour le moment, l'ID de l'utilisateur principal est fixé à 1.
+            // Dès que PlatformManager gérera des instances par utilisateur, cet ID sera dynamique.
+            const targetUserId = 1; 
+
+            sockets.broadcastMessage(targetUserId, msg);
             if (msg.author && msg.platform) handleIncomingMemberList(msg.platform, [msg.author]);
         },
         event: async (event) => {
-            // Note : Pour s'adapter totalement au multi-compte, 
-            // il faudra passer ici l'ID de l'utilisateur concerné
-            await db.logStreamEvent(1, event); 
-            sockets.broadcastEvent(event);
+            const targetUserId = 1; 
+            
+            await db.logStreamEvent(targetUserId, event); 
+            sockets.broadcastEvent(targetUserId, event);
 
-            // ⚡ INTERCEPTION SYNC : Si Twitch EventSub annonce un changement de statut matériel
+            // ⚡ INTERCEPTION SYNC
             if (event.type === 'live_online') {
                 console.log("[Main] Activation automatique On Air suite à la détection EventSub.");
                 changeGlobalOnAirState(true);
