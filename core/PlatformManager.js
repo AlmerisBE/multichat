@@ -23,7 +23,7 @@ async loadModules(app, dispatchers, onRollback) {
                 instance.on('message', dispatchers.message);
                 instance.on('members', dispatchers.members);
                 instance.on('event', dispatchers.event);
-                
+
                 // 🛡️ REPLI SÉCURISÉ : Si une plateforme demande un rollback, on la force d'abord
                 // à nettoyer son état local d'allumage avant d'enclencher le repli général.
                 instance.on('rollback', () => {
@@ -49,7 +49,7 @@ async loadModules(app, dispatchers, onRollback) {
         }
     }
 
-    /**
+/**
      * Dispatcher de crise : Réveille ou endort les modules dépendants du direct
      */
     toggleLiveStates(online) {
@@ -57,9 +57,10 @@ async loadModules(app, dispatchers, onRollback) {
         const activatedThisSession = [];
 
         for (const [name, instance] of this.platforms.entries()) {
-            if (!this.config.platforms[name].dependsOnAir) continue;
-
             if (online) {
+                // Lors de l'allumage, seules les plateformes dépendantes du direct se réveillent
+                if (!this.config.platforms[name].dependsOnAir) continue;
+
                 const success = instance.onAirWakeUp();
                 if (!success) {
                     allOk = false;
@@ -67,6 +68,8 @@ async loadModules(app, dispatchers, onRollback) {
                 }
                 activatedThisSession.push(instance);
             } else {
+                // 🛑 EXTINCTION GÉNÉRALE : On éteint TOUTES les plateformes sans exception
+                // pour nettoyer les états résiduels, les sockets zombies et les boucles.
                 instance.onAirSleep();
             }
         }

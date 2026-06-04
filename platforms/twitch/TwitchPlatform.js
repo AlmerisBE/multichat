@@ -29,6 +29,16 @@ class TwitchPlatform extends BasePlatform {
     }
 
     /**
+     * 🔌 INTERCEPTION INTERNE : Invoqué par la classe mère lors d'un onAirSleep()
+     * Déconnecte proprement le WebSocket EventSub pour éviter les doublons au réveil
+     * @protected
+     */
+    _stopLiveServices() {
+        console.log("[TWITCH] Nettoyage des services EventSub en période de veille.");
+        this.eventManager.stop();
+    }
+
+    /**
      * Envoi d'un message vers le chat externe
      */
     sendMessage(text) {
