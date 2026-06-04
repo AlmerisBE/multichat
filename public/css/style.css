@@ -1,7 +1,7 @@
 /* ==========================================================================
-   🛠️ CONFIGURATION ET VARIABLES (Toujours en tête)
+   🛠️ CONFIGURATION, IMPORTS ET VARIABLES (Charte Graphique Almeris)
    ========================================================================== */
-@import url('https://fonts.googleapis.com/css2?family=Exo:wght@400;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Exo:wght@600;800&family=Ubuntu:ital,wght@0,400;0,700;1,400&display=swap');
 @import url('https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css');
 
 :root {
@@ -22,10 +22,10 @@
 }
 
 /* ==========================================================================
-   🧱 SQUELETTE ET BASES GLOBALES
+   🧱 SQUELETTE ET BASES GLOBALES (Corps en Ubuntu, Titres en Exo)
    ========================================================================== */
 body {
-    font-family: 'Exo', sans-serif;
+    font-family: 'Ubuntu', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     background-color: var(--almeris-dark);
     color: var(--text-muted);
     margin: 0;
@@ -33,22 +33,34 @@ body {
     -webkit-font-smoothing: antialiased;
 }
 
+h1, h2, h3, h4, h5, h6 {
+    font-family: 'Exo', -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-weight: 800;             /* Structure massive et futuriste de la charte */
+    color: var(--text-pure);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+h1 {
+    font-size: 2rem;
+    margin-bottom: 5px;
+    letter-spacing: 1px;
+}
+
 .container {
     max-width: 900px;
     margin: 0 auto;
 }
 
-h1 {
-    font-family: 'Exo', sans-serif;
-    font-weight: 700;
-    color: var(--text-pure);
-    margin-bottom: 5px;
-    text-transform: uppercase;
-    letter-spacing: 1px;
-}
-
 .hidden { 
     display: none !important; 
+}
+
+/* Discret pour le tag de dernière détection temporelle */
+.last-seen-tag {
+    color: rgba(255, 255, 255, 0.4);
+    font-size: 0.8rem;
+    margin-left: 6px;
 }
 
 /* ==========================================================================
@@ -66,13 +78,14 @@ h1 {
 }
 
 .nav-link {
+    font-family: 'Exo', sans-serif; /* Les boutons de navigation utilisent la police des titres */
+    font-weight: 600;
     color: var(--text-muted);
     text-decoration: none;
     padding: 8px 16px;
     background: var(--almeris-medium);
     border: 1px solid var(--border-subtle);
     border-radius: 6px;
-    font-weight: 600;
     font-size: 0.95rem;
     transition: all 0.2s ease;
     display: inline-flex;
@@ -107,7 +120,7 @@ h1 {
     border-radius: 8px;
     color: var(--text-pure);
     font-size: 1rem;
-    font-family: 'Exo', sans-serif;
+    font-family: 'Ubuntu', sans-serif; /* Saisie en Ubuntu pour le confort */
     box-sizing: border-box;
     margin-bottom: 25px;
     transition: all 0.2s ease;
@@ -131,10 +144,9 @@ h1 {
     border-radius: 6px;
     color: #ffffff !important;
 }
-.platform-icon.twitch { background-color: var(--twitch-color); }
-.platform-icon.youtube { background-color: var(--youtube-color); }
+.platform-badge.twitch, .platform-icon.twitch { background-color: var(--twitch-color); }
+.platform-badge.youtube, .platform-icon.youtube { background-color: var(--youtube-color); }
 
-/* Ancien système de badges (Conservé pour rétrocompatibilité /users si nécessaire) */
 .platform-badge {
     font-size: 0.75rem;
     padding: 4px 10px;
@@ -143,58 +155,69 @@ h1 {
     font-weight: 700;
     letter-spacing: 0.5px;
 }
-.platform-badge.twitch { background-color: var(--twitch-color); color: #fff; }
-.platform-badge.youtube { background-color: var(--youtube-color); color: #fff; }
 
 /* ==========================================================================
    👥 MODULE : SPECTATEURS ACTIFS (/users)
    ========================================================================== */
-/* 📐 LISTE DES SPECTATEURS : Mode Grille Adaptative par défaut (PC) */
+
+/* 📐 LISTE DES SPECTATEURS : Mode Grille Adaptative (PC) */
 .user-list {
     list-style: none;
     padding: 0;
     margin: 0;
-    
-    /* Utilisation d'une grille intelligente à 2 colonnes minimum sur PC */
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(45%, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(45%, 1fr)); /* Deux colonnes optimales sur PC */
     gap: 12px;
-    
     max-height: 70vh;
     overflow-y: auto;
     overflow-x: hidden;
     padding-right: 6px;
 }
 
-/* Style par défaut d'une carte spectateur */
+/* Personnalisation moderne de la scrollbar */
+.user-list::-webkit-scrollbar, .chat-messages::-webkit-scrollbar {
+    width: 6px;
+}
+.user-list::-webkit-scrollbar-track, .chat-messages::-webkit-scrollbar-track {
+    background: rgba(0, 0, 0, 0.1);
+}
+...
+.user-list::-webkit-scrollbar-thumb, .chat-messages::-webkit-scrollbar-thumb {
+    background: var(--almeris-bright);
+    border-radius: 3px;
+}
+
+/* Style d'une ligne de spectateur */
 .user-card {
-    position: relative;        /* 🛠️ INDISPENSABLE pour que le z-index fonctionne */
-    z-index: 1;                /* Niveau de base */
-    background: var(--almeris-medium, #2a1b40);
+    position: relative;        /* 🛠️ Fixe le référentiel pour le z-index */
+    z-index: 1;                /* Placement de base sous la barre de recherche */
+    background: var(--almeris-medium);
     padding: 10px 15px;
     border-radius: 6px;
     display: flex;
     align-items: center;
     justify-content: space-between;
     border: 1px solid rgba(255, 255, 255, 0.05);
-    transition: all 0.2s ease; /* Fluidifie l'effet au survol */
+    transition: all 0.2s ease;
 }
 
-/* Cache l'élément quand la recherche filtre */
-.user-card.hidden {
-    display: none !important;
+.user-info {
+    display: flex;
+    align-items: center;
+    gap: 10px;
 }
 
-/* 🔥 CORRECTIF : Comportement au survol de la souris */
-.user-card:hover {
-    z-index: 10;               /* 🚀 Passe instantanément au-dessus de la barre de recherche et des autres cartes */
-    border-color: var(--almeris-bright, #00ffcc); /* Exemple : met en valeur la bordure en Cyan Almeris */
-    transform: translateY(-2px);
-}
-
-.user-card span {
+.user-card .user-name {
     font-weight: 600;
     color: var(--text-pure);
+}
+
+/* 🔥 CORRECTIF HOVER : Passe devant la recherche et applique le Cyan Almeris */
+.user-card:hover {
+    z-index: 10;               /* 🚀 Passe au premier plan absolu */
+    border-color: #00ffcc;     /* Liseré Cyan Almeris de mise en valeur */
+    transform: translateY(-2px);
+    box-shadow: 0 4px 12px rgba(0, 255, 204, 0.15);
 }
 
 /* ==========================================================================
@@ -277,6 +300,7 @@ h1 {
 }
 
 .event-type-badge {
+    font-family: 'Exo', sans-serif;
     font-size: 0.8rem;
     font-weight: 700;
     padding: 4px 10px;
@@ -303,11 +327,12 @@ h1 {
     color: rgba(255, 255, 255, 0.4);
 }
 
-/* Couleurs thématiques par types d'alertes */
+/* Couleurs thématiques par types d'alertes EventSub */
 .type-sub { border-left-color: #ffd700; }       /* Or */
-.type-redeem { border-left-color: #00ffcc; }    /* Cyan */
+.type-sub_gift { border-left-color: #ffd700; }  /* Or */
+.type-redeem { border-left-color: #00ffcc; }    /* Cyan Almeris */
 .type-cheer { border-left-color: #ff007f; }     /* Rose */
-.type-superchat { border-left-color: #ff4500; } /* Orange/Rouge */
+.type-superchat { border-left-color: #ff4500; } /* Orange */
 
 @keyframes slideIn {
     from { opacity: 0; transform: translateY(-10px); }
@@ -315,43 +340,15 @@ h1 {
 }
 
 /* ==========================================================================
-   📺 CONFIGURATION SURCHARGE SPECIFIQUE POUR OBS (Toujours à la toute fin)
+   🎥 CONFIGURATION ET MINIATURISATION SPÉCIFIQUE OBS (?obs=true)
    ========================================================================== */
 
-/* ========================================================================== */
-/* 🎥 OPTIMISATIONS ET MASQUAGES EN MODE OBS (?obs=true)                      */
-/* ========================================================================== */
-
-/* 1. RÈGLES ABSOLUMENT GLOBALES À TOUTES LES PAGES EN MODE OBS */
+/* 1. RÈGLES ABSOLUMENT GLOBALES EN MODE OBS */
 body.obs-mode h1,
 body.obs-mode .nav-menu { 
-    display: none !important;
+    display: none !important; /* Masque le gros titre et la navigation */
 }
 
-/* 2. RÈGLES CIBLÉES PAR PAGE GRÂCE AUX CLASSES SPECIFIQUES */
-
-/* 💬 Sur la page du Chat uniquement : on cache la barre de stats */
-body.obs-mode.page-chat .stats-bar {
-    display: none !important;
-}
-
-/* 👥 Sur la page des Spectateurs uniquement : on garde et on soigne la barre de stats */
-body.obs-mode.page-users .stats-bar {
-    display: block !important;
-    background: var(--almeris-dark, #1f1235);
-    padding: 8px 12px;
-    border-radius: 6px;
-    margin-bottom: 10px;
-    font-weight: bold;
-    border-left: 3px solid var(--almeris-bright, #00ffcc);
-}
-
-/* 🔔 Sur la page d'Activité uniquement (si vous souhaitez la masquer ou la styliser plus tard) */
-body.obs-mode.page-activity .stats-bar {
-    /* Libre à vous d'ajouter une règle ici si besoin */
-}
-
-/* Structure fluide du conteneur OBS */
 body.obs-mode {
     padding: 10px;
     height: 100vh;
@@ -368,9 +365,9 @@ body.obs-mode .container {
     display: flex;
     flex-direction: column;
     box-sizing: border-box;
+    padding: 0;
 }
 
-/* Éléments communs miniaturisés */
 body.obs-mode .platform-icon {
     font-size: 0.9rem;
     width: 20px;
@@ -378,83 +375,68 @@ body.obs-mode .platform-icon {
     border-radius: 4px;
 }
 
-body.obs-mode .platform-badge {
-    font-size: 0.65rem;
-    padding: 2px 6px;
-    border-radius: 10px;
+/* 2. RÈGLES INTERFACES EXCLUSIVES PAR CLASSES DE BODY */
+
+/* 💬 PAGE DU CHAT OBS (.page-chat) : On efface sa stats-bar */
+body.obs-mode.page-chat .stats-bar {
+    display: none !important;
 }
 
-/* 🔍 OBS COMPACITÉ : Vue /chat */
-body.obs-mode .chat-container {
+body.obs-mode.page-chat .chat-container {
     flex: 1; 
     height: auto;
-    margin-top: 10px;
+    margin-top: 5px;
     margin-bottom: 5px;
 }
 
-/* 🎥 FORCE LE FORMAT EN COLONNE UNIQUE UNIQUEMENT POUR OBS */
-body.obs-mode .user-list {
-    display: flex;
-    flex-direction: column;   /* Repasse en colonne simple et fine pour le dock d'OBS */
-    gap: 8px;
+/* 👥 PAGE DES SPECTATEURS OBS (.page-users) : On soigne et affiche le compteur 5min */
+body.obs-mode.page-users .stats-bar {
+    display: block !important;
+    background: var(--almeris-dark);
+    padding: 10px 14px;
+    border-radius: 6px;
+    margin-bottom: 12px;
+    font-size: 1rem;
+    font-weight: bold;
+    border-left: 4px solid #00ffcc; /* Rappel Cyan Almeris */
+    box-shadow: none;
 }
 
-body.obs-mode .user-card {
-    padding: 6px 10px;
-    border-radius: 4px;
-}
-
-body.obs-mode .user-card span {
-    font-size: 0.85rem;
-    font-weight: 600;
-}
-
-body.obs-mode .stats-bar {
-    padding: 10px;
-    font-size: 0.95rem;
-    margin-bottom: 10px;
-}
-
-body.obs-mode .search-box {
-    padding: 8px 12px;
+body.obs-mode.page-users .search-box {
+    padding: 10px 14px;
     font-size: 0.9rem;
     margin-bottom: 12px;
 }
 
-/* 🔍 OBS COMPACITÉ : Vue /activity */
-body.obs-mode .activity-feed {
+/* 📐 FORCE LE FORMAT EN COLONNE UNIQUE DANS LE DOCK OBS */
+body.obs-mode.page-users .user-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+body.obs-mode.page-users .user-card {
+    padding: 8px 12px;
+    border-radius: 5px;
+}
+
+body.obs-mode.page-users .user-card .user-name {
+    font-size: 0.9rem;
+}
+
+/* 🔔 PAGE D'ACTIVITÉ OBS (.page-activity) */
+body.obs-mode.page-activity .activity-feed {
     margin-top: 5px;
     gap: 6px;
 }
 
-body.obs-mode .event-card {
-    padding: 6px 12px;
-    border-radius: 4px;
+body.obs-mode.page-activity .event-card {
+    padding: 8px 14px;
+    border-radius: 5px;
 }
 
-body.obs-mode .event-info {
-    gap: 10px;
-}
-
-body.obs-mode .event-type-badge {
-    font-size: 0.7rem;
-    padding: 2px 6px;
-    border-radius: 3px;
-}
-
-body.obs-mode .event-user { font-size: 0.85rem; }
-body.obs-mode .event-detail { font-size: 0.8rem; }
-body.obs-mode .event-time { font-size: 0.75rem; }
-
-body.obs-mode .nav-menu {
-    display: none;            /* Masque la navigation dans OBS pour gagner de la place */
-}
-
-body.obs-mode .container {
-    padding: 10px;            /* Rapproche les éléments des bords du dock OBS */
-}
-
-body.obs-mode h1 {
-    font-size: 1.2rem;        /* Réduit le titre pour privilégier la liste */
-    margin-bottom: 5px;
-}
+body.obs-mode.page-activity .event-info { gap: 10px; }
+body.obs-mode.page-activity .event-type-badge { font-size: 0.7rem; padding: 2px 6px; }
+body.obs-mode.page-activity .event-user { font-size: 0.85rem; }
+body.obs-mode.page-activity .event-detail { font-size: 0.8rem; }
+body.obs-mode.page-activity .event-time { font-size: 0.75rem; }
