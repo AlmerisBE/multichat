@@ -57,14 +57,24 @@ function createRouter(context) {
                 req.session.userId = user.id;
                 req.session.username = user.username;
 
-                // 🔌 ALLUMAGE DYNAMIQUE : Chargement des tokens spécifiques de l'utilisateur
-                const operational = await context.platforms.initializeUserSession(user.id);
+                // 🔒 CRITIQUE : On force l'écriture immédiate et physique de la session
+                req.session.save(async (err) => {
+                    if (err) {
+                        console.error("[Auth] Échec de sauvegarde physique de la session :", err.message);
+                        return res.status(500).json({ error: "Erreur de persistance de session." });
+                    }
 
-                if (!operational) {
-                    console.warn(`[Auth] Utilisateur ${username} connecté, mais aucune plateforme n'est configurée.`);
-                }
+                    // On n'allume les moteurs qu'une fois la session verrouillée
+                    const operational = await context.platforms.initializeUserSession(user.id);
 
-                return res.json({ success: true });
+                    if (!operational) {
+                        console.warn(`[Auth] Utilisateur ${username} connecté, mais aucune plateforme n'est configurée.`);
+                    }
+
+                    return res.json({ success: true });
+                });
+                
+                return; // On stoppe l'exécution ici pour laisser le callback de req.session.save répondre
             }
             
             res.status(401).json({ error: "Identifiants ou mot de passe incorrects." });
