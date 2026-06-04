@@ -84,27 +84,71 @@ setInterval(() => {
     if (hasChanges) broadcastCleanMemberList();
 }, 60000);
 
-// --- CENTRALISATION DE L'INTERRUPTEUR "ON AIR" ---
+// --- CENTRALISATION DE L'INTERRUPTEUR "ON AIR" AVEC SÉCURITÉ ROLLBACK ---
 function changeGlobalOnAirState(online) {
-    if (isOnAir === online) return;
-    isOnAir = online;
-    
-    console.log(`\n📢 [MultiChat] Interrupteur général : ${online ? '🔴 EN DIRECT' : '⚫ HORS LIGNE'}`);
-    io.emit('onair-status-update', { isOnAir });
+    if (isOnAir === online) return true; // Rien à faire, opération validée
 
-    dependentModules.forEach(({ name, instance, platformConfig }) => {
+    // Cas 1 : Extinction demandée -> Opération simple, on coupe tout sans condition
+    if (!online) {
+        isOnAir = false;
+        console.log(`\n📢 [MultiChat] Interrupteur général : ⚫ HORS LIGNE`);
+        io.emit('onair-status-update', { isOnAir: false });
+
+        dependentModules.forEach(({ name, instance }) => {
+            try { if (instance.onAirSleep) instance.onAirSleep(); } catch (e) {}
+        });
+        return true;
+    }
+
+    // Cas 2 : Allumage demandé -> Validation stricte de la chaîne de dépendances
+    console.log(`\n📢 [MultiChat] Tentative d'allumage général...`);
+    let allModulesActivatedSuccessfully = true;
+    const activatedModulesThisSession = [];
+
+    for (const { name, instance, platformConfig } of dependentModules) {
         try {
-            if (online && instance.onAirWakeUp) {
-                console.log(`[Main] Réveil du module dépendant : ${name.toUpperCase()}`);
-                instance.onAirWakeUp(platformConfig);
-            } else if (!online && instance.onAirSleep) {
-                console.log(`[Main] Mise en sommeil du module dépendant : ${name.toUpperCase()}`);
-                instance.onAirSleep();
+            if (instance.onAirWakeUp) {
+                console.log(`[Main] Tentative de réveil du module : ${name.toUpperCase()}`);
+                
+                // Le module doit impérativement renvoyer true pour valider son réveil
+                const success = instance.onAirWakeUp(platformConfig);
+                
+                if (success === false) {
+                    console.error(`[Main] ⚠️ Le module ${name.toUpperCase()} a refusé de s'activer.`);
+                    allModulesActivatedSuccessfully = false;
+                    break; // On stoppe immédiatement la chaîne
+                }
+                
+                // Mémorisation pour le rollback si le module suivant plante
+                activatedModulesThisSession.push(instance);
             }
         } catch (err) {
-            console.error(`[Main] Erreur lors de la notification On Air du module ${name} :`, err.message);
+            console.error(`[Main] 💥 Échec critique lors du réveil de ${name.toUpperCase()} :`, err.message);
+            allModulesActivatedSuccessfully = false;
+            break;
         }
-    });
+    }
+
+    // 🛡️ APPLICATION DE LA SÉCURITÉ (ROLLBACK)
+    if (!allModulesActivatedSuccessfully) {
+        console.error(`❌ [Main] Échec d'allumage global. Lancement de la procédure de repli (Rollback)...`);
+        
+        // On rendort immédiatement les quelques modules qui s'étaient déjà éveillés
+        activatedModulesThisSession.forEach(instance => {
+            try { if (instance.onAirSleep) instance.onAirSleep(); } catch (e) {}
+        });
+
+        // On force le statut à false et on synchronise les boutons clients pour qu'ils repassent en VEILLE
+        isOnAir = false;
+        io.emit('onair-status-update', { isOnAir: false });
+        return false;
+    }
+
+    // 🎉 Succès total, on valide l'état actif sur l'interface
+    isOnAir = true;
+    io.emit('onair-status-update', { isOnAir: true });
+    console.log(`📢 [MultiChat] Interrupteur général validé : 🔴 EN DIRECT`);
+    return true;
 }
 
 // --- PROTOCOLE TEMPS RÉEL (SOCKET.IO) ---

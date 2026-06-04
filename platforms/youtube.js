@@ -2,7 +2,7 @@ const { google } = require('googleapis');
 const axios = require('axios'); // Conservé pour le polling du chat si nécessaire
 const db = require('../core/database');
 
-let scanIntervalId = null; // Stockera désormais le Timeout de polling du chat
+let scanIntervalId = null; // Stockera le Timeout de polling du chat
 let lastPageToken = null;
 let lastMessageTimestamp = 0;
 
@@ -87,15 +87,32 @@ function connect(config, onMessage, onMemberListUpdate, onStreamEvent, onAirCall
 }
 
 /**
- * 🔴 Appelé automatiquement par server.js quand la charte passe On Air
+ * 🔴 Appelé automatiquement par server.js quand l'application passe On Air
+ * 🔥 SÉCURITÉ CONSOLIDÉE : Valide la viabilité des structures de tokens avant d'allumer le bouton
  */
 function onAirWakeUp(platformConfig) {
     console.log("[YouTube] Réveil ! Lancement de la détection du direct...");
+    
+    // 🛡️ Vérification 1 : L'infrastructure OAuth est-elle instanciée ?
+    if (!oauth2Client || !oauth2Client.credentials) {
+        console.error("[YouTube] Échec critique de réveil : Aucun jeton OAuth valide en mémoire.");
+        return false; // ❌ Déclenche immédiatement le Rollback transactionnel du bouton dans server.js
+    }
+
+    // 🛡️ Vérification 2 : Contient-on les clés minimales pour espérer un rafraîchissement d'API ?
+    const creds = oauth2Client.credentials;
+    if (!creds.access_token && !creds.refresh_token) {
+        console.error("[YouTube] Échec critique de réveil : Structure de jetons d'accès vide ou corrompue.");
+        return false; // ❌ Déclenche le Rollback
+    }
+
+    // Lancement de la détection en tâche de fond (Le serveur est sécurisé, le bouton reste rouge)
     checkLiveStatus(platformConfig.channelId, cachedOnMessage, cachedOnMemberListUpdate);
+    return true; // 🟢 Autorisation d'allumage accordée au serveur
 }
 
 /**
- * ⚫ Appelé automatiquement par server.js à la fin du stream
+ * ⚫ Appelé automatiquement par server.js à la fin du stream ou sur arrêt manuel
  */
 function onAirSleep() {
     console.log("[YouTube] Sommeil ! Arrêt des requêtes et du polling du tchat.");
@@ -106,7 +123,7 @@ function onAirSleep() {
  * Vérifie le statut du live en utilisant les privilèges du compte connecté
  */
 async function checkLiveStatus(channelId, onMessage, onMemberListUpdate) {
-    if (scanIntervalId) return; // Si le chat tourne déjà, inutile de chercher
+    if (scanIntervalId) return; // Si le tchat tourne déjà, pas besoin de chercher une seconde fois
 
     try {
         console.log("[YouTube] Recherche d'un direct actif via l'API OAuth...");
@@ -135,7 +152,7 @@ async function checkLiveStatus(channelId, onMessage, onMemberListUpdate) {
                 console.log(`[YouTube] Connexion au Live Chat validée (ID: ${liveChatId})`);
                 startChatPolling(liveChatId, youtube, onMessage, onMemberListUpdate);
             } else {
-                console.log("[YouTube] Le chat en direct n'est pas encore disponible sur ce live.");
+                console.log("[YouTube] Le tchat en direct n'est pas encore disponible sur ce live.");
             }
         } else {
             console.log("[YouTube] Aucun live actif détecté (Vérification OAuth OK).");
@@ -149,6 +166,12 @@ async function checkLiveStatus(channelId, onMessage, onMemberListUpdate) {
  * Récupération des messages en boucle via un Timeout Récursif sécurisé
  */
 function startChatPolling(liveChatId, youtubeInstance, onMessage, onMemberListUpdate) {
+    // 🛡️ SÉCURITÉ ANTI-DOUBLON : On nettoie toute boucle préexistante fantôme
+    if (scanIntervalId) {
+        clearTimeout(scanIntervalId);
+        scanIntervalId = null;
+    }
+
     lastMessageTimestamp = Date.now();
     lastPageToken = null;
     let isPollingActive = true;
@@ -156,7 +179,7 @@ function startChatPolling(liveChatId, youtubeInstance, onMessage, onMemberListUp
     const fetchMessages = async () => {
         if (!isPollingActive) return;
 
-        let nextPollDelay = 5000; // Délai par défaut si non spécifié par l'API
+        let nextPollDelay = 5000; 
 
         try {
             const params = {
