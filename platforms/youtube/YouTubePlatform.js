@@ -36,12 +36,13 @@ class YouTubePlatform extends BasePlatform {
         this.eventManager.stop();
     }
 
-    /**
-     * Extinction forcée et nettoyage manuel (Ex: Arrêt du serveur)
+/**
+     * Extinction forcée et nettoyage manuel (Ex: Arrêt du serveur / purge de jetons)
      */
     disconnect() {
         this._stopLiveServices();
-        console.log("[YOUTUBE] Module explicitement déconnecté.");
+        this.eventManager.disconnect(); // 🔌 Nettoie explicitement les pointeurs d'intervalles passifs
+        console.log("[YOUTUBE] Module explicitement déconnecté et timers purgés.");
     }
 
     /**
