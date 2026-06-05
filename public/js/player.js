@@ -4,9 +4,8 @@ let currentMedia = null;
 
 let ytPlayer = null;
 const twitchPlayer = document.getElementById('twitch-player');
-const ytDOM = document.getElementById('yt-player');
 
-// 🔍 1. EXTRAIRE L'UUID DE L'URL (Format : /widget/player/mon-uuid-ici)
+// 🔍 1. EXTRAIRE L'UUID DE L'URL
 const pathParts = window.location.pathname.split('/');
 const playerUuid = pathParts[pathParts.length - 1];
 
@@ -15,47 +14,42 @@ document.addEventListener('DOMContentLoaded', loadWidgetConfiguration);
 async function loadWidgetConfiguration() {
     try {
         const response = await fetch(`/api/widget/config/${playerUuid}`);
-        if (!response.ok) throw new Error("Impossible de récupérer la configuration du widget.");
+        if (!response.ok) throw new Error("Impossible de récupérer la configuration.");
         const config = await response.json();
 
-        // 2. COLLECTE PARALLÈLE DES MÉDIAS (Twitch et/ou YouTube)
+        // 2. COLLECTE PARALLÈLE DES MÉDIAS
         const promises = [];
         if (config.twitchChannel) promises.push(fetchTwitchClips(config.twitchChannel));
         if (config.youtubePlaylistId) promises.push(fetchYouTubePlaylist(config.youtubePlaylistId));
 
         await Promise.all(promises);
 
-        // 3. LANCEMENT DU LECTEUR APRES INITIALISATION DE L'API YT
+        // 3. LANCEMENT DU LECTEUR
         if (window.YT && window.YT.Player) {
             initYouTubeEngine();
         }
     } catch (err) {
-        console.error("[Focal-Player] Erreur critique au boot :", err.message);
+        console.error("[Focal] Erreur critique au boot :", err.message);
     }
 }
 
-// 👾 RECUPERATION DES CLIPS TWITCH (Simulation ou appel direct sans SDK lourd)
+// 👾 DONNÉES DE SIMULATION TEMPORAIRES
 async function fetchTwitchClips(channel) {
-    console.log(`[Player] Recherche des clips pour la chaîne Twitch : ${channel}`);
-    // Ici, tu pourras mapper l'appel à ton API Twitch Helix. En attendant, on peuple pour validation :
+    console.log(`[Player] Simulation clips Twitch pour : ${channel}`);
     twitchClips = [
-        { type: 'twitch', id: 'https://clips-media-assets2.twitch.tv/AT-cm%7C123456789.mp4' },
-        { type: 'twitch', id: 'https://clips-media-assets2.twitch.tv/AT-cm%7C987654321.mp4' }
+        { type: 'twitch', id: 'https://clips-media-assets2.twitch.tv/AT-cm%7C123456789.mp4' } // Fausse URL
     ];
 }
 
-// 📺 RECUPERATION DES VIDEOS D'UNE PLAYLIST YOUTUBE
 async function fetchYouTubePlaylist(playlistId) {
-    console.log(`[Player] Recherche des vidéos pour la Playlist YouTube : ${playlistId}`);
-    // Ici, tu pourras utiliser l'API youtube.playlistItems.list. En attendant, simulation :
+    console.log(`[Player] Simulation vidéos pour Playlist : ${playlistId}`);
     youtubeVideos = [
-        { type: 'youtube', id: 'dQw4w9WgXcQ' },
-        { type: 'youtube', id: '9bZkp7q19f0' }
+        { type: 'youtube', id: 'dQw4w9WgXcQ' }, // Vraie URL (Rickroll)
+        { type: 'youtube', id: '9bZkp7q19f0' }  // Vraie URL (Gangnam Style)
     ];
 }
 
 window.onYouTubeIframeAPIReady = () => {
-    // Si la config a fini de charger avant l'API, on initie
     if (twitchClips.length > 0 || youtubeVideos.length > 0) {
         initYouTubeEngine();
     }
@@ -66,12 +60,20 @@ function initYouTubeEngine() {
     ytPlayer = new YT.Player('yt-player', {
         playerVars: {
             'origin': window.location.origin,
-            'enablejsapi': 1
+            'enablejsapi': 1,
+            'autoplay': 1,     // ⚡ Forçage de l'autoplay pour OBS
+            'controls': 0,     // ⚡ On masque la barre de progression
+            'rel': 0
         },
         events: {
             'onReady': () => launchNextRandomMedia(),
             'onStateChange': (e) => {
                 if (e.data === YT.PlayerState.ENDED) launchNextRandomMedia();
+            },
+            'onError': (e) => {
+                // ⚡ CORRECTION : Si une vidéo YT est bloquée dans un pays, on zappe
+                console.warn("[Focal] Erreur YouTube. Zapping...");
+                setTimeout(launchNextRandomMedia, 1000);
             }
         }
     });
@@ -79,10 +81,7 @@ function initYouTubeEngine() {
 
 function launchNextRandomMedia() {
     const pool = [...twitchClips, ...youtubeVideos];
-    if (pool.length === 0) {
-        console.warn("[Player] Aucun média disponible dans la configuration actuelle.");
-        return;
-    }
+    if (pool.length === 0) return;
 
     let nextMedia = currentMedia;
     if (pool.length > 1) {
@@ -98,22 +97,30 @@ function launchNextRandomMedia() {
 }
 
 function playMedia(media) {
+    // ⚡ CORRECTION : On cible dynamiquement l'Iframe générée par Google
+    const currentYtIframe = document.getElementById('yt-player');
+    
     twitchPlayer.classList.add('hidden');
     twitchPlayer.pause();
-    ytDOM.classList.add('hidden');
+    
+    if (currentYtIframe) currentYtIframe.classList.add('hidden');
     if (ytPlayer && typeof ytPlayer.stopVideo === 'function') ytPlayer.stopVideo();
 
     if (media.type === 'youtube') {
-        ytDOM.removeProperty ? ytDOM.removeProperty('display') : null;
-        ytDOM.classList.remove('hidden');
+        if (currentYtIframe) currentYtIframe.classList.remove('hidden');
         ytPlayer.loadVideoById(media.id);
         ytPlayer.playVideo();
     } else if (media.type === 'twitch') {
         twitchPlayer.classList.remove('hidden');
         twitchPlayer.src = media.id;
         twitchPlayer.load();
-        twitchPlayer.play().catch(e => console.log("OBS en attente d'activation de scène"));
+        twitchPlayer.play().catch(e => console.log("OBS en attente..."));
     }
 }
 
+// ⚡ CORRECTION : Gestion de l'erreur 404 Twitch
 twitchPlayer.addEventListener('ended', () => launchNextRandomMedia());
+twitchPlayer.addEventListener('error', () => {
+    console.warn("[Focal] Erreur de lecture sur le clip Twitch (404). Zapping automatique...");
+    setTimeout(launchNextRandomMedia, 1000);
+});
