@@ -2,6 +2,7 @@ require('dotenv').config();
 const express = require('express');
 const http = require('http');
 const session = require('express-session');
+const SQLiteStore = require('connect-sqlite3')(session);
 const config = require('./config.json');
 const db = require('./core/DatabaseManager');
 
@@ -33,6 +34,11 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
 const sessionMiddleware = session({
+    store: new SQLiteStore({
+        dir: './data',          // Le dossier où stocker
+        db: 'sessions.db',      // Le nom du fichier de base de données des sessions
+        concurrentDB: true      // Sécurité pour les accès simultanés
+    }),
     secret: process.env.SESSION_SECRET || 'un_secret_tres_robuste_almeris',
     resave: false,
     saveUninitialized: false,
@@ -40,7 +46,7 @@ const sessionMiddleware = session({
         httpOnly: true,
         secure: process.env.NODE_ENV === 'production',
         sameSite: 'lax',
-        maxAge: 24 * 60 * 60 * 1000
+        maxAge: 24 * 60 * 60 * 1000 // Durée par défaut (écrasée dynamiquement au login)
     }
 });
 app.use(sessionMiddleware);

@@ -50,13 +50,22 @@ function createRouter(context) {
     });
 
     router.post('/api/auth/login', async (req, res) => {
-        const { username, password } = req.body;
+        const { username, password, remember } = req.body;
         try {
             const user = await db.getUserByUsername(username);
 
             if (user && await bcrypt.compare(password, user.password_hash)) {
                 req.session.userId = user.id;
                 req.session.username = user.username;
+                
+                // ⚡ DYNAMISATION DE LA DURÉE DE SESSION
+                if (remember) {
+                    // Si coché : Session persistante pendant 30 jours
+                    req.session.cookie.maxAge = 30 * 24 * 60 * 60 * 1000;
+                } else {
+                    // Si décoché : "Session Cookie" (Expire dès la fermeture du navigateur)
+                    req.session.cookie.expires = false;
+                }
 
                 // 🔒 CRITIQUE : On force l'écriture immédiate et physique de la session
                 req.session.save(async (err) => {
