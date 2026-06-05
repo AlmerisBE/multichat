@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Focal - Régie Média OBS</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <style>
+        /* Style ultra-épuré pour intégration invisible sur OBS */
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: transparent !important; /* Permet la transparence sur OBS */
+        }
+        .media-wrapper {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            background: #000;
+        }
+        .media-element {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            border: none;
+        }
+    </style>
+</head>
+<body>
+
+<div class="media-wrapper">
+    <div id="yt-player" class="media-element hidden"></div>
+
+    <video id="twitch-player" class="media-element hidden" autoplay playsinline></video>
+</div>
+
+<script src="https://www.youtube.com/iframe_api"></script>
+<script src="/js/player.js"></script>
+</body>
+</html>

@@ -57,7 +57,7 @@ function createRouter(context) {
             if (user && await bcrypt.compare(password, user.password_hash)) {
                 req.session.userId = user.id;
                 req.session.username = user.username;
-                
+
                 // ⚡ DYNAMISATION DE LA DURÉE DE SESSION
                 if (remember) {
                     // Si coché : Session persistante pendant 30 jours
@@ -159,6 +159,70 @@ function createRouter(context) {
             res.redirect(authUrl); 
         } else {
             res.status(500).json({ error: "Impossible de générer le jeton." });
+        }
+    });
+
+    // Lister les configurations de l'utilisateur
+    router.get('/api/players', isAuthenticated, async (req, res) => {
+        try {
+            const configs = await db.getPlayerConfigsByUser(req.session.userId);
+            res.json(configs);
+        } catch (err) {
+            res.status(500).json({ error: err.message });
+        }
+    });
+
+    // Créer une nouvelle configuration (Gère l'erreur de doublon)
+    router.post('/api/players', isAuthenticated, async (req, res) => {
+        const { name, twitchChannel, youtubePlaylistId } = req.body;
+        if (!name) return res.status(400).json({ error: "Le nom de la configuration est obligatoire." });
+
+        try {
+            const result = await db.createPlayerConfig(req.session.userId, name, twitchChannel, youtubePlaylistId);
+            res.json({ success: true, ...result });
+        } catch (err) {
+            if (err.message.includes('UNIQUE constraint failed')) {
+                res.status(400).json({ error: "Vous possédez déjà une configuration portant ce nom." });
+            } else {
+                res.status(500).json({ error: "Erreur lors de la création de la configuration." });
+            }
+        }
+    });
+
+    // 🔓 ROUTE PUBLIQUE ACCESSIBLE PAR OBS VIA UUID
+    router.get('/widget/player/:uuid', async (req, res) => {
+        try {
+            const config = await db.getPlayerConfigByUuid(req.params.uuid);
+            if (!config) return res.status(404).send("Configuration de player introuvable ou invalide.");
+            
+            // On renvoie le fichier HTML du lecteur
+            res.sendFile(path.join(__dirname, '../public/player.html'));
+        } catch (err) {
+            res.status(500).send("Erreur serveur.");
+        }
+    });
+
+    // Route d'API publique pour que le script du lecteur récupère ses paramètres
+    router.get('/api/widget/config/:uuid', async (req, res) => {
+        try {
+            const config = await db.getPlayerConfigByUuid(req.params.uuid);
+            if (!config) return res.status(404).json({ error: "Invalide" });
+            res.json({
+                twitchChannel: config.twitch_channel,
+                youtubePlaylistId: config.youtube_playlist_id
+            });
+        } catch (err) {
+            res.status(500).json({ error: err.message });
+        }
+    });
+
+    // Supprimer une configuration
+    router.delete('/api/players/:id', isAuthenticated, async (req, res) => {
+        try {
+            await db.deletePlayerConfig(req.session.userId, req.params.id);
+            res.json({ success: true });
+        } catch (err) {
+            res.status(500).json({ error: err.message });
         }
     });
 

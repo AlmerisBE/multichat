@@ -63,6 +63,21 @@ class DatabaseManager {
                     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
                 )
             `);
+
+            // 🎬 TABLE PLAYER CONFIGS (Widgets OBS Découplés)
+            this.db.run(`
+                CREATE TABLE IF NOT EXISTS player_configs (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    user_id INTEGER,
+                    uuid TEXT UNIQUE NOT NULL,
+                    name TEXT NOT NULL,
+                    twitch_channel TEXT,
+                    youtube_playlist_id TEXT,
+                    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+                    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+                    UNIQUE(user_id, name) -- 🔒 Empêche les doublons de noms pour un même utilisateur
+                )
+            `);
         });
     }
 
@@ -244,6 +259,56 @@ class DatabaseManager {
             this.db.all(query, [userId, limit], (err, rows) => {
                 if (err) reject(err);
                 else resolve(rows || []);
+            });
+        });
+    }
+
+    // ==========================================================================
+    // 🎬 GESTION DES CONFIGURATIONS PLAYER / WIDGETS OBS
+    // ==========================================================================
+
+    createPlayerConfig(userId, name, twitchChannel, ytPlaylistId) {
+        return new Promise((resolve, reject) => {
+            const crypto = require('crypto');
+            const uuid = crypto.randomUUID(); // Génère un jeton unique type: 123e4567-e89b-12d3-a456-426614174000
+            
+            const query = `
+                INSERT INTO player_configs (user_id, uuid, name, twitch_channel, youtube_playlist_id) 
+                VALUES (?, ?, ?, ?, ?)
+            `;
+            this.db.run(query, [userId, uuid, name.trim(), twitchChannel?.trim() || null, ytPlaylistId?.trim() || null], function(err) {
+                if (err) reject(err); // Déclenchera une erreur si le couple (user_id, name) existe déjà
+                else resolve({ id: this.lastID, uuid });
+            });
+        });
+    }
+
+    getPlayerConfigsByUser(userId) {
+        return new Promise((resolve, reject) => {
+            const query = `SELECT * FROM player_configs WHERE user_id = ? ORDER BY created_at DESC`;
+            this.db.all(query, [userId], (err, rows) => {
+                if (err) reject(err);
+                else resolve(rows || []);
+            });
+        });
+    }
+
+    getPlayerConfigByUuid(uuid) {
+        return new Promise((resolve, reject) => {
+            const query = `SELECT * FROM player_configs WHERE uuid = ?`;
+            this.db.get(query, [uuid], (err, row) => {
+                if (err) reject(err);
+                else resolve(row || null);
+            });
+        });
+    }
+
+    deletePlayerConfig(userId, configId) {
+        return new Promise((resolve, reject) => {
+            const query = `DELETE FROM player_configs WHERE user_id = ? AND id = ?`;
+            this.db.run(query, [userId, configId], (err) => {
+                if (err) reject(err);
+                else resolve(true);
             });
         });
     }
