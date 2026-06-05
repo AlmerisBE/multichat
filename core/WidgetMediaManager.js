@@ -66,11 +66,16 @@ class WidgetMediaManager {
                         headers: { 'Client-ID': process.env.TWITCH_CLIENT_ID, 'Authorization': `Bearer ${accessToken}` }
                     });
                     
-                    if (clipsRes.data.data) {
-                        twitchClips = clipsRes.data.data.map(clip => ({
-                            type: 'twitch', 
-                            id: clip.thumbnail_url.split('-preview-')[0] + '.mp4'
-                        }));
+                    if (clipsRes.data.data && clipsRes.data.data.length > 0) {
+                        // Étape C : On récupère simplement l'ID officiel du clip
+                        twitchClips = clipsRes.data.data.map(clip => {
+                            return { 
+                                type: 'twitch', 
+                                id: clip.id,  // ⚡ CORRECTION : L'ID pur (ex: 'AwkwardHelplessDogCorgiDerp')
+                                title: clip.title 
+                            };
+                        });
+                        console.log(`[WidgetMediaManager] ✅ ${twitchClips.length} vrais clips Twitch récupérés pour /${cleanChannel}`);
                     }
                 };
 

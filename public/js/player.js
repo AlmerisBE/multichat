@@ -65,15 +65,14 @@ function initYouTubeEngine() {
     });
 }
 
+let twPlayer = null;
+
 function launchNextRandomMedia() {
     const pool = [...twitchClips, ...youtubeVideos];
-    
-    // ⚡ AJOUT : S'il n'y a vraiment aucun média, on affiche un message d'erreur clair sur OBS
     if (pool.length === 0) {
-        console.warn("[Focal] Aucun média disponible dans cette régie.");
         document.body.innerHTML = `
-            <div style="color: #ff4d4d; font-family: 'Exo', sans-serif; display: flex; height: 100vh; align-items: center; justify-content: center; background: rgba(230, 33, 23, 0.1);">
-                <h2>⚠️ Aucun clip ou vidéo trouvé. Vérifiez la configuration.</h2>
+            <div style="color: #ff4d4d; font-family: 'Exo', sans-serif; display: flex; height: 100vh; align-items: center; justify-content: center;">
+                <h2>⚠️ Aucun clip ou vidéo trouvé.</h2>
             </div>`;
         return;
     }
@@ -92,32 +91,42 @@ function launchNextRandomMedia() {
 }
 
 function playMedia(media) {
-    const currentYtIframe = document.getElementById('yt-player');
+    const ytDOM = document.getElementById('yt-player');
+    const twDOM = document.getElementById('twitch-player');
     
-    twitchPlayer.classList.add('hidden');
-    twitchPlayer.pause();
+    // 1. On masque et on coupe tout
+    if (ytDOM) ytDOM.classList.add('hidden');
+    if (twDOM) twDOM.classList.add('hidden');
     
-    if (currentYtIframe) currentYtIframe.classList.add('hidden');
     if (ytPlayer && typeof ytPlayer.stopVideo === 'function') ytPlayer.stopVideo();
+    if (twPlayer && typeof twPlayer.pause === 'function') twPlayer.pause();
 
+    // 2. Lancement selon le type
     if (media.type === 'youtube') {
-        if (currentYtIframe) currentYtIframe.classList.remove('hidden');
+        if (ytDOM) ytDOM.classList.remove('hidden');
         ytPlayer.loadVideoById(media.id);
         ytPlayer.playVideo();
-    } else if (media.type === 'twitch') {
-        twitchPlayer.classList.remove('hidden');
-        twitchPlayer.src = media.id;
-        twitchPlayer.load();
         
-        // ⚡ CORRECTION : Si la vidéo plante, on la passe au lieu de rester figé !
-        twitchPlayer.play().catch(e => {
-            console.error("[Focal] Échec lecture Twitch :", e.message);
-            setTimeout(launchNextRandomMedia, 1500); 
-        });
+    } else if (media.type === 'twitch') {
+        if (twDOM) {
+            twDOM.classList.remove('hidden');
+            twDOM.innerHTML = ''; // ⚡ On purge l'ancien iframe Twitch
+            
+            // ⚡ Création d'un lecteur Twitch tout neuf
+            twPlayer = new Twitch.Player("twitch-player", {
+                width: '100%',
+                height: '100%',
+                clip: media.id,
+                autoplay: true,
+                parent: [window.location.hostname] // Autorisation de sécurité Twitch
+            });
+
+            // Quand le clip est terminé, on relance la roue
+            twPlayer.addEventListener(Twitch.Player.ENDED, launchNextRandomMedia);
+        }
     }
 }
 
-// ⚡ CORRECTION : Gestion de l'erreur 404 Twitch
 twitchPlayer.addEventListener('ended', () => launchNextRandomMedia());
 twitchPlayer.addEventListener('error', () => {
     console.warn("[Focal] Erreur de lecture sur le clip Twitch (404). Zapping automatique...");
