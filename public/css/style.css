@@ -665,3 +665,179 @@ body.obs-mode.page-activity .event-time { font-size: 0.75rem; }
     from { opacity: 0; transform: translateY(-10px); }
     to { opacity: 1; transform: translateY(0); }
 }
+
+/* ==========================================================================
+   🔐 11. MODULE : AUTHENTIFICATION (/login)
+   ========================================================================== */
+.login-body {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    padding: 20px;
+    box-sizing: border-box;
+    background: radial-gradient(circle at center, var(--almeris-medium) 0%, var(--almeris-dark) 100%);
+}
+
+.login-card {
+    background: rgba(46, 10, 55, 0.6);
+    border: 1px solid var(--border-subtle);
+    border-top: 4px solid var(--almeris-bright);
+    padding: 40px;
+    border-radius: 12px;
+    width: 100%;
+    max-width: 420px;
+    box-shadow: 0 15px 35px rgba(0, 0, 0, 0.4);
+    backdrop-filter: blur(10px);
+    animation: loginFadeIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+.login-card h2 {
+    text-align: center;
+    margin: 0 0 10px 0;
+    font-size: 1.8rem;
+    letter-spacing: 1px;
+}
+
+.login-subtitle {
+    text-align: center;
+    color: rgba(255, 255, 255, 0.5);
+    font-size: 0.9rem;
+    margin-bottom: 30px;
+}
+
+.form-group {
+    margin-bottom: 20px;
+}
+
+.form-group label {
+    display: block;
+    font-family: 'Exo', sans-serif;
+    font-size: 0.85rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    color: var(--text-pure);
+    margin-bottom: 8px;
+    letter-spacing: 0.5px;
+}
+
+.login-input {
+    width: 100%;
+    padding: 12px 16px;
+    background: rgba(0, 0, 0, 0.25);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 6px;
+    color: var(--text-pure);
+    font-family: 'Ubuntu', sans-serif;
+    font-size: 1rem;
+    box-sizing: border-box;
+    transition: all 0.2s ease;
+}
+
+.login-input:focus {
+    outline: none;
+    border-color: var(--almeris-bright);
+    background: rgba(0, 0, 0, 0.35);
+    box-shadow: 0 0 8px rgba(154, 34, 184, 0.4);
+}
+
+.submit-btn {
+    width: 100%;
+    padding: 14px;
+    background: var(--almeris-bright);
+    border: 1px solid var(--almeris-bright);
+    border-radius: 6px;
+    color: var(--text-pure);
+    font-family: 'Exo', sans-serif;
+    font-weight: 800;
+    font-size: 1rem;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    letter-spacing: 0.5px;
+    margin-top: 10px;
+}
+
+.submit-btn:hover {
+    background: #af2fd0;
+    border-color: #af2fd0;
+    box-shadow: 0 0 15px rgba(154, 34, 184, 0.5);
+}
+
+.submit-btn:disabled {
+    background: #555 !important;
+    border-color: #555 !important;
+    cursor: not-allowed;
+    box-shadow: none !important;
+}
+
+.error-banner {
+    background: rgba(230, 33, 23, 0.15);
+    border: 1px solid rgba(230, 33, 23, 0.4);
+    border-left: 4px solid var(--youtube-color);
+    padding: 10px 14px;
+    border-radius: 4px;
+    color: #ff4d4d;
+    font-size: 0.9rem;
+    margin-bottom: 20px;
+    display: none;
+}
+
+.success-banner {
+    background: rgba(0, 202, 157, 0.15);
+    border: 1px solid rgba(0, 202, 157, 0.4);
+    border-left: 4px solid #00ffcc;
+    padding: 10px 14px;
+    border-radius: 4px;
+    color: #00ffcc;
+    font-size: 0.9rem;
+    margin-bottom: 20px;
+    display: none;
+}
+
+.toggle-mode-container {
+    margin-top: 20px;
+    text-align: center;
+    font-size: 0.85rem;
+}
+
+.toggle-mode-link {
+    color: var(--almeris-bright);
+    text-decoration: none;
+    font-weight: bold;
+    cursor: pointer;
+    transition: color 0.2s;
+}
+
+.toggle-mode-link:hover {
+    color: #ff0055;
+    text-decoration: underline;
+}
+
+/* ⚡ Classes propres pour la case à cocher (remplace le style inline) */
+.checkbox-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 25px;
+}
+
+.login-checkbox {
+    width: 16px;
+    height: 16px;
+    accent-color: var(--almeris-bright);
+    cursor: pointer;
+}
+
+.checkbox-label {
+    margin: 0 !important;
+    text-transform: none !important;
+    font-weight: 400 !important;
+    cursor: pointer;
+    letter-spacing: 0 !important;
+}
+
+@keyframes loginFadeIn {
+    0% { opacity: 0; transform: translateY(20px); }
+    100% { opacity: 1; transform: translateY(0); }
+}
