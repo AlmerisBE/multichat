@@ -163,6 +163,105 @@ h1 {
 }
 
 /* ==========================================================================
+   🧩 COMPOSANTS PARTAGÉS RESTAURÉS (Recherche, Boutons, Badges)
+   ========================================================================== */
+
+/* Saisie de recherche générique */
+.search-box {
+    width: 100%;
+    padding: 14px 20px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 2px solid var(--almeris-medium);
+    border-radius: 8px;
+    color: var(--text-pure);
+    font-size: 1rem;
+    font-family: 'Ubuntu', sans-serif;
+    box-sizing: border-box;
+    margin-bottom: 12px;
+    transition: all 0.2s ease;
+}
+
+.search-box:focus {
+    outline: none;
+    border-color: var(--almeris-bright);
+    background: rgba(255, 255, 255, 0.08);
+    box-shadow: 0 0 10px rgba(154, 34, 184, 0.3);
+}
+
+/* Bouton Toggle d'override matériel "ON AIR" */
+.onair-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(0, 0, 0, 0.3);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    padding: 4px 10px;
+    border-radius: 4px;
+    color: var(--text-muted);
+    font-family: 'Exo', sans-serif;
+    font-size: 0.75rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.onair-btn:hover {
+    background: rgba(255, 255, 255, 0.05);
+    border-color: rgba(255, 255, 255, 0.2);
+}
+
+.onair-indicator {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: #666666;
+    transition: all 0.3s ease;
+    display: inline-block;
+}
+
+.onair-btn.active {
+    border-color: rgba(255, 0, 0, 0.4);
+    background: rgba(255, 0, 0, 0.1);
+    color: var(--text-pure);
+}
+
+.onair-btn.active .onair-indicator {
+    background: #ff0055;
+    box-shadow: 0 0 12px #ff0055;
+    animation: pulseOnAir 1.5s infinite;
+}
+
+/* Couleurs des badges et icônes réseaux unifiés */
+.platform-icon {
+    font-size: 1.1rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 6px;
+    color: #ffffff !important;
+}
+.platform-badge.twitch, .platform-icon.twitch { background-color: var(--twitch-color); }
+.platform-badge.youtube, .platform-icon.youtube { background-color: var(--youtube-color); }
+
+.platform-badge {
+    font-size: 0.75rem;
+    padding: 4px 10px;
+    border-radius: 20px;
+    text-transform: uppercase;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+}
+
+/* Tag de présence temporelle relative */
+.last-seen-tag {
+    color: rgba(255, 255, 255, 0.4);
+    font-size: 0.8rem;
+    margin-left: 6px;
+}
+
+/* ==========================================================================
    🏠 4. MODULE : ACCUEIL HUB DE LA CONSOLE (/index.html)
    ========================================================================== */
 .hub-grid {
