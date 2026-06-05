@@ -101,8 +101,7 @@ function handleUserInactive(userId) {
         // 3. On libère son contexte serveur
         userContexts.delete(userId);
         cleanupTimers.delete(userId);
-    }, 10 * 1000); // 10 secondes en millisecondes
-    //}, 10 * 60 * 1000); // 10 minutes en millisecondes
+    }, 10 * 60 * 1000); // 10 minutes en millisecondes
 
     cleanupTimers.set(userId, timer);
 }
