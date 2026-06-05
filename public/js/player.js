@@ -4,49 +4,35 @@ let currentMedia = null;
 
 let ytPlayer = null;
 const twitchPlayer = document.getElementById('twitch-player');
+const ytDOM = document.getElementById('yt-player');
 
-// 🔍 1. EXTRAIRE L'UUID DE L'URL
+// 🔍 EXTRAIRE L'UUID DE L'URL
 const pathParts = window.location.pathname.split('/');
 const playerUuid = pathParts[pathParts.length - 1];
 
-document.addEventListener('DOMContentLoaded', loadWidgetConfiguration);
+// ⚡ CORRECTION : On appelle bien 'loadWidgetMedia' au chargement du DOM
+document.addEventListener('DOMContentLoaded', loadWidgetMedia);
 
-async function loadWidgetConfiguration() {
+// 📥 CHARGEMENT DES VRAIS MÉDIAS DEPUIS LE SERVEUR
+async function loadWidgetMedia() {
     try {
-        const response = await fetch(`/api/widget/config/${playerUuid}`);
-        if (!response.ok) throw new Error("Impossible de récupérer la configuration.");
-        const config = await response.json();
+        // ⚡ CORRECTION : Appel de la route unifiée et nettoyée
+        const response = await fetch(`/api/widget/media/${playerUuid}`);
+        if (!response.ok) throw new Error("Impossible de récupérer les médias du widget.");
+        
+        const data = await response.json();
+        
+        twitchClips = data.twitchClips || [];
+        youtubeVideos = data.youtubeVideos || [];
+        
+        console.log(`[Focal] Médias chargés : ${twitchClips.length} clips Twitch, ${youtubeVideos.length} vidéos YouTube.`);
 
-        // 2. COLLECTE PARALLÈLE DES MÉDIAS
-        const promises = [];
-        if (config.twitchChannel) promises.push(fetchTwitchClips(config.twitchChannel));
-        if (config.youtubePlaylistId) promises.push(fetchYouTubePlaylist(config.youtubePlaylistId));
-
-        await Promise.all(promises);
-
-        // 3. LANCEMENT DU LECTEUR
         if (window.YT && window.YT.Player) {
             initYouTubeEngine();
         }
     } catch (err) {
-        console.error("[Focal] Erreur critique au boot :", err.message);
+        console.error("[Focal-Player] Erreur critique au boot :", err.message);
     }
-}
-
-// 👾 DONNÉES DE SIMULATION TEMPORAIRES
-async function fetchTwitchClips(channel) {
-    console.log(`[Player] Simulation clips Twitch pour : ${channel}`);
-    twitchClips = [
-        { type: 'twitch', id: 'https://clips-media-assets2.twitch.tv/AT-cm%7C123456789.mp4' } // Fausse URL
-    ];
-}
-
-async function fetchYouTubePlaylist(playlistId) {
-    console.log(`[Player] Simulation vidéos pour Playlist : ${playlistId}`);
-    youtubeVideos = [
-        { type: 'youtube', id: 'dQw4w9WgXcQ' }, // Vraie URL (Rickroll)
-        { type: 'youtube', id: '9bZkp7q19f0' }  // Vraie URL (Gangnam Style)
-    ];
 }
 
 window.onYouTubeIframeAPIReady = () => {
