@@ -43,63 +43,69 @@ class WidgetMediaManager {
         }
 
         // ==========================================================================
-        // 👾 2. RÉCUPÉRATION VRAIS CLIPS TWITCH (API Helix)
+        // 👾 2. RÉCUPÉRATION VRAIS CLIPS TWITCH (API Helix avec Auto-Refresh)
         // ==========================================================================
         if (config.twitch_channel) {
-            try {
-                // Récupération sécurisée des jetons d'accès OAuth du streamer de la session
-                const twTokens = await db.getTokens(userId, 'twitch');
-                
-                if (!twTokens || !twTokens.access_token) {
-                    console.warn(`[WidgetMediaManager] Extraction Clips annulée : Aucun token Twitch pour l'utilisateur ${userId}`);
-                    return { twitchClips, youtubeVideos };
-                }
-
+            let twTokens = await db.getTokens(userId, 'twitch');
+            
+            if (!twTokens || !twTokens.access_token) {
+                console.warn(`[WidgetMediaManager] Extraction Clips annulée : Aucun token Twitch pour l'utilisateur ${userId}`);
+            } else {
                 const cleanChannel = config.twitch_channel.toLowerCase().trim();
                 
-                // Étape A : Requête vers Helix pour traduire le pseudonyme en ID numérique unique
-                console.log(`[WidgetMediaManager] Twitch Helix API : Résolution de l'ID pour ${cleanChannel}...`);
-                const userRes = await axios.get(`https://api.twitch.tv/helix/users?login=${cleanChannel}`, {
-                    headers: {
-                        'Client-ID': process.env.TWITCH_CLIENT_ID,
-                        'Authorization': `Bearer ${twTokens.access_token}`
-                    }
-                });
+                // Fonction interne pour tenter la requête API avec le jeton actuel
+                const tryFetchClips = async (accessToken) => {
+                    const userRes = await axios.get(`https://api.twitch.tv/helix/users?login=${cleanChannel}`, {
+                        headers: { 'Client-ID': process.env.TWITCH_CLIENT_ID, 'Authorization': `Bearer ${accessToken}` }
+                    });
 
-                const broadcasterId = userRes.data.data[0]?.id;
+                    const broadcasterId = userRes.data.data[0]?.id;
+                    if (!broadcasterId) throw new Error("ID diffuseur introuvable.");
 
-                if (broadcasterId) {
-                    // Étape B : Requête vers Helix pour extraire les 50 clips les plus populaires de la chaîne
-                    console.log(`[WidgetMediaManager] Twitch Helix API : Extraction des clips pour l'ID ${broadcasterId}...`);
                     const clipsRes = await axios.get(`https://api.twitch.tv/helix/clips?broadcaster_id=${broadcasterId}&first=50`, {
-                        headers: {
-                            'Client-ID': process.env.TWITCH_CLIENT_ID,
-                            'Authorization': `Bearer ${twTokens.access_token}`
-                        }
+                        headers: { 'Client-ID': process.env.TWITCH_CLIENT_ID, 'Authorization': `Bearer ${accessToken}` }
                     });
                     
-                    if (clipsRes.data.data && clipsRes.data.data.length > 0) {
-                        // Étape C : Reconstruction chirurgicale de l'URL du fichier MP4 source via la vignette
-                        twitchClips = clipsRes.data.data.map(clip => {
-                            const thumb = clip.thumbnail_url;
-                            // Coupe la chaîne au niveau de "-preview-" pour injecter l'extension vidéo directe
-                            const mp4Url = thumb.split('-preview-')[0] + '.mp4';
-                            
-                            return { 
-                                type: 'twitch', 
-                                id: mp4Url,
-                                title: clip.title // Optionnel, utile si tu veux afficher le titre du clip sur OBS plus tard
-                            };
-                        });
-                        console.log(`[WidgetMediaManager] ✅ ${twitchClips.length} vrais clips Twitch récupérés pour /${cleanChannel}`);
-                    } else {
-                        console.log(`[WidgetMediaManager] ⚠️ Aucun clip trouvé sur la chaîne de ${cleanChannel}.`);
+                    if (clipsRes.data.data) {
+                        twitchClips = clipsRes.data.data.map(clip => ({
+                            type: 'twitch', 
+                            id: clip.thumbnail_url.split('-preview-')[0] + '.mp4'
+                        }));
                     }
-                } else {
-                    console.error(`[WidgetMediaManager] ❌ Impossible de trouver l'identifiant Twitch pour la chaîne : ${cleanChannel}`);
+                };
+
+                try {
+                    // Première tentative avec le jeton actuel
+                    await tryFetchClips(twTokens.access_token);
+                    console.log(`[WidgetMediaManager] ✅ ${twitchClips.length} vrais clips Twitch récupérés.`);
+                } catch (e) {
+                    // ⚡ INTERCEPTION DE L'ERREUR 401 : Le jeton est expiré
+                    if (e.response && e.response.status === 401 && twTokens.refresh_token) {
+                        console.log("[WidgetMediaManager] 🔄 Jeton Twitch expiré (401). Tentative de rafraîchissement automatique...");
+                        try {
+                            const refreshRes = await axios.post('https://id.twitch.tv/oauth2/token', null, {
+                                params: {
+                                    client_id: process.env.TWITCH_CLIENT_ID,
+                                    client_secret: process.env.TWITCH_CLIENT_SECRET,
+                                    grant_type: 'refresh_token',
+                                    refresh_token: twTokens.refresh_token
+                                }
+                            });
+                            
+                            twTokens = refreshRes.data; // Nouveaux jetons
+                            await db.saveTokens(userId, 'twitch', twTokens);
+                            console.log("[WidgetMediaManager] 💾 Nouveau jeton Twitch sauvegardé. Nouvelle tentative...");
+                            
+                            // Deuxième tentative avec le jeton tout neuf
+                            await tryFetchClips(twTokens.access_token);
+                            console.log(`[WidgetMediaManager] ✅ ${twitchClips.length} vrais clips Twitch récupérés après rafraîchissement.`);
+                        } catch (refreshErr) {
+                            console.error("[WidgetMediaManager] ❌ Échec critique du rafraîchissement Twitch :", refreshErr.response?.data || refreshErr.message);
+                        }
+                    } else {
+                        console.error("[WidgetMediaManager] Échec de la récupération Helix Twitch :", e.response?.data || e.message);
+                    }
                 }
-            } catch (e) {
-                console.error("[WidgetMediaManager] Échec critique de la récupération Helix Twitch :", e.response?.data || e.message);
             }
         }
 
