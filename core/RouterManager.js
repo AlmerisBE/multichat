@@ -97,8 +97,9 @@ function createRouter(context) {
     // ==========================================================================
 
     router.post('/api/onair/toggle', isAuthenticated, (req, res) => { 
-        context.changeGlobalOnAirState(!context.getOnAirState()); 
-        res.json({ success: true, isOnAir: context.getOnAirState() }); 
+        const userId = req.session.userId;
+        context.changeGlobalOnAirState(userId, !context.getOnAirState(userId)); 
+        res.json({ success: true, isOnAir: context.getOnAirState(userId) }); 
     });
 
     router.post('/api/platforms/toggle', isAuthenticated, async (req, res) => {
@@ -134,9 +135,11 @@ function createRouter(context) {
     // 🔑 API RECTIFIÉE : Générer dynamiquement l'URL OAuth externe correspondante
     router.get('/api/platforms/auth-url/:platform', isAuthenticated, (req, res) => {
         const platformName = req.params.platform;
+        const userId = req.session.userId;
         
-        // context.platforms référence ton instance de PlatformManager. Sa Map s'appelle .platforms
-        const platformInstance = context.platforms.platforms.get(platformName);
+        // ⚡ On cherche d'abord la machine de l'utilisateur, sinon on prend le maître OAuth global
+        const platformInstance = context.platforms.getPlatformInstance(userId, platformName) 
+                              || context.platforms.masterInstances.get(platformName);
 
         if (!platformInstance || !platformInstance.oauthManager) {
             return res.status(404).json({ error: `Le module [${platformName.toUpperCase()}] n'est pas instancié.` });
@@ -144,9 +147,9 @@ function createRouter(context) {
 
         const authUrl = platformInstance.oauthManager.getAuthUrl();
         if (authUrl) {
-            res.redirect(authUrl); // Redirection magique vers Twitch ou Google !
+            res.redirect(authUrl); 
         } else {
-            res.status(500).json({ error: "Impossible de générer le jeton d'autorisation temporaire." });
+            res.status(500).json({ error: "Impossible de générer le jeton." });
         }
     });
 

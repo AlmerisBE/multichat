@@ -8,9 +8,8 @@ class SocketManager {
     /**
      * Initialise Socket.io et câble le filtrage par session utilisateur
      */
-    init(sessionMiddleware, currentOnAirState, getRecentActivity, onToggleRequested) {
+    init(sessionMiddleware, currentOnAirState, getRecentActivity, onToggleRequested, onUserActive, onUserInactive) {
         
-        // 🔒 BRIDGE DE SÉCURITÉ : On force Socket.io à exécuter le middleware de session d'Express
         this.io.use((socket, next) => {
             sessionMiddleware(socket.request, {}, next);
         });
@@ -18,9 +17,7 @@ class SocketManager {
         this.io.on('connection', async (socket) => {
             const session = socket.request.session;
 
-            // 🛡️ REJET COMPLIANCE : Pas de session active = déconnexion immédiate
             if (!session || !session.userId) {
-                console.warn("[SocketManager] 🚨 Tentative de connexion WebSocket anonyme rejetée.");
                 socket.disconnect(true);
                 return;
             }
@@ -28,28 +25,37 @@ class SocketManager {
             const userId = session.userId;
             const userRoom = `user_room_${userId}`;
 
-            // 🚪 ISOLATION : Le socket rejoint la chambre privée exclusive de l'utilisateur
             socket.join(userRoom);
-            console.log(`[SocketManager] 👥 Streamer connecté : ${session.username} (Room: ${userRoom})`);
+            
+            // 🧠 COMPTAGE : Si c'est le premier onglet que l'utilisateur ouvre
+            const roomSockets = await this.io.in(userRoom).fetchSockets();
+            if (roomSockets.length === 1) {
+                onUserActive(userId);
+            }
 
-            // Synchronisation de l'état On Air au boot de ce client spécifique
-            socket.emit('onair-status-update', { isOnAir: currentOnAirState() });
+            console.log(`[SocketManager] 👥 Connexion. (${roomSockets.length} onglet(s) pour l'utilisateur ${userId})`);
 
-            // Envoi ciblé de l'historique de l'utilisateur (Filtré par son userId en BDD)
+            socket.emit('onair-status-update', { isOnAir: currentOnAirState(userId) });
+
             try {
                 const history = await getRecentActivity(userId);
                 socket.emit('activity-history', history);
             } catch (e) {
-                console.error(`[SocketManager] Échec historique pour l'utilisateur ${userId} :`, e.message);
+                console.error(`[SocketManager] Échec historique (User: ${userId}) :`, e.message);
             }
 
-            // Écoute du bouton d'override manuel depuis l'UI
             socket.on('toggle-onair-force', () => {
-                onToggleRequested();
+                onToggleRequested(userId);
             });
 
-            socket.on('disconnect', () => {
-                console.log(`[SocketManager] 📴 Déconnexion de la room ${userRoom} (${session.username})`);
+            socket.on('disconnect', async () => {
+                // 🧠 COMPTAGE : On vérifie s'il reste des onglets ouverts après cette déconnexion
+                const remainingSockets = await this.io.in(userRoom).fetchSockets();
+                console.log(`[SocketManager] 📴 Déconnexion. (Reste ${remainingSockets.length} onglet(s) pour l'utilisateur ${userId})`);
+                
+                if (remainingSockets.length === 0) {
+                    onUserInactive(userId); // Signale au serveur que l'utilisateur est totalement parti
+                }
             });
         });
     }

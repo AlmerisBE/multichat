@@ -5,25 +5,33 @@ const session = require('express-session');
 const config = require('./config.json');
 const db = require('./core/DatabaseManager');
 
-// Import de nos composants spécialisés
 const SocketManager = require('./core/SocketManager');
 const PlatformManager = require('./core/PlatformManager');
-const createRouter = require('./core/RouterManager'); // ⚡ Importation du gestionnaire de routes
+const createRouter = require('./core/RouterManager');
 
 const app = express();
 const server = http.createServer(app);
 
-// Services Spécialisés
 const sockets = new SocketManager(server);
 const platforms = new PlatformManager(config);
 
-let isOnAir = false;
+// 👤 GESTIONNAIRE DE CONTEXTES MULTI-UTILISATEURS
+const userContexts = new Map();
+const cleanupTimers = new Map();
 
-// Middlewares obligatoires de parsing de requêtes (Placés en amont du routeur)
+function getUserContext(userId) {
+    if (!userContexts.has(userId)) {
+        userContexts.set(userId, {
+            isOnAir: false,
+            activeViewers: new Map() // Spectateurs isolés par streamer
+        });
+    }
+    return userContexts.get(userId);
+}
+
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-// 1. Déclaration isolée du middleware de session pour partage horizontal
 const sessionMiddleware = session({
     secret: process.env.SESSION_SECRET || 'un_secret_tres_robuste_almeris',
     resave: false,
@@ -35,88 +43,111 @@ const sessionMiddleware = session({
         maxAge: 24 * 60 * 60 * 1000
     }
 });
+app.use(sessionMiddleware);
 
-app.use(sessionMiddleware); // Injection dans Express
-
-// --- INTERRUPTEUR CENTRAL ---
-function changeGlobalOnAirState(online) {
-    const success = platforms.toggleLiveStates(online);
+// --- INTERRUPTEUR DE FLUX ISOLÉ ---
+function changeGlobalOnAirState(userId, online) {
+    const success = platforms.toggleLiveStates(userId, online);
+    const context = getUserContext(userId);
     
-    // Si l'allumage ou le rollback interne a déterminé un échec
     if (online && !success) {
-        isOnAir = false;
-        sockets.broadcastOnAirState(false);
+        context.isOnAir = false;
+        sockets.broadcastOnAirState(userId, false);
         return;
     }
 
-    isOnAir = online;
-    sockets.broadcastOnAirState(isOnAir);
+    context.isOnAir = online;
+    sockets.broadcastOnAirState(userId, context.isOnAir);
 }
 
-// --- CONTEXTE ET SPECTATEURS (Logique RAM locale conservée) ---
-const activeViewers = new Map();
-
-function handleIncomingMemberList(platform, members) {
+// --- SPECTATEURS PAR STREAMER ---
+function handleIncomingMemberList(userId, platform, members) {
+    const context = getUserContext(userId);
     const now = Date.now();
-    members.forEach(m => activeViewers.set(`${platform}-${m.toLowerCase()}`, { name: m, platform, lastSeen: now }));
     
-    // Nettoyage et diffusion
-    const list = Array.from(activeViewers.values());
+    members.forEach(m => context.activeViewers.set(`${platform}-${m.toLowerCase()}`, { name: m, platform, lastSeen: now }));
+    
+    const list = Array.from(context.activeViewers.values());
     const count = list.filter(v => (now - v.lastSeen) <= 5 * 60 * 1000).length;
-    sockets.broadcastMemberList({ viewers: list, count });
+    sockets.broadcastMemberList(userId, { viewers: list, count });
 }
 
-// --- BRANCHEMENT DU ROUTEUR EXPERT ---
-// On injecte les instances de services requises pour le routeur découplé
+// --- GESTION DU CYCLE DE VIE MÉMOIRE ---
+function handleUserActive(userId) {
+    if (cleanupTimers.has(userId)) {
+        clearTimeout(cleanupTimers.get(userId));
+        cleanupTimers.delete(userId);
+        console.log(`[Main] 👤 Utilisateur ${userId} de retour. Annulation de la purge mémoire.`);
+    }
+}
+
+function handleUserInactive(userId) {
+    console.log(`[Main] 👻 Utilisateur ${userId} n'a plus aucun onglet ouvert. Lancement du timer de purge (10 min)...`);
+    
+    const timer = setTimeout(() => {
+        console.log(`[Main] ⏳ Expiration de la période de grâce pour l'utilisateur ${userId}.`);
+        // 1. On éteint son direct par sécurité s'il l'avait laissé allumé
+        changeGlobalOnAirState(userId, false);
+        
+        // 2. On détruit physiquement ses instances
+        platforms.destroyUserSession(userId);
+        
+        // 3. On libère son contexte serveur
+        userContexts.delete(userId);
+        cleanupTimers.delete(userId);
+    }, 10 * 1000); // 10 secondes en millisecondes
+    //}, 10 * 60 * 1000); // 10 minutes en millisecondes
+
+    cleanupTimers.set(userId, timer);
+}
+
+// --- ROUTAGE INJECTÉ AVEC ID ---
 const routingContext = {
-    getOnAirState: () => isOnAir,
+    getOnAirState: (userId) => getUserContext(userId).isOnAir,
     changeGlobalOnAirState: changeGlobalOnAirState,
-    platforms: platforms // 🔌 Injection de l'instance pour lever l'anomalie de scope
+    platforms: platforms 
 };
 app.use('/', createRouter(routingContext));
 
-// --- INITIALISATION DES SERVICES ---
+// --- INITIALISATION MULTI-COMPTES ---
 async function startServer() {
-    // 1. Allumage du SocketManager avec partage de la session Express
     sockets.init(
         sessionMiddleware,
-        () => isOnAir, // Note : à terme, cet état global passera par l'ID utilisateur
+        (userId) => getUserContext(userId).isOnAir, 
         (userId) => db.getRecentEvents(userId, 50),
-        () => changeGlobalOnAirState(!isOnAir)
+        (userId) => {
+            const current = getUserContext(userId).isOnAir;
+            changeGlobalOnAirState(userId, !current);
+        },
+        handleUserActive,   // ⚡ Injection du callback d'activité
+        handleUserInactive  // ⚡ Injection du callback d'inactivité
     );
 
-    // 2. Définir le dictionnaire de dispatchers pour les modules de plateforme
+    // Les dispatchers ciblent désormais strictement le userId d'origine
     const dispatchers = {
-        message: (msg) => {
-            // Note : Pour le moment, l'ID de l'utilisateur principal est fixé à 1.
-            // Dès que PlatformManager gérera des instances par utilisateur, cet ID sera dynamique.
-            const targetUserId = 1; 
-
-            sockets.broadcastMessage(targetUserId, msg);
-            if (msg.author && msg.platform) handleIncomingMemberList(msg.platform, [msg.author]);
+        message: (userId, msg) => {
+            sockets.broadcastMessage(userId, msg);
+            if (msg.author && msg.platform) handleIncomingMemberList(userId, msg.platform, [msg.author]);
         },
-        event: async (event) => {
-            const targetUserId = 1; 
-            
-            await db.logStreamEvent(targetUserId, event); 
-            sockets.broadcastEvent(targetUserId, event);
+        event: async (userId, event) => {
+            await db.logStreamEvent(userId, event); 
+            sockets.broadcastEvent(userId, event);
 
-            // ⚡ INTERCEPTION SYNC
             if (event.type === 'live_online') {
-                console.log("[Main] Activation automatique On Air suite à la détection EventSub.");
-                changeGlobalOnAirState(true);
+                console.log(`[Main] Activation automatique On Air pour l'utilisateur ${userId}.`);
+                changeGlobalOnAirState(userId, true);
             } else if (event.type === 'live_offline') {
-                console.log("[Main] Désactivation automatique On Air suite à la détection EventSub.");
-                changeGlobalOnAirState(false);
+                console.log(`[Main] Désactivation automatique On Air pour l'utilisateur ${userId}.`);
+                changeGlobalOnAirState(userId, false);
             }
         },
-        members: ({ platform, members }) => handleIncomingMemberList(platform, members)
+        members: (userId, { platform, members }) => handleIncomingMemberList(userId, platform, members)
     };
 
-    // 3. Charger et lier les plateformes en passant 'app' en premier argument
-    await platforms.loadModules(app, dispatchers, () => changeGlobalOnAirState(false));
+    // On passe le relais au PlatformManager
+    await platforms.loadModules(app, dispatchers, (userId) => changeGlobalOnAirState(userId, false));
 
-    server.listen(config.PORT || 3000, () => console.log(`🚀 MultiChat OOP pleinement opérationnel.`));
+    server.listen(config.PORT || 3000, () => console.log(`🚀 MultiChat SaaS OOP pleinement opérationnel.`));
 }
 
 startServer();

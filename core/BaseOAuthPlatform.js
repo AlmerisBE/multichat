@@ -71,12 +71,8 @@ class BaseOAuthPlatform extends BasePlatform {
                 const success = await this.handleCallback(code, userId);
                 
                 if (success) {
-                    // ⚡ RE-SYNCHRONISATION EN RAM : Force l'instance à relire immédiatement SQLite
-                    await this.loadUserCredentials(userId);
-                    
-                    this.onAirSleep(); 
-                    if (this.isOnAir) this.onAirWakeUp();
-
+                    // ⚡ On notifie le PlatformManager de recharger les droits du bon utilisateur
+                    this.emit('oauth_success', userId);
                     return res.sendFile(path.join(__dirname, '../public/oauth-success.html'));
                 } else {
                     return res.status(400).send("Échec de l'authentification OAuth.");
@@ -89,8 +85,11 @@ class BaseOAuthPlatform extends BasePlatform {
         this.router.get('/force', async (req, res) => {
             if (!req.session || !req.session.userId) return res.status(401).send("Non autorisé.");
             try {
-                await db.deleteTokens(req.session.userId, this.name);
-                this.tokens = null; 
+                const userId = req.session.userId;
+                await db.deleteTokens(userId, this.name);
+                
+                // ⚡ On notifie le PlatformManager de couper la machine de cet utilisateur
+                this.emit('oauth_force_disconnect', userId); 
                 
                 const url = this.getAuthUrl();
                 if (url) res.redirect(url);
