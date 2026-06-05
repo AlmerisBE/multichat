@@ -1,11 +1,12 @@
 <!DOCTYPE html>
 <html lang="fr">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Focal - Activité du Stream</title>
     <link rel="stylesheet" href="/css/style.css">
-    
+
     <script>
         const urlParams = new URLSearchParams(window.location.search);
         if (urlParams.get('obs') === 'true') {
@@ -16,40 +17,43 @@
         }
     </script>
 </head>
+
 <body class="page-activity">
 
-<div class="container">
-    <h1>Focal Almeris</h1>
-    
     <div id="navbar-placeholder"></div>
 
-    <div class="stats-bar">
-        <span class="stats-text">Flux des Événements & Interactions Récents</span>
-        <button id="onair-toggle" class="onair-btn" aria-label="Statut du stream et contrôle manuel">
-            <span class="onair-indicator"></span>
-            <span class="onair-label">HORS LIGNE</span>
-        </button>
-    </div>
+    <main class="main-content">
+        <div class="content-wrapper">
 
-    <ul id="activity-list" class="activity-feed"></ul>
-</div>
-
-<template id="event-card-template">
-    <li class="event-card">
-        <div class="event-info">
-            <span class="platform-badge"><i class="platform-icon bi"></i></span>
-            <span class="event-type-badge"></span>
-            <div>
-                <span class="event-user"></span>
-                <span class="event-detail"></span>
+            <div class="stats-bar">
+                <span class="stats-text">Flux des Événements & Interactions Récents</span>
+                <button id="onair-toggle" class="onair-btn" aria-label="Statut du stream et contrôle manuel">
+                    <span class="onair-indicator"></span>
+                    <span class="onair-label">HORS LIGNE</span>
+                </button>
             </div>
-        </div>
-        <div class="event-time"></div>
-    </li>
-</template>
 
-<script src="/socket.io/socket.io.js"></script>
-<script src="/js/AppCore.js"></script>
-<script src="/js/activity.js"></script>
+            <ul id="activity-list" class="activity-feed"></ul>
+        </div>
+
+        <template id="event-card-template">
+            <li class="event-card">
+                <div class="event-info">
+                    <span class="platform-badge"><i class="platform-icon bi"></i></span>
+                    <span class="event-type-badge"></span>
+                    <div>
+                        <span class="event-user"></span>
+                        <span class="event-detail"></span>
+                    </div>
+                </div>
+                <div class="event-time"></div>
+            </li>
+        </template>
+    </main>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="/js/AppCore.js"></script>
+    <script src="/js/activity.js"></script>
 </body>
+
 </html>

@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="fr">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -14,17 +15,20 @@
             padding: 25px;
             margin-bottom: 30px;
         }
+
         .form-row {
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
             gap: 15px;
             margin-bottom: 15px;
         }
+
         .config-list {
             display: flex;
             flex-direction: column;
             gap: 15px;
         }
+
         .config-card {
             background: rgba(255, 255, 255, 0.03);
             border: 1px solid var(--border-subtle);
@@ -35,16 +39,19 @@
             align-items: center;
             gap: 20px;
         }
+
         .config-details h3 {
             margin: 0 0 5px 0;
             font-size: 1.2rem;
             color: var(--text-pure);
         }
+
         .config-details p {
             margin: 0 0 10px 0;
             font-size: 0.9rem;
             color: rgba(255, 255, 255, 0.6);
         }
+
         .url-box {
             display: flex;
             align-items: center;
@@ -54,6 +61,7 @@
             border-radius: 6px;
             border: 1px solid rgba(255, 255, 255, 0.05);
         }
+
         .url-input {
             background: transparent;
             border: none;
@@ -63,6 +71,7 @@
             width: 320px;
             pointer-events: none;
         }
+
         .btn-copy {
             background: var(--almeris-light);
             border: 1px solid var(--border-subtle);
@@ -75,9 +84,11 @@
             font-weight: bold;
             transition: all 0.2s;
         }
+
         .btn-copy:hover {
             background: var(--almeris-bright);
         }
+
         .btn-delete-config {
             background: rgba(230, 33, 23, 0.1);
             border: 1px solid rgba(230, 33, 23, 0.3);
@@ -88,70 +99,75 @@
             font-weight: bold;
             transition: all 0.2s;
         }
+
         .btn-delete-config:hover {
             background: rgba(230, 33, 23, 0.2);
             border-color: var(--youtube-color);
         }
     </style>
 </head>
+
 <body class="page-player-admin">
 
-<div class="container">
-    <h1>Focal</h1>
-    
     <div id="navbar-placeholder"></div>
 
-    <div class="stats-bar">
-        Gestion des Régies Média & Écrans d'Intermède OBS
-    </div>
+    <main class="main-content">
+        <div class="content-wrapper">
 
-    <!-- 📥 FORMULAIRE DE CRÉATION -->
-    <div class="player-form-card">
-        <h2>Créer une nouvelle régie</h2>
-        <div id="form-error" class="error-banner"></div>
-        <form id="create-player-form">
-            <div class="form-group">
-                <label for="config-name">Nom de la configuration (Unique)</label>
-                <input type="text" id="config-name" class="login-input" required placeholder="Ex: Scene Pause BRB">
+            <div class="stats-bar">
+                Gestion des Régies Média & Écrans d'Intermède OBS
             </div>
-            <div class="form-row">
-                <div class="form-group">
-                    <label for="twitch-channel">Chaîne Twitch (Clips)</label>
-                    <input type="text" id="twitch-channel" class="login-input" placeholder="Ex: almeris">
-                </div>
-                <div class="form-group">
-                    <label for="yt-playlist">ID de Playlist YouTube</label>
-                    <input type="text" id="yt-playlist" class="login-input" placeholder="Ex: PL0gI...">
-                </div>
+
+            <!-- 📥 FORMULAIRE DE CRÉATION -->
+            <div class="player-form-card">
+                <h2>Créer une nouvelle régie</h2>
+                <div id="form-error" class="error-banner"></div>
+                <form id="create-player-form">
+                    <div class="form-group">
+                        <label for="config-name">Nom de la configuration (Unique)</label>
+                        <input type="text" id="config-name" class="login-input" required
+                            placeholder="Ex: Scene Pause BRB">
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="twitch-channel">Chaîne Twitch (Clips)</label>
+                            <input type="text" id="twitch-channel" class="login-input" placeholder="Ex: almeris">
+                        </div>
+                        <div class="form-group">
+                            <label for="yt-playlist">ID de Playlist YouTube</label>
+                            <input type="text" id="yt-playlist" class="login-input" placeholder="Ex: PL0gI...">
+                        </div>
+                    </div>
+                    <button type="submit" class="submit-btn">Générer le Widget OBS</button>
+                </form>
             </div>
-            <button type="submit" class="submit-btn">Générer le Widget OBS</button>
-        </form>
-    </div>
 
-    <!-- 📑 LISTE DES CONFIGURATIONS -->
-    <h2>Vos régies actives</h2>
-    <div id="config-list" class="config-list">
-        <!-- Rempli dynamiquement en JS -->
-    </div>
-</div>
-
-<!-- 📋 TEMPLATE POUR LES LIGNES -->
-<template id="config-card-template">
-    <div class="config-card">
-        <div class="config-details">
-            <h3 class="card-name">Nom</h3>
-            <p class="card-sources">Sources : </p>
-            <div class="url-box">
-                <input type="text" class="url-input" readonly>
-                <button class="btn-copy">Copier le lien</button>
+            <!-- 📑 LISTE DES CONFIGURATIONS -->
+            <h2>Vos régies actives</h2>
+            <div id="config-list" class="config-list">
+                <!-- Rempli dynamiquement en JS -->
             </div>
         </div>
-        <button class="btn-delete-config">Supprimer</button>
-    </div>
-</template>
 
-<script src="/socket.io/socket.io.js"></script>
-<script src="/js/AppCore.js"></script>
-<script src="/js/player-admin.js"></script>
+        <!-- 📋 TEMPLATE POUR LES LIGNES -->
+        <template id="config-card-template">
+            <div class="config-card">
+                <div class="config-details">
+                    <h3 class="card-name">Nom</h3>
+                    <p class="card-sources">Sources : </p>
+                    <div class="url-box">
+                        <input type="text" class="url-input" readonly>
+                        <button class="btn-copy">Copier le lien</button>
+                    </div>
+                </div>
+                <button class="btn-delete-config">Supprimer</button>
+            </div>
+        </template>
+    </main>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="/js/AppCore.js"></script>
+    <script src="/js/player-admin.js"></script>
 </body>
+
 </html>

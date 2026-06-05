@@ -1,59 +1,69 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="fr">
+
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Focal - Accueil</title>
-    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="/css/style.css" />
 </head>
+
 <body>
-
-<div class="container">
-    <h1>Focal Almeris</h1>
-    
     <div id="navbar-placeholder"></div>
+    <main class="main-content">
+        <div class="content-wrapper">
+            <div class="stats-bar">Console de Gestion & Supervision des Flux</div>
 
-    <div class="stats-bar">
-        Console de Gestion & Supervision des Flux
-    </div>
+            <div class="hub-grid">
+                <a href="/chat" class="hub-card">
+                    <div>
+                        <h2>💬 Chat Combiné</h2>
+                        <p>
+                            Visualisez en temps réel les discussions fusionnées de Twitch et
+                            YouTube live avec distinction visuelle des plateformes.
+                        </p>
+                    </div>
+                    <span class="hub-btn">Ouvrir le flux</span>
+                </a>
 
-    <div class="hub-grid">
-        <a href="/chat" class="hub-card">
-            <div>
-                <h2>💬 Chat Combiné</h2>
-                <p>Visualisez en temps réel les discussions fusionnées de Twitch et YouTube live avec distinction visuelle des plateformes.</p>
+                <a href="/users" class="hub-card">
+                    <div>
+                        <h2>👥 Spectateurs Actifs</h2>
+                        <p>
+                            Consultez la liste centralisée des utilisateurs connectés sur
+                            vos différents chats avec option de recherche instantanée.
+                        </p>
+                    </div>
+                    <span class="hub-btn">Consulter la liste</span>
+                </a>
+
+                <a href="/activity" class="hub-card">
+                    <div>
+                        <h2>🔔 Flux d'Activité</h2>
+                        <p>
+                            Suivez l'historique persistant des abonnements, dons, Cheers et
+                            récompenses de points de chaîne de vos streams.
+                        </p>
+                    </div>
+                    <span class="hub-btn">Ouvrir le flux</span>
+                </a>
+
+                <a href="/platforms" class="hub-card">
+                    <div>
+                        <h2>🔑 Intégrations API</h2>
+                        <p>
+                            Associez ou déconnectez vos comptes de streaming Twitch et
+                            YouTube et activez la conformité RGPD de collecte.
+                        </p>
+                    </div>
+                    <span class="hub-btn">Gérer les clés</span>
+                </a>
             </div>
-            <span class="hub-btn">Ouvrir le flux</span>
-        </a>
+        </div>
+    </main>
 
-        <a href="/users" class="hub-card">
-            <div>
-                <h2>👥 Spectateurs Actifs</h2>
-                <p>Consultez la liste centralisée des utilisateurs connectés sur vos différents chats avec option de recherche instantanée.</p>
-            </div>
-            <span class="hub-btn">Consulter la liste</span>
-        </a>
-
-        <a href="/activity" class="hub-card">
-            <div>
-                <h2>🔔 Flux d'Activité</h2>
-                <p>Suivez l'historique persistant des abonnements, dons, Cheers et récompenses de points de chaîne de vos streams.</p>
-            </div>
-            <span class="hub-btn">Ouvrir le flux</span>
-        </a>
-
-        <a href="/platforms" class="hub-card">
-            <div>
-                <h2>🔑 Intégrations API</h2>
-                <p>Associez ou déconnectez vos comptes de streaming Twitch et YouTube et activez la conformité RGPD de collecte.</p>
-            </div>
-            <span class="hub-btn">Gérer les clés</span>
-        </a>
-
-    </div>
-</div>
-
-<script src="/socket.io/socket.io.js"></script>
-<script src="/js/AppCore.js"></script>
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="/js/AppCore.js"></script>
 </body>
+
 </html>

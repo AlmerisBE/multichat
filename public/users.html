@@ -1,11 +1,12 @@
 <!DOCTYPE html>
 <html lang="fr">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Focal - Spectateurs</title>
     <link rel="stylesheet" href="/css/style.css">
-    
+
     <script>
         const urlParams = new URLSearchParams(window.location.search);
         if (urlParams.get('obs') === 'true') {
@@ -16,41 +17,44 @@
         }
     </script>
 </head>
+
 <body class="page-users">
 
-<div class="container">
-    <h1>Focal Almeris</h1>
-    
     <div id="navbar-placeholder"></div>
 
-    <div class="stats-bar">
-        <span class="stats-text">Total Actifs : <span id="total-count">0</span></span>
-        <button id="onair-toggle" class="onair-btn" aria-label="Statut du stream et contrôle manuel">
-            <span class="onair-indicator"></span>
-            <span class="onair-label">HORS LIGNE</span>
-        </button>
-    </div>
+    <main class="main-content">
+        <div class="content-wrapper">
 
-    <input type="text" id="search" class="search-box" placeholder="Rechercher un spectateur Almeris...">
+            <div class="stats-bar">
+                <span class="stats-text">Total Actifs : <span id="total-count">0</span></span>
+                <button id="onair-toggle" class="onair-btn" aria-label="Statut du stream et contrôle manuel">
+                    <span class="onair-indicator"></span>
+                    <span class="onair-label">HORS LIGNE</span>
+                </button>
+            </div>
 
-    <ul id="users-grid" class="user-list"></ul>
-</div>
+            <input type="text" id="search" class="search-box" placeholder="Rechercher un spectateur Almeris...">
 
-<template id="user-row-template">
-    <li class="user-card">
-        <div class="user-info">
-            <i class="bi bi-person-fill user-avatar"></i>
-            <span class="user-name"></span>
-            <small class="last-seen-tag"></small>
+            <ul id="users-grid" class="user-list"></ul>
         </div>
-        <span class="platform-badge">
-            <i class="platform-icon bi"></i>
-        </span>
-    </li>
-</template>
 
-<script src="/socket.io/socket.io.js"></script>
-<script src="/js/AppCore.js"></script>
-<script src="/js/users.js"></script>
+        <template id="user-row-template">
+            <li class="user-card">
+                <div class="user-info">
+                    <i class="bi bi-person-fill user-avatar"></i>
+                    <span class="user-name"></span>
+                    <small class="last-seen-tag"></small>
+                </div>
+                <span class="platform-badge">
+                    <i class="platform-icon bi"></i>
+                </span>
+            </li>
+        </template>
+    </main>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="/js/AppCore.js"></script>
+    <script src="/js/users.js"></script>
 </body>
+
 </html>
