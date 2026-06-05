@@ -152,7 +152,7 @@ async function startServer() {
     // On passe le relais au PlatformManager
     await platforms.loadModules(app, dispatchers, (userId) => changeGlobalOnAirState(userId, false));
 
-    server.listen(config.PORT || 3000, () => console.log(`🚀 MultiChat SaaS OOP pleinement opérationnel.`));
+    server.listen(config.PORT || 3000, () => console.log(`🚀 Focal SaaS OOP pleinement opérationnel.`));
 }
 
 startServer();

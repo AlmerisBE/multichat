@@ -24,7 +24,7 @@ document.addEventListener('DOMContentLoaded', () => {
             toggleText.textContent = "Déjà un compte ?";
             toggleLink.textContent = "Se connecter";
         } else {
-            cardTitle.textContent = "MultiChat Almeris";
+            cardTitle.textContent = "Focal";
             cardSubtitle.textContent = "Console de Supervision Sécurisée";
             formBtn.textContent = "Entrer dans le HUB";
             toggleText.textContent = "Première utilisation ?";

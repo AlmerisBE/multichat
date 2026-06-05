@@ -1,5 +1,5 @@
 /**
- * Almeris MultiChat - AppCore (Front-end Centralization)
+ * Almeris Focal - AppCore (Front-end Centralization)
  * Gère Socket.io, le bouton On Air et le dictionnaire visuel des plateformes.
  */
 class AppCore {

@@ -64,7 +64,7 @@ class BaseOAuthPlatform extends BasePlatform {
         this.router.get('/callback', async (req, res) => {
             const code = req.query.code;
             if (!req.session || !req.session.userId) {
-                return res.status(401).send("Session MultiChat expirée ou invalide. Veuillez vous reconnecter.");
+                return res.status(401).send("Session Focal expirée ou invalide. Veuillez vous reconnecter.");
             }
             try {
                 const userId = req.session.userId;
