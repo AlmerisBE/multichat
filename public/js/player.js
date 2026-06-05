@@ -62,8 +62,12 @@ window.onYouTubeIframeAPIReady = () => {
 };
 
 function initYouTubeEngine() {
-    if (ytPlayer) return; // Évite les doubles initialisations
+    if (ytPlayer) return;
     ytPlayer = new YT.Player('yt-player', {
+        playerVars: {
+            'origin': window.location.origin,
+            'enablejsapi': 1
+        },
         events: {
             'onReady': () => launchNextRandomMedia(),
             'onStateChange': (e) => {
