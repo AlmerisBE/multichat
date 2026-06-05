@@ -2,6 +2,7 @@ const express = require('express');
 const path = require('path');
 const bcrypt = require('bcrypt');
 const db = require('./DatabaseManager');
+const widgetMediaManager = require('./WidgetMediaManager');
 
 /**
  * Encapsule toutes les routes de l'application
@@ -202,16 +203,17 @@ function createRouter(context) {
             res.status(500).send("Erreur serveur.");
         }
     });
-
-    // Route d'API publique pour que le script du lecteur récupère ses paramètres
-    router.get('/api/widget/config/:uuid', async (req, res) => {
+    
+    // 🔓 ROUTE D'API PUBLIQUE : Récupération des vrais médias pour le lecteur OBS
+    router.get('/api/widget/media/:uuid', async (req, res) => {
         try {
             const config = await db.getPlayerConfigByUuid(req.params.uuid);
             if (!config) return res.status(404).json({ error: "Invalide" });
-            res.json({
-                twitchChannel: config.twitch_channel,
-                youtubePlaylistId: config.youtube_playlist_id
-            });
+
+            // ⚡ Le Routeur délègue la tâche lourde à la classe spécialisée
+            const media = await widgetMediaManager.fetchMediaForConfig(config);
+            
+            res.json(media);
         } catch (err) {
             res.status(500).json({ error: err.message });
         }
