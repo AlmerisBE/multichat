@@ -32,6 +32,7 @@ function createRouter(context) {
     router.get('/chat', isAuthenticated, (req, res) => res.sendFile(path.join(__dirname, '../public/chat.html')));
     router.get('/users', isAuthenticated, (req, res) => res.sendFile(path.join(__dirname, '../public/users.html')));
     router.get('/activity', isAuthenticated, (req, res) => res.sendFile(path.join(__dirname, '../public/activity.html')));
+    router.get('/player-admin', isAuthenticated, (req, res) => res.sendFile(path.join(__dirname, '../public/player-admin.html')));
 
     // ==========================================================================
     // 👤 SERVICES API : AUTHENTIFICATION & SESSIONS SECURISEES
