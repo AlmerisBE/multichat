@@ -67,7 +67,16 @@ function initYouTubeEngine() {
 
 function launchNextRandomMedia() {
     const pool = [...twitchClips, ...youtubeVideos];
-    if (pool.length === 0) return;
+    
+    // ⚡ AJOUT : S'il n'y a vraiment aucun média, on affiche un message d'erreur clair sur OBS
+    if (pool.length === 0) {
+        console.warn("[Focal] Aucun média disponible dans cette régie.");
+        document.body.innerHTML = `
+            <div style="color: #ff4d4d; font-family: 'Exo', sans-serif; display: flex; height: 100vh; align-items: center; justify-content: center; background: rgba(230, 33, 23, 0.1);">
+                <h2>⚠️ Aucun clip ou vidéo trouvé. Vérifiez la configuration.</h2>
+            </div>`;
+        return;
+    }
 
     let nextMedia = currentMedia;
     if (pool.length > 1) {
@@ -83,7 +92,6 @@ function launchNextRandomMedia() {
 }
 
 function playMedia(media) {
-    // ⚡ CORRECTION : On cible dynamiquement l'Iframe générée par Google
     const currentYtIframe = document.getElementById('yt-player');
     
     twitchPlayer.classList.add('hidden');
@@ -100,7 +108,12 @@ function playMedia(media) {
         twitchPlayer.classList.remove('hidden');
         twitchPlayer.src = media.id;
         twitchPlayer.load();
-        twitchPlayer.play().catch(e => console.log("OBS en attente..."));
+        
+        // ⚡ CORRECTION : Si la vidéo plante, on la passe au lieu de rester figé !
+        twitchPlayer.play().catch(e => {
+            console.error("[Focal] Échec lecture Twitch :", e.message);
+            setTimeout(launchNextRandomMedia, 1500); 
+        });
     }
 }
 
