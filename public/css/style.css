@@ -464,21 +464,23 @@ h1 {
    🎬 9. STYLES EXCLUSIFS ET COMPACITÉ POUR LES DOCKS OBS STUDIO (?obs=true)
    ========================================================================== */
 
-/* ⚡ EFFACEMENT STRICT DE LA SIDEBAR SUR OBS */
 body.obs-mode {
-    display: block; /* Annule le Flexbox pour OBS */
-    padding: 10px;
+    display: block;                  /* Désactive la Sidebar Flexbox pour maximiser l'espace OBS */
+    padding: 10px !important;        /* Marges ultra-réduites pour les petits docks */
     height: 100vh;
     box-sizing: border-box;
     overflow: hidden;
 }
 
+/* ⚡ EFFACEMENT PHYSIQUE ET STRICT DE LA SIDEBAR SUR OBS */
+body.obs-mode #navbar-placeholder,
 body.obs-mode .nav-menu { 
-    display: none !important; /* Disparition physique et totale du menu */
+    display: none !important; 
 }
 
+/* Redimensionnement fluide de la zone principale */
 body.obs-mode .main-content {
-    padding: 0;
+    padding: 0 !important;
     max-width: 100% !important;
     width: 100% !important;
     height: 100%;
@@ -492,33 +494,11 @@ body.obs-mode .content-wrapper {
     flex-direction: column;
 }
 
-/* A. Règles d'affichage globales de structure OBS */
-body.obs-mode h1,
-body.obs-mode .nav-menu { 
-    display: none !important;
-}
-
-body.obs-mode {
-    padding: 10px;
-    height: 100vh;
-    box-sizing: border-box;
-    overflow: hidden;
-    display: flex;
-    flex-direction: column;
-}
-
-body.obs-mode .container {
-    max-width: 100% !important;
-    width: 100% !important;
-    height: 100%;
-    display: flex;
-    flex-direction: column;
-    box-sizing: border-box;
-    padding: 0;
-}
-
+/* Optimisation de la barre d'état sous OBS */
 body.obs-mode .stats-bar {
     padding: 8px 12px;
+    font-size: 0.95rem;
+    margin-bottom: 12px;
 }
 
 body.obs-mode .platform-icon {
@@ -534,9 +514,9 @@ body.obs-mode .platform-badge {
     border-radius: 10px;
 }
 
-/* B. Ajustement du chat combiné OBS (.page-chat) */
+/* 💬 Spécificités : Chat combiné OBS (.page-chat) */
 body.obs-mode.page-chat .stats-bar {
-    display: none !important;
+    display: none !important; /* On gagne de la hauteur en masquant la barre sur le chat OBS */
 }
 body.obs-mode.page-chat .chat-container {
     flex: 1; 
@@ -545,21 +525,7 @@ body.obs-mode.page-chat .chat-container {
     margin-bottom: 5px;
 }
 
-/* C. Ajustement des cartes enrichies OBS */
-body.obs-mode .message-item.highlight-card-item { 
-    padding: 8px 12px; 
-    margin-bottom: 8px; 
-}
-body.obs-mode .highlight-status-badge { 
-    font-size: 0.72rem; 
-    padding: 1px 6px; 
-}
-body.obs-mode .highlight-text-box { 
-    font-size: 0.9rem; 
-    padding: 4px 8px; 
-}
-
-/* D. Formatage colonne unique spectateurs OBS (.page-users) */
+/* 👥 Spécificités : Liste des spectateurs OBS (.page-users) */
 body.obs-mode.page-users .stats-bar {
     display: flex !important;
     background: var(--almeris-dark);
@@ -588,7 +554,7 @@ body.obs-mode.page-users .user-card .user-name {
     font-size: 0.9rem;
 }
 
-/* E. Compacité du flux d'activité OBS (.page-activity) */
+/* 🔔 Spécificités : Flux d'activité OBS (.page-activity) */
 body.obs-mode.page-activity .activity-feed {
     margin-top: 5px;
     gap: 6px;
