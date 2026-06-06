@@ -7,7 +7,7 @@ const db = require('./core/DatabaseManager');
 // Importation des gestionnaires (Managers)
 const SocketManager = require('./core/SocketManager');
 const PlatformManager = require('./core/PlatformManager');
-const RouterManager = require('./core/RouterManager');
+const createRouter = require('./core/RouterManager');
 const UserManager = require('./core/UserManager');
 const SessionManager = require('./core/SessionManager');
 const DispatcherManager = require('./core/DispatcherManager'); // ⚡ Nouvel import
