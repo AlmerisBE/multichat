@@ -4,6 +4,7 @@ let currentMedia = null;
 
 let ytPlayer = null;
 const twitchPlayer = document.getElementById('twitch-player');
+let clipTimeout = null;
 const ytDOM = document.getElementById('yt-player');
 
 // 🔍 EXTRAIRE L'UUID DE L'URL
@@ -92,38 +93,34 @@ function launchNextRandomMedia() {
 
 function playMedia(media) {
     const ytDOM = document.getElementById('yt-player');
-    const twDOM = document.getElementById('twitch-player');
     
-    // 1. On masque et on coupe tout
+    // 1. Réinitialisation et masquage de tout
+    if (clipTimeout) {
+        clearTimeout(clipTimeout);
+        clipTimeout = null;
+    }
+    twitchPlayer.classList.add('hidden');
+    twitchPlayer.src = ""; // Coupe le son du clip Twitch
+    
     if (ytDOM) ytDOM.classList.add('hidden');
-    if (twDOM) twDOM.classList.add('hidden');
-    
     if (ytPlayer && typeof ytPlayer.stopVideo === 'function') ytPlayer.stopVideo();
-    if (twPlayer && typeof twPlayer.pause === 'function') twPlayer.pause();
 
-    // 2. Lancement selon le type
+    // 2. Lancement YouTube
     if (media.type === 'youtube') {
         if (ytDOM) ytDOM.classList.remove('hidden');
         ytPlayer.loadVideoById(media.id);
         ytPlayer.playVideo();
+    } 
+    // 3. Lancement Twitch
+    else if (media.type === 'twitch') {
+        twitchPlayer.classList.remove('hidden');
+        // ⚡ On injecte l'ID dans le lecteur Embed Clip officiel
+        twitchPlayer.src = `https://clips.twitch.tv/embed?clip=${media.id}&parent=${window.location.hostname}&autoplay=true`;
         
-    } else if (media.type === 'twitch') {
-        if (twDOM) {
-            twDOM.classList.remove('hidden');
-            twDOM.innerHTML = ''; // ⚡ On purge l'ancien iframe Twitch
-            
-            // ⚡ Création d'un lecteur Twitch tout neuf
-            twPlayer = new Twitch.Player("twitch-player", {
-                width: '100%',
-                height: '100%',
-                clip: media.id,
-                autoplay: true,
-                parent: [window.location.hostname] // Autorisation de sécurité Twitch
-            });
-
-            // Quand le clip est terminé, on relance la roue
-            twPlayer.addEventListener(Twitch.Player.ENDED, launchNextRandomMedia);
-        }
+        // ⚡ Zapping intelligent basé sur la durée du clip (en ms) + 2.5 secondes de marge (chargement)
+        const durationMs = (media.duration * 1000) + 2500;
+        console.log(`[Focal] Lecture du clip Twitch (${media.duration}s). Prochain zapping dans ${durationMs/1000}s...`);
+        clipTimeout = setTimeout(launchNextRandomMedia, durationMs);
     }
 }
 

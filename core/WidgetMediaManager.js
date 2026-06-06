@@ -67,12 +67,13 @@ class WidgetMediaManager {
                     });
                     
                     if (clipsRes.data.data && clipsRes.data.data.length > 0) {
-                        // Étape C : On récupère simplement l'ID officiel du clip
+                        // Étape C : On récupère l'ID officiel du clip ET sa durée
                         twitchClips = clipsRes.data.data.map(clip => {
                             return { 
                                 type: 'twitch', 
-                                id: clip.id,  // ⚡ CORRECTION : L'ID pur (ex: 'AwkwardHelplessDogCorgiDerp')
-                                title: clip.title 
+                                id: clip.id,
+                                title: clip.title,
+                                duration: clip.duration // ⚡ NOUVEAU : On récupère la durée du clip (en secondes)
                             };
                         });
                         console.log(`[WidgetMediaManager] ✅ ${twitchClips.length} vrais clips Twitch récupérés pour /${cleanChannel}`);
