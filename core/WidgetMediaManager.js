@@ -46,7 +46,7 @@ class WidgetMediaManager {
         }
 
         // ==========================================================================
-        // 👾 2. RÉCUPÉRATION TWITCH (GQL avec Fallback classique)
+        // 👾 2. RÉCUPÉRATION TWITCH (GQL avec Routage vers Serveur Production)
         // ==========================================================================
         if (config.twitch_channel) {
             console.log(`[WidgetMediaManager] Cible Twitch détectée : ${config.twitch_channel}`);
@@ -72,7 +72,7 @@ class WidgetMediaManager {
                         
                         if (clipsRes.data.data && clipsRes.data.data.length > 0) {
                             try {
-                                // ⚡ Tentative GQL pour forger les signatures (Anti-Mur +18)
+                                // Forger les signatures GQL
                                 const gqlPayload = clipsRes.data.data.map(clip => ({
                                     operationName: "VideoAccessToken_Clip",
                                     variables: { slug: clip.id },
@@ -90,27 +90,26 @@ class WidgetMediaManager {
 
                                 twitchClips = clipsRes.data.data.map((clip, index) => {
                                     const thumb = clip.thumbnail_url;
-                                    const mp4Base = thumb.split('-preview-')[0] + '.mp4';
-                                    const tokenData = gqlRes.data[index]?.data?.clip?.playbackAccessToken;
                                     
-                                    let finalUrl = mp4Base;
+                                    // ⚡ LE CORRECTIF : Extraction du nom brut et ciblage du CDN vidéo de production
+                                    const match = thumb.match(/tv\/(.+)-preview/);
+                                    const filename = match ? match[1] : thumb.split('/').pop().split('-preview')[0];
+                                    let finalUrl = `https://production.assets.clips.twitchcdn.net/${filename}.mp4`;
+                                    
+                                    const tokenData = gqlRes.data[index]?.data?.clip?.playbackAccessToken;
                                     if (tokenData && tokenData.signature && tokenData.value) {
                                         finalUrl += `?sig=${tokenData.signature}&token=${encodeURIComponent(tokenData.value)}`;
                                     }
-                                    return { 
-                                        type: 'twitch', 
-                                        id: finalUrl,
-                                        duration: clip.duration 
-                                    };
+                                    return { type: 'twitch', id: finalUrl };
                                 });
                             } catch (gqlErr) {
-                                // ⚡ FALLBACK : Si GQL plante, on récupère quand même le MP4 "nu" !
-                                console.warn("[WidgetMediaManager] ⚠️ API GQL bloquée, repli sur l'URL MP4 classique :", gqlErr.message);
-                                twitchClips = clipsRes.data.data.map(clip => ({
-                                    type: 'twitch', 
-                                    id: clip.thumbnail_url.split('-preview-')[0] + '.mp4',
-                                    duration: clip.duration 
-                                }));
+                                console.warn("[WidgetMediaManager] ⚠️ API GQL bloquée, repli sur le CDN Production non-signé :", gqlErr.message);
+                                twitchClips = clipsRes.data.data.map(clip => {
+                                    const thumb = clip.thumbnail_url;
+                                    const match = thumb.match(/tv\/(.+)-preview/);
+                                    const filename = match ? match[1] : thumb.split('/').pop().split('-preview')[0];
+                                    return { type: 'twitch', id: `https://production.assets.clips.twitchcdn.net/${filename}.mp4` };
+                                });
                             }
                         }
                     };
