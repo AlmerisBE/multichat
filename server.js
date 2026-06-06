@@ -1,138 +1,82 @@
 require('dotenv').config();
 const express = require('express');
 const http = require('http');
-const session = require('express-session');
-const SQLiteStore = require('connect-sqlite3')(session);
 const config = require('./config.json');
 const db = require('./core/DatabaseManager');
 
+// Importation des gestionnaires (Managers)
 const SocketManager = require('./core/SocketManager');
 const PlatformManager = require('./core/PlatformManager');
-const createRouter = require('./core/RouterManager');
+const RouterManager = require('./core/RouterManager');
+const UserManager = require('./core/UserManager');
+const SessionManager = require('./core/SessionManager');
 
 const app = express();
 const server = http.createServer(app);
 
+// Instanciation des cœurs de l'application
 const sockets = new SocketManager(server);
 const platforms = new PlatformManager(config);
-
-// 👤 GESTIONNAIRE DE CONTEXTES MULTI-UTILISATEURS
-const userContexts = new Map();
-const cleanupTimers = new Map();
-
-function getUserContext(userId) {
-    if (!userContexts.has(userId)) {
-        userContexts.set(userId, {
-            isOnAir: false,
-            activeViewers: new Map() // Spectateurs isolés par streamer
-        });
-    }
-    return userContexts.get(userId);
-}
+const userManager = new UserManager();
+const sessionManager = new SessionManager();
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-const sessionMiddleware = session({
-    store: new SQLiteStore({
-        dir: './data',          // Le dossier où stocker
-        db: 'sessions.db',      // Le nom du fichier de base de données des sessions
-        concurrentDB: true      // Sécurité pour les accès simultanés
-    }),
-    secret: process.env.SESSION_SECRET || 'un_secret_tres_robuste_almeris',
-    resave: false,
-    saveUninitialized: false,
-    cookie: {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === 'production',
-        sameSite: 'lax',
-        maxAge: 24 * 60 * 60 * 1000 // Durée par défaut (écrasée dynamiquement au login)
-    }
-});
+// Création du middleware depuis le manager
+const sessionMiddleware = sessionManager.createMiddleware();
 app.use(sessionMiddleware);
 
 // --- INTERRUPTEUR DE FLUX ISOLÉ ---
 function changeGlobalOnAirState(userId, online) {
     const success = platforms.toggleLiveStates(userId, online);
-    const context = getUserContext(userId);
     
     if (online && !success) {
-        context.isOnAir = false;
+        userManager.setOnAirState(userId, false);
         sockets.broadcastOnAirState(userId, false);
         return;
     }
 
-    context.isOnAir = online;
-    sockets.broadcastOnAirState(userId, context.isOnAir);
-}
-
-// --- SPECTATEURS PAR STREAMER ---
-function handleIncomingMemberList(userId, platform, members) {
-    const context = getUserContext(userId);
-    const now = Date.now();
-    
-    members.forEach(m => context.activeViewers.set(`${platform}-${m.toLowerCase()}`, { name: m, platform, lastSeen: now }));
-    
-    const list = Array.from(context.activeViewers.values());
-    const count = list.filter(v => (now - v.lastSeen) <= 5 * 60 * 1000).length;
-    sockets.broadcastMemberList(userId, { viewers: list, count });
-}
-
-// --- GESTION DU CYCLE DE VIE MÉMOIRE ---
-function handleUserActive(userId) {
-    if (cleanupTimers.has(userId)) {
-        clearTimeout(cleanupTimers.get(userId));
-        cleanupTimers.delete(userId);
-        console.log(`[Main] 👤 Utilisateur ${userId} de retour. Annulation de la purge mémoire.`);
-    }
-}
-
-function handleUserInactive(userId) {
-    console.log(`[Main] 👻 Utilisateur ${userId} n'a plus aucun onglet ouvert. Lancement du timer de purge (10 min)...`);
-    
-    const timer = setTimeout(() => {
-        console.log(`[Main] ⏳ Expiration de la période de grâce pour l'utilisateur ${userId}.`);
-        // 1. On éteint son direct par sécurité s'il l'avait laissé allumé
-        changeGlobalOnAirState(userId, false);
-        
-        // 2. On détruit physiquement ses instances
-        platforms.destroyUserSession(userId);
-        
-        // 3. On libère son contexte serveur
-        userContexts.delete(userId);
-        cleanupTimers.delete(userId);
-    }, 10 * 60 * 1000); // 10 minutes en millisecondes
-
-    cleanupTimers.set(userId, timer);
+    userManager.setOnAirState(userId, online);
+    sockets.broadcastOnAirState(userId, online);
 }
 
 // --- ROUTAGE INJECTÉ AVEC ID ---
 const routingContext = {
-    getOnAirState: (userId) => getUserContext(userId).isOnAir,
+    getOnAirState: (userId) => userManager.getOnAirState(userId),
     changeGlobalOnAirState: changeGlobalOnAirState,
     platforms: platforms 
 };
-app.use('/', createRouter(routingContext));
+app.use('/', RouterManager(routingContext));
 
 // --- INITIALISATION MULTI-COMPTES ---
 async function startServer() {
     sockets.init(
         sessionMiddleware,
-        (userId) => getUserContext(userId).isOnAir, 
+        (userId) => userManager.getOnAirState(userId), 
         (userId) => db.getRecentEvents(userId, 50),
         (userId) => {
-            const current = getUserContext(userId).isOnAir;
+            const current = userManager.getOnAirState(userId);
             changeGlobalOnAirState(userId, !current);
         },
-        handleUserActive,   // ⚡ Injection du callback d'activité
-        handleUserInactive  // ⚡ Injection du callback d'inactivité
+        (userId) => sessionManager.handleUserActive(userId),
+        (userId) => sessionManager.handleUserInactive(userId, (id) => {
+            // Callback exécuté à la fin des 10 minutes d'inactivité : Routine de destruction totale
+            changeGlobalOnAirState(id, false);
+            platforms.destroyUserSession(id);
+            userManager.clearContext(id);
+        })
     );
 
     // Les dispatchers ciblent désormais strictement le userId d'origine
     const dispatchers = {
         message: (userId, msg) => {
             sockets.broadcastMessage(userId, msg);
-            if (msg.author && msg.platform) handleIncomingMemberList(userId, msg.platform, [msg.author]);
+            if (msg.author && msg.platform) {
+                userManager.updateViewers(userId, msg.platform, [msg.author]);
+                const activeViewers = userManager.getActiveViewers(userId);
+                sockets.broadcastMemberList(userId, { viewers: activeViewers, count: activeViewers.length });
+            }
         },
         event: async (userId, event) => {
             await db.logStreamEvent(userId, event); 
@@ -146,7 +90,11 @@ async function startServer() {
                 changeGlobalOnAirState(userId, false);
             }
         },
-        members: (userId, { platform, members }) => handleIncomingMemberList(userId, platform, members)
+        members: (userId, { platform, members }) => {
+            userManager.updateViewers(userId, platform, members);
+            const activeViewers = userManager.getActiveViewers(userId);
+            sockets.broadcastMemberList(userId, { viewers: activeViewers, count: activeViewers.length });
+        }
     };
 
     // On passe le relais au PlatformManager
