@@ -4,25 +4,19 @@ let currentMedia = null;
 
 let ytPlayer = null;
 const twitchPlayer = document.getElementById('twitch-player');
-let clipTimeout = null;
-const ytDOM = document.getElementById('yt-player');
 
 // 🔍 EXTRAIRE L'UUID DE L'URL
 const pathParts = window.location.pathname.split('/');
 const playerUuid = pathParts[pathParts.length - 1];
 
-// ⚡ CORRECTION : On appelle bien 'loadWidgetMedia' au chargement du DOM
 document.addEventListener('DOMContentLoaded', loadWidgetMedia);
 
-// 📥 CHARGEMENT DES VRAIS MÉDIAS DEPUIS LE SERVEUR
 async function loadWidgetMedia() {
     try {
-        // ⚡ CORRECTION : Appel de la route unifiée et nettoyée
         const response = await fetch(`/api/widget/media/${playerUuid}`);
         if (!response.ok) throw new Error("Impossible de récupérer les médias du widget.");
         
         const data = await response.json();
-        
         twitchClips = data.twitchClips || [];
         youtubeVideos = data.youtubeVideos || [];
         
@@ -32,7 +26,7 @@ async function loadWidgetMedia() {
             initYouTubeEngine();
         }
     } catch (err) {
-        console.error("[Focal-Player] Erreur critique au boot :", err.message);
+        console.error("[Focal] Erreur critique au boot :", err.message);
     }
 }
 
@@ -48,35 +42,22 @@ function initYouTubeEngine() {
         playerVars: {
             'origin': window.location.origin,
             'enablejsapi': 1,
-            'autoplay': 1,     // ⚡ Forçage de l'autoplay pour OBS
-            'controls': 0,     // ⚡ On masque la barre de progression
+            'autoplay': 1,
+            'controls': 0,
             'rel': 0
         },
         events: {
             'onReady': () => launchNextRandomMedia(),
             'onStateChange': (e) => {
                 if (e.data === YT.PlayerState.ENDED) launchNextRandomMedia();
-            },
-            'onError': (e) => {
-                // ⚡ CORRECTION : Si une vidéo YT est bloquée dans un pays, on zappe
-                console.warn("[Focal] Erreur YouTube. Zapping...");
-                setTimeout(launchNextRandomMedia, 1000);
             }
         }
     });
 }
 
-let twPlayer = null;
-
 function launchNextRandomMedia() {
     const pool = [...twitchClips, ...youtubeVideos];
-    if (pool.length === 0) {
-        document.body.innerHTML = `
-            <div style="color: #ff4d4d; font-family: 'Exo', sans-serif; display: flex; height: 100vh; align-items: center; justify-content: center;">
-                <h2>⚠️ Aucun clip ou vidéo trouvé.</h2>
-            </div>`;
-        return;
-    }
+    if (pool.length === 0) return;
 
     let nextMedia = currentMedia;
     if (pool.length > 1) {
@@ -94,38 +75,31 @@ function launchNextRandomMedia() {
 function playMedia(media) {
     const ytDOM = document.getElementById('yt-player');
     
-    // 1. Réinitialisation et masquage de tout
-    if (clipTimeout) {
-        clearTimeout(clipTimeout);
-        clipTimeout = null;
-    }
     twitchPlayer.classList.add('hidden');
-    twitchPlayer.src = ""; // Coupe le son du clip Twitch
+    twitchPlayer.pause();
     
     if (ytDOM) ytDOM.classList.add('hidden');
     if (ytPlayer && typeof ytPlayer.stopVideo === 'function') ytPlayer.stopVideo();
 
-    // 2. Lancement YouTube
     if (media.type === 'youtube') {
         if (ytDOM) ytDOM.classList.remove('hidden');
         ytPlayer.loadVideoById(media.id);
         ytPlayer.playVideo();
-    } 
-    // 3. Lancement Twitch
-    else if (media.type === 'twitch') {
+    } else if (media.type === 'twitch') {
         twitchPlayer.classList.remove('hidden');
-        // ⚡ On injecte l'ID dans le lecteur Embed Clip officiel
-        twitchPlayer.src = `https://clips.twitch.tv/embed?clip=${media.id}&parent=${window.location.hostname}&autoplay=true`;
+        // ⚡ Le back-end nous donne l'URL parfaitement signée !
+        twitchPlayer.src = media.id;
+        twitchPlayer.load();
         
-        // ⚡ Zapping intelligent basé sur la durée du clip (en ms) + 2.5 secondes de marge (chargement)
-        const durationMs = (media.duration * 1000) + 2500;
-        console.log(`[Focal] Lecture du clip Twitch (${media.duration}s). Prochain zapping dans ${durationMs/1000}s...`);
-        clipTimeout = setTimeout(launchNextRandomMedia, durationMs);
+        twitchPlayer.play().catch(e => {
+            console.error("[Focal] Échec lecture Twitch :", e.message);
+            setTimeout(launchNextRandomMedia, 2000); 
+        });
     }
 }
 
 twitchPlayer.addEventListener('ended', () => launchNextRandomMedia());
 twitchPlayer.addEventListener('error', () => {
-    console.warn("[Focal] Erreur de lecture sur le clip Twitch (404). Zapping automatique...");
-    setTimeout(launchNextRandomMedia, 1000);
+    console.warn("[Focal] Erreur de chargement du clip Twitch. Zapping automatique...");
+    setTimeout(launchNextRandomMedia, 1500);
 });
