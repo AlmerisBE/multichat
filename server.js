@@ -7,7 +7,7 @@ const db = require('./core/DatabaseManager');
 // Importation des gestionnaires (Managers)
 const SocketManager = require('./core/SocketManager');
 const PlatformManager = require('./core/PlatformManager');
-const createRouter = require('./core/RouterManager');
+const RouterManager = require('./core/RouterManager');
 const UserManager = require('./core/UserManager');
 const SessionManager = require('./core/SessionManager');
 const DispatcherManager = require('./core/DispatcherManager'); // ⚡ Nouvel import
@@ -51,7 +51,10 @@ const routingContext = {
     changeGlobalOnAirState: changeGlobalOnAirState,
     platforms: platforms 
 };
-app.use('/', createRouter(routingContext));
+
+// ⚡ Instanciation OOP du RouterManager
+const routerManager = new RouterManager(routingContext);
+app.use('/', routerManager.getRouter());
 
 // --- INITIALISATION MULTI-COMPTES ---
 async function startServer() {
