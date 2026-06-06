@@ -4,8 +4,8 @@ let currentMedia = null;
 
 let ytPlayer = null;
 const twitchPlayer = document.getElementById('twitch-player');
+let zapTimer = null; // ⚡ Le verrou qui empêche le zapping en cascade
 
-// 🔍 EXTRAIRE L'UUID DE L'URL
 const pathParts = window.location.pathname.split('/');
 const playerUuid = pathParts[pathParts.length - 1];
 
@@ -39,23 +39,21 @@ window.onYouTubeIframeAPIReady = () => {
 function initYouTubeEngine() {
     if (ytPlayer) return;
     ytPlayer = new YT.Player('yt-player', {
-        playerVars: {
-            'origin': window.location.origin,
-            'enablejsapi': 1,
-            'autoplay': 1,
-            'controls': 0,
-            'rel': 0
-        },
+        playerVars: { 'origin': window.location.origin, 'enablejsapi': 1, 'autoplay': 1, 'controls': 0, 'rel': 0 },
         events: {
             'onReady': () => launchNextRandomMedia(),
-            'onStateChange': (e) => {
-                if (e.data === YT.PlayerState.ENDED) launchNextRandomMedia();
-            }
+            'onStateChange': (e) => { if (e.data === YT.PlayerState.ENDED) launchNextRandomMedia(); }
         }
     });
 }
 
 function launchNextRandomMedia() {
+    // ⚡ On nettoie le chronomètre précédent pour éviter les superpositions
+    if (zapTimer) {
+        clearTimeout(zapTimer);
+        zapTimer = null;
+    }
+
     const pool = [...twitchClips, ...youtubeVideos];
     if (pool.length === 0) return;
 
@@ -77,6 +75,8 @@ function playMedia(media) {
     
     twitchPlayer.classList.add('hidden');
     twitchPlayer.pause();
+    twitchPlayer.removeAttribute('src'); // On vide proprement la balise
+    twitchPlayer.load();
     
     if (ytDOM) ytDOM.classList.add('hidden');
     if (ytPlayer && typeof ytPlayer.stopVideo === 'function') ytPlayer.stopVideo();
@@ -87,19 +87,38 @@ function playMedia(media) {
         ytPlayer.playVideo();
     } else if (media.type === 'twitch') {
         twitchPlayer.classList.remove('hidden');
-        // ⚡ Le back-end nous donne l'URL parfaitement signée !
-        twitchPlayer.src = media.id;
-        twitchPlayer.load();
         
-        twitchPlayer.play().catch(e => {
-            console.error("[Focal] Échec lecture Twitch :", e.message);
-            setTimeout(launchNextRandomMedia, 2000); 
-        });
+        console.log("[Focal] 🔗 Tentative de lecture Twitch :", media.id);
+        twitchPlayer.src = media.id;
+        
+        const playPromise = twitchPlayer.play();
+        if (playPromise !== undefined) {
+            playPromise.catch(e => {
+                // On ignore l'erreur "AbortError" qui est normale quand on zappe manuellement
+                if (e.name === "AbortError") return; 
+                
+                console.error(`[Focal] Échec lecture Twitch :`, e.message);
+                
+                // On affiche l'URL qui a planté directement sur l'écran d'OBS
+                document.body.innerHTML += `
+                    <div class="error-toast" style="position:absolute; bottom:20px; left:20px; background:rgba(230,33,23,0.9); color:white; padding:15px; border-radius:8px; z-index:9999; word-break: break-all; max-width: 80%;">
+                        <b>Erreur Twitch CDN</b><br>
+                        <a href="${media.id}" target="_blank" style="color:#00ffcc;">${media.id}</a>
+                    </div>`;
+
+                if (!zapTimer) zapTimer = setTimeout(() => {
+                    document.querySelectorAll('.error-toast').forEach(el => el.remove());
+                    launchNextRandomMedia();
+                }, 4000); 
+            });
+        }
     }
 }
 
 twitchPlayer.addEventListener('ended', () => launchNextRandomMedia());
 twitchPlayer.addEventListener('error', () => {
-    console.warn("[Focal] Erreur de chargement du clip Twitch. Zapping automatique...");
-    setTimeout(launchNextRandomMedia, 1500);
+    if (!zapTimer) {
+        console.warn("[Focal] La source vidéo Twitch a été rejetée. Zapping...");
+        zapTimer = setTimeout(launchNextRandomMedia, 4000);
+    }
 });
