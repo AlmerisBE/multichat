@@ -3,20 +3,18 @@ const { google } = require('googleapis');
 const db = require('./DatabaseManager');
 
 class WidgetMediaManager {
-    /**
-     * Interroge les API tierces (YouTube / Twitch) pour récupérer les médias réels d'une configuration.
-     * @param {Object} config - La ligne de configuration issue de la BDD (player_configs)
-     * @returns {Promise<{twitchClips: Array, youtubeVideos: Array}>}
-     */
     async fetchMediaForConfig(config) {
         const userId = config.user_id;
         let twitchClips = [];
         let youtubeVideos = [];
 
+        console.log(`\n[WidgetMediaManager] 🎬 Démarrage de la collecte pour la régie "${config.name}" (User: ${userId})`);
+
         // ==========================================================================
-        // 📺 1. RÉCUPÉRATION YOUTUBE (Playlist)
+        // 📺 1. RÉCUPÉRATION YOUTUBE
         // ==========================================================================
         if (config.youtube_playlist_id) {
+            console.log(`[WidgetMediaManager] Cible YouTube détectée : ${config.youtube_playlist_id}`);
             try {
                 const ytTokens = await db.getTokens(userId, 'youtube');
                 if (ytTokens) {
@@ -35,82 +33,94 @@ class WidgetMediaManager {
                             type: 'youtube',
                             id: item.contentDetails.videoId
                         }));
+                        console.log(`[WidgetMediaManager] ✅ ${youtubeVideos.length} vidéos YouTube récupérées.`);
                     }
+                } else {
+                    console.warn(`[WidgetMediaManager] ⚠️ Aucun jeton YouTube trouvé pour l'utilisateur ${userId}.`);
                 }
             } catch (e) {
-                console.error("[WidgetMediaManager] Erreur YouTube :", e.message);
+                console.error("[WidgetMediaManager] ❌ Erreur YouTube (Mauvais ID de playlist ou quota ?) :", e.message);
             }
+        } else {
+            console.log(`[WidgetMediaManager] ℹ️ Aucune playlist YouTube configurée pour cette régie.`);
         }
 
         // ==========================================================================
-        // 👾 2. RÉCUPÉRATION VRAIS CLIPS TWITCH (API Helix + GQL Tokens)
+        // 👾 2. RÉCUPÉRATION TWITCH (GQL avec Fallback classique)
         // ==========================================================================
         if (config.twitch_channel) {
-            let twTokens = await db.getTokens(userId, 'twitch');
-            
-            if (!twTokens || !twTokens.access_token) {
-                console.warn(`[WidgetMediaManager] Extraction annulée : Aucun token Twitch pour l'utilisateur ${userId}`);
-            } else {
-                const cleanChannel = config.twitch_channel.toLowerCase().trim();
+            console.log(`[WidgetMediaManager] Cible Twitch détectée : ${config.twitch_channel}`);
+            try {
+                let twTokens = await db.getTokens(userId, 'twitch');
                 
-                const tryFetchClips = async (accessToken) => {
-                    const userRes = await axios.get(`https://api.twitch.tv/helix/users?login=${cleanChannel}`, {
-                        headers: { 'Client-ID': process.env.TWITCH_CLIENT_ID, 'Authorization': `Bearer ${accessToken}` }
-                    });
-
-                    const broadcasterId = userRes.data.data[0]?.id;
-                    if (!broadcasterId) throw new Error("ID diffuseur introuvable.");
-
-                    // 1. On récupère la liste des clips (Métadonnées)
-                    const clipsRes = await axios.get(`https://api.twitch.tv/helix/clips?broadcaster_id=${broadcasterId}&first=50`, {
-                        headers: { 'Client-ID': process.env.TWITCH_CLIENT_ID, 'Authorization': `Bearer ${accessToken}` }
-                    });
+                if (!twTokens || !twTokens.access_token) {
+                    console.warn(`[WidgetMediaManager] ⚠️ Aucun jeton Twitch trouvé pour l'utilisateur ${userId}.`);
+                } else {
+                    const cleanChannel = config.twitch_channel.toLowerCase().trim();
                     
-                    if (clipsRes.data.data && clipsRes.data.data.length > 0) {
+                    const tryFetchClips = async (accessToken) => {
+                        const userRes = await axios.get(`https://api.twitch.tv/helix/users?login=${cleanChannel}`, {
+                            headers: { 'Client-ID': process.env.TWITCH_CLIENT_ID, 'Authorization': `Bearer ${accessToken}` }
+                        });
+
+                        const broadcasterId = userRes.data.data[0]?.id;
+                        if (!broadcasterId) throw new Error("ID diffuseur introuvable (La chaîne n'existe pas ?).");
+
+                        const clipsRes = await axios.get(`https://api.twitch.tv/helix/clips?broadcaster_id=${broadcasterId}&first=50`, {
+                            headers: { 'Client-ID': process.env.TWITCH_CLIENT_ID, 'Authorization': `Bearer ${accessToken}` }
+                        });
                         
-                        // 2. On prépare une requête de groupe (Batch) pour l'API secrète GQL de Twitch
-                        const gqlPayload = clipsRes.data.data.map(clip => ({
-                            operationName: "VideoAccessToken_Clip",
-                            variables: { slug: clip.id },
-                            extensions: {
-                                persistedQuery: {
-                                    version: 1,
-                                    // Hash constant utilisé par l'application web de Twitch pour les clips
-                                    sha256Hash: "36b89d2507fce29e5ca551df756d27c1cfe079e2609642b4390aa4c35796eb11"
-                                }
+                        if (clipsRes.data.data && clipsRes.data.data.length > 0) {
+                            try {
+                                // ⚡ Tentative GQL pour forger les signatures (Anti-Mur +18)
+                                const gqlPayload = clipsRes.data.data.map(clip => ({
+                                    operationName: "VideoAccessToken_Clip",
+                                    variables: { slug: clip.id },
+                                    extensions: {
+                                        persistedQuery: {
+                                            version: 1,
+                                            sha256Hash: "36b89d2507fce29e5ca551df756d27c1cfe079e2609642b4390aa4c35796eb11"
+                                        }
+                                    }
+                                }));
+
+                                const gqlRes = await axios.post('https://gql.twitch.tv/gql', gqlPayload, {
+                                    headers: { 'Client-ID': 'kimne78kx3ncx6brgo4mv6wki5h1ko' }
+                                });
+
+                                twitchClips = clipsRes.data.data.map((clip, index) => {
+                                    const thumb = clip.thumbnail_url;
+                                    const mp4Base = thumb.split('-preview-')[0] + '.mp4';
+                                    const tokenData = gqlRes.data[index]?.data?.clip?.playbackAccessToken;
+                                    
+                                    let finalUrl = mp4Base;
+                                    if (tokenData && tokenData.signature && tokenData.value) {
+                                        finalUrl += `?sig=${tokenData.signature}&token=${encodeURIComponent(tokenData.value)}`;
+                                    }
+                                    return { 
+                                        type: 'twitch', 
+                                        id: finalUrl,
+                                        duration: clip.duration 
+                                    };
+                                });
+                            } catch (gqlErr) {
+                                // ⚡ FALLBACK : Si GQL plante, on récupère quand même le MP4 "nu" !
+                                console.warn("[WidgetMediaManager] ⚠️ API GQL bloquée, repli sur l'URL MP4 classique :", gqlErr.message);
+                                twitchClips = clipsRes.data.data.map(clip => ({
+                                    type: 'twitch', 
+                                    id: clip.thumbnail_url.split('-preview-')[0] + '.mp4',
+                                    duration: clip.duration 
+                                }));
                             }
-                        }));
+                        }
+                    };
 
-                        // 3. On demande à Twitch de générer les signatures de contournement
-                        const gqlRes = await axios.post('https://gql.twitch.tv/gql', gqlPayload, {
-                            headers: { 'Client-ID': 'kimne78kx3ncx6brgo4mv6wki5h1ko' } // Client ID public de Twitch Web
-                        });
-
-                        // 4. On assemble l'URL finale et signée du MP4
-                        twitchClips = clipsRes.data.data.map((clip, index) => {
-                            const thumb = clip.thumbnail_url;
-                            const mp4Base = thumb.split('-preview-')[0] + '.mp4';
-                            
-                            const tokenData = gqlRes.data[index]?.data?.clip?.playbackAccessToken;
-                            let finalUrl = mp4Base;
-                            
-                            // Injection de la signature dans l'URL
-                            if (tokenData && tokenData.signature && tokenData.value) {
-                                finalUrl += `?sig=${tokenData.signature}&token=${encodeURIComponent(tokenData.value)}`;
-                            }
-                            
-                            return { type: 'twitch', id: finalUrl };
-                        });
-                    }
-                };
-
-                try {
-                    await tryFetchClips(twTokens.access_token);
-                    console.log(`[WidgetMediaManager] ✅ ${twitchClips.length} clips Twitch signés récupérés.`);
-                } catch (e) {
-                    if (e.response && e.response.status === 401 && twTokens.refresh_token) {
-                        console.log("[WidgetMediaManager] 🔄 Jeton Twitch expiré. Rafraîchissement automatique...");
-                        try {
+                    try {
+                        await tryFetchClips(twTokens.access_token);
+                        console.log(`[WidgetMediaManager] ✅ ${twitchClips.length} clips Twitch préparés.`);
+                    } catch (e) {
+                        if (e.response && e.response.status === 401 && twTokens.refresh_token) {
+                            console.log("[WidgetMediaManager] 🔄 Jeton Twitch expiré. Rafraîchissement automatique...");
                             const refreshRes = await axios.post('https://id.twitch.tv/oauth2/token', null, {
                                 params: {
                                     client_id: process.env.TWITCH_CLIENT_ID,
@@ -122,15 +132,16 @@ class WidgetMediaManager {
                             twTokens = refreshRes.data;
                             await db.saveTokens(userId, 'twitch', twTokens);
                             await tryFetchClips(twTokens.access_token);
-                            console.log(`[WidgetMediaManager] ✅ ${twitchClips.length} clips signés récupérés après refresh.`);
-                        } catch (refreshErr) {
-                            console.error("[WidgetMediaManager] ❌ Échec refresh Twitch :", refreshErr.message);
+                        } else {
+                            throw e; 
                         }
-                    } else {
-                        console.error("[WidgetMediaManager] Échec Twitch Helix :", e.message);
                     }
                 }
+            } catch (e) {
+                console.error("[WidgetMediaManager] ❌ Échec critique Twitch :", e.response?.data || e.message);
             }
+        } else {
+            console.log(`[WidgetMediaManager] ℹ️ Aucune chaîne Twitch configurée pour cette régie.`);
         }
 
         return { twitchClips, youtubeVideos };
