@@ -10,6 +10,7 @@ const PlatformManager = require('./core/PlatformManager');
 const RouterManager = require('./core/RouterManager');
 const UserManager = require('./core/UserManager');
 const SessionManager = require('./core/SessionManager');
+const DispatcherManager = require('./core/DispatcherManager'); // ⚡ Nouvel import
 
 const app = express();
 const server = http.createServer(app);
@@ -41,13 +42,16 @@ function changeGlobalOnAirState(userId, online) {
     sockets.broadcastOnAirState(userId, online);
 }
 
+// Instanciation du gestionnaire d'événements
+const dispatcherManager = new DispatcherManager(sockets, userManager, changeGlobalOnAirState);
+
 // --- ROUTAGE INJECTÉ AVEC ID ---
 const routingContext = {
     getOnAirState: (userId) => userManager.getOnAirState(userId),
     changeGlobalOnAirState: changeGlobalOnAirState,
     platforms: platforms 
 };
-app.use('/', RouterManager(routingContext));
+app.use('/', createRouter(routingContext));
 
 // --- INITIALISATION MULTI-COMPTES ---
 async function startServer() {
@@ -61,44 +65,14 @@ async function startServer() {
         },
         (userId) => sessionManager.handleUserActive(userId),
         (userId) => sessionManager.handleUserInactive(userId, (id) => {
-            // Callback exécuté à la fin des 10 minutes d'inactivité : Routine de destruction totale
             changeGlobalOnAirState(id, false);
             platforms.destroyUserSession(id);
             userManager.clearContext(id);
         })
     );
 
-    // Les dispatchers ciblent désormais strictement le userId d'origine
-    const dispatchers = {
-        message: (userId, msg) => {
-            sockets.broadcastMessage(userId, msg);
-            if (msg.author && msg.platform) {
-                userManager.updateViewers(userId, msg.platform, [msg.author]);
-                const activeViewers = userManager.getActiveViewers(userId);
-                sockets.broadcastMemberList(userId, { viewers: activeViewers, count: activeViewers.length });
-            }
-        },
-        event: async (userId, event) => {
-            await db.logStreamEvent(userId, event); 
-            sockets.broadcastEvent(userId, event);
-
-            if (event.type === 'live_online') {
-                console.log(`[Main] Activation automatique On Air pour l'utilisateur ${userId}.`);
-                changeGlobalOnAirState(userId, true);
-            } else if (event.type === 'live_offline') {
-                console.log(`[Main] Désactivation automatique On Air pour l'utilisateur ${userId}.`);
-                changeGlobalOnAirState(userId, false);
-            }
-        },
-        members: (userId, { platform, members }) => {
-            userManager.updateViewers(userId, platform, members);
-            const activeViewers = userManager.getActiveViewers(userId);
-            sockets.broadcastMemberList(userId, { viewers: activeViewers, count: activeViewers.length });
-        }
-    };
-
-    // On passe le relais au PlatformManager
-    await platforms.loadModules(app, dispatchers, (userId) => changeGlobalOnAirState(userId, false));
+    // ⚡ On passe simplement l'objet généré par le DispatcherManager
+    await platforms.loadModules(app, dispatcherManager.getDispatchers(), (userId) => changeGlobalOnAirState(userId, false));
 
     server.listen(config.PORT || 3000, () => console.log(`🚀 Focal SaaS OOP pleinement opérationnel.`));
 }
