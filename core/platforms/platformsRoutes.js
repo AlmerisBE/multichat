@@ -1,0 +1,25 @@
+const db = require('../database/DatabaseManager');
+
+module.exports = (router, context, isAuthenticated) => {
+    router.post('/api/onair/toggle', isAuthenticated, (req, res) => { 
+        const state = context.onAirManager.getState(req.session.userId);
+        context.onAirManager.toggleState(req.session.userId, !state); 
+        res.json({ success: true, isOnAir: !state }); 
+    });
+
+    router.post('/api/platforms/toggle', isAuthenticated, async (req, res) => {
+        await db.updatePlatformStatus(req.session.userId, req.body.platform, req.body.enabled ? 1 : 0);
+        res.json({ success: true });
+    });
+
+    router.get('/api/platforms/status/:platform', isAuthenticated, async (req, res) => {
+        const row = await db.getPlatformOAuthConfig(req.session.userId, req.params.platform);
+        res.json({ hasTokens: !!row?.tokens_json, isEnabled: row?.is_enabled === 1 });
+    });
+
+    router.get('/api/platforms/auth-url/:platform', isAuthenticated, (req, res) => {
+        const inst = context.platforms.masterInstances.get(req.params.platform);
+        if (inst) res.redirect(inst.oauthManager.getAuthUrl()); 
+        else res.status(404).json({ error: "Invalide" });
+    });
+};

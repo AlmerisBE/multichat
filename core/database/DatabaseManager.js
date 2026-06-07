@@ -7,7 +7,7 @@ class DatabaseManager {
      */
     constructor(customDbPath) {
         // 🛠️ INJECTION : Si un chemin est fourni, on l'utilise. Sinon, on prend le chemin par défaut.
-        this.dbPath = customDbPath || path.join(__dirname, '../data/multichat.db');
+        this.dbPath = customDbPath || path.join(__dirname, '../../data/multichat.db');
         
         console.log(`[DB] Connexion à la base de données : ${this.dbPath}`);
         

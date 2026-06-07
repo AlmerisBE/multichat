@@ -13,7 +13,7 @@ class PlatformManager {
             if (!platformConfig.enabled) continue;
 
             try {
-                const PlatformClass = require(`../platforms/${name}`);
+                const PlatformClass = require(`../../platforms/${name}`);
                 const masterInstance = new PlatformClass(platformConfig);
 
                 if (masterInstance.router) {

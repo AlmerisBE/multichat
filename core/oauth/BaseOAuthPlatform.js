@@ -1,7 +1,7 @@
-const BasePlatform = require('./BasePlatform');
+const BasePlatform = require('../platforms/BasePlatform');
 const express = require('express');
 const path = require('path');
-const db = require('./DatabaseManager');
+const db = require('../database/DatabaseManager');
 
 class BaseOAuthPlatform extends BasePlatform {
     constructor(name, config, oauthOptions) {
@@ -73,7 +73,7 @@ class BaseOAuthPlatform extends BasePlatform {
                 if (success) {
                     // ⚡ On notifie le PlatformManager de recharger les droits du bon utilisateur
                     this.emit('oauth_success', userId);
-                    return res.sendFile(path.join(__dirname, '../public/oauth-success.html'));
+                    return res.sendFile(path.join(__dirname, '../../public/oauth-success.html'));
                 } else {
                     return res.status(400).send("Échec de l'authentification OAuth.");
                 }

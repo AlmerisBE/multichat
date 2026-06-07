@@ -1,13 +1,12 @@
 const express = require('express');
 const http = require('http');
-const db = require('./DatabaseManager');
+const db = require('./database/DatabaseManager');
 
-// Importation des Managers
-const SocketManager = require('./SocketManager');
-const PlatformManager = require('./PlatformManager');
+const SocketManager = require('./sockets/SocketManager');
+const PlatformManager = require('./platforms/PlatformManager');
+const SessionManager = require('./auth/SessionManager');
+const OnAirManager = require('./platforms/OnAirManager');
 const RouterManager = require('./RouterManager');
-const SessionManager = require('./SessionManager');
-const OnAirManager = require('./OnAirManager');
 const PluginManager = require('./PluginManager');
 
 class FocalApp {

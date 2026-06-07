@@ -1,4 +1,4 @@
-const BaseOAuthPlatform = require('../../core/BaseOAuthPlatform');
+const BaseOAuthPlatform = require('../../core/oauth/BaseOAuthPlatform');
 const axios = require('axios');
 
 class TwitchOAuthManager extends BaseOAuthPlatform {
@@ -42,7 +42,7 @@ class TwitchOAuthManager extends BaseOAuthPlatform {
             });
             
             this.tokens = response.data;
-            const db = require('../../core/DatabaseManager');
+            const db = require('../../core/database/DatabaseManager');
             
             // 🔒 RECTIFIÉ : Enregistrement étanche lié à l'utilisateur de la session
             await db.saveTokens(userId, 'twitch', this.tokens);

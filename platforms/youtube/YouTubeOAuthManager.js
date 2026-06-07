@@ -1,4 +1,4 @@
-const BaseOAuthPlatform = require('../../core/BaseOAuthPlatform');
+const BaseOAuthPlatform = require('../../core/oauth/BaseOAuthPlatform');
 const { google } = require('googleapis');
 
 class YouTubeOAuthManager extends BaseOAuthPlatform {
@@ -38,7 +38,7 @@ class YouTubeOAuthManager extends BaseOAuthPlatform {
             try {
                 // Note : Pour le multi-utilisateur global, il faudra lier l'ID utilisateur ici.
                 // Par défaut, on met à jour les tokens de la session active.
-                const db = require('../../core/DatabaseManager');
+                const db = require('../../core/database/DatabaseManager');
                 await db.saveTokens(1, 'youtube', this.tokens);
                 console.log("[YOUTUBE-OAUTH] 💾 Nouveau jeton sauvegardé avec succès en base SQLite.");
             } catch (err) {

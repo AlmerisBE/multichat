@@ -1,6 +1,6 @@
 const WebSocket = require('ws');
 const axios = require('axios');
-const db = require('../../core/DatabaseManager');
+const db = require('../../core/database/DatabaseManager');
 
 class TwitchEventSubManager {
     constructor() {
