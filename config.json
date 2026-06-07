@@ -14,5 +14,17 @@
       "providesOnAir": false,
       "dependsOnAir": true
     }
+  },
+  "routes": {
+    "uiRoutes": true,
+    "authRoutes": true,
+    "apiRoutes": true,
+    "widgetRoutes": true
+  },
+  "features": {
+    "Chat": true,
+    "Users": true,
+    "Activity": true,
+    "Player": true
   }
 }

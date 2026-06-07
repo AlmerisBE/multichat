@@ -4,68 +4,66 @@ const http = require('http');
 const config = require('./config.json');
 const db = require('./core/DatabaseManager');
 
-// Importation des gestionnaires (Managers)
 const SocketManager = require('./core/SocketManager');
 const PlatformManager = require('./core/PlatformManager');
 const RouterManager = require('./core/RouterManager');
-const UserManager = require('./core/UserManager');
 const SessionManager = require('./core/SessionManager');
-const DispatcherManager = require('./core/DispatcherManager');
-const OnAirManager = require('./core/OnAirManager'); // ⚡ Nouvel import
+const OnAirManager = require('./core/OnAirManager');
+const FeatureManager = require('./core/FeatureManager'); // ⚡ Nouvel Import
 
 const app = express();
 const server = http.createServer(app);
 
-// Instanciation des cœurs de l'application
 const sockets = new SocketManager(server);
-const platformManager = new PlatformManager(config);
-const userManager = new UserManager();
+const platforms = new PlatformManager(config);
 const sessionManager = new SessionManager();
+const onAirManager = new OnAirManager(platforms, {
+    // Adapter le mock UserManager pour OnAirManager
+    states: new Map(),
+    getOnAirState: function(id) { return this.states.get(id) || false; },
+    setOnAirState: function(id, st) { this.states.set(id, st); }
+}, sockets);
 
-// ⚡ Instanciation du gestionnaire de direct
-const onAirManager = new OnAirManager(platformManager, userManager, sockets);
-// ⚡ Instanciation du gestionnaire d'événements
-const dispatcherManager = new DispatcherManager(sockets, userManager, onAirManager);
+// ⚡ Contexte Global partagé à tous les plugins
+const appContext = { db, sockets, onAirManager, platforms, config };
+const featureManager = new FeatureManager(appContext, config.features);
+appContext.featureManager = featureManager;
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-// Création du middleware depuis le manager
 const sessionMiddleware = sessionManager.createMiddleware();
 app.use(sessionMiddleware);
 
-// --- ROUTAGE INJECTÉ AVEC ID ---
-const routingContext = {
-    onAirManager: onAirManager, // ⚡ On transmet l'instance au routeur
-    platforms: platformManager 
-};
+// Initialisation du Routeur central
+app.use('/', new RouterManager(appContext).getRouter());
 
-const routerManager = new RouterManager(routingContext);
-app.use('/', routerManager.getRouter());
-
-// --- INITIALISATION MULTI-COMPTES ---
 async function startServer() {
     sockets.init(
         sessionMiddleware,
         (userId) => onAirManager.getState(userId), 
         (userId) => db.getRecentEvents(userId, 50),
+        (userId) => onAirManager.toggleState(userId, !onAirManager.getState(userId)),
         (userId) => {
-            const current = onAirManager.getState(userId);
-            onAirManager.toggleState(userId, !current); // ⚡ Clic via WebSocket
+            sessionManager.handleUserActive(userId);
+            featureManager.onUserActive(userId); // ⚡ Propagation aux plugins
         },
-        (userId) => sessionManager.handleUserActive(userId),
         (userId) => sessionManager.handleUserInactive(userId, (id) => {
-            // ⚡ Destruction propre au timeout
             onAirManager.toggleState(id, false);
-            platformManager.destroyUserSession(id);
-            userManager.clearContext(id);
+            platforms.destroyUserSession(id);
+            featureManager.onUserInactive(id); // ⚡ Propagation aux plugins
         })
     );
 
-    // On passe simplement l'objet généré par le DispatcherManager
-    await platformManager.loadModules(app, dispatcherManager.getDispatchers(), (userId) => onAirManager.toggleState(userId, false));
+    // ⚡ Injection pour que les plugins s'attachent aux websockets
+    sockets.io.on('connection', (socket) => {
+        if (socket.request.session?.userId) featureManager.registerSocket(socket, socket.request.session.userId);
+    });
 
-    server.listen(config.PORT || 3000, () => console.log(`🚀 Focal SaaS OOP pleinement opérationnel.`));
+    // ⚡ On passe les dispatchers aggrégés du FeatureManager
+    await platforms.loadModules(app, featureManager.getAggregatedDispatchers(), (userId) => onAirManager.toggleState(userId, false));
+
+    server.listen(config.PORT || 3000, () => console.log(`🚀 Focal SaaS OOP/Plugin Architecture opérationnel.`));
 }
 
 startServer();
