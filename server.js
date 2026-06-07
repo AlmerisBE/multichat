@@ -1,7 +1,7 @@
 require('dotenv').config();
 
 // --- ENRICHISSEMENT GLOBAL DES LOGS AVEC DATE/HEURE ---
-const Logger = require('./core/Logger');
+const Logger = require('./core/utils/Logger');
 const originalLog = console.log;
 const originalWarn = console.warn;
 const originalError = console.error;
