@@ -4,7 +4,7 @@ class Logger {
      * @param {...any} args - Les arguments supplémentaires
      */
     static info(message, ...args) {
-        console.log(`[${new Date().toISOString()}] [INFO] ${message}`, ...args);
+        console.log(`[INFO] ${message}`, ...args);
     }
 
     /**
@@ -12,7 +12,7 @@ class Logger {
      * @param {...any} args - Les arguments supplémentaires
      */
     static warn(message, ...args) {
-        console.warn(`[${new Date().toISOString()}] [WARN] ${message}`, ...args);
+        console.warn(`[WARN] ${message}`, ...args);
     }
 
     /**
@@ -20,7 +20,7 @@ class Logger {
      * @param {...any} args - Les arguments supplémentaires
      */
     static error(message, ...args) {
-        console.error(`[${new Date().toISOString()}] [ERROR] ${message}`, ...args);
+        console.error(`[ERROR] ${message}`, ...args);
     }
 }
 
