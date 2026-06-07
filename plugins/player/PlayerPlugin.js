@@ -73,14 +73,16 @@ class PlayerPlugin extends BasePlugin {
                             
                             twitchClips = clipsRes.data.data.map((c, i) => {
                                 const thumb = c.thumbnail_url;
-                                const filename = (thumb.match(/tv\/(.+)-preview/) || [])[1] || thumb.split('/').pop().split('-preview')[0];
-                                let url = `https://production.assets.clips.twitchcdn.net/${filename}.mp4`;
+                                let url = thumb.split('-preview')[0] + '.mp4';
                                 const tk = gqlRes.data[i]?.data?.clip?.playbackAccessToken;
                                 if (tk && tk.signature) url += `?sig=${tk.signature}&token=${encodeURIComponent(tk.value)}`;
                                 return { type: 'twitch', id: url };
                             });
                         } catch (e) {
-                            twitchClips = clipsRes.data.data.map(c => ({ type: 'twitch', id: `https://production.assets.clips.twitchcdn.net/${c.thumbnail_url.split('/').pop().split('-preview')[0]}.mp4` }));
+                            twitchClips = clipsRes.data.data.map(c => ({
+                                type: 'twitch',
+                                id: c.thumbnail_url.split('-preview')[0] + '.mp4'
+                            }));
                         }
                     }
                 } catch(e) { console.error("[PlayerFeature] Erreur Twitch:", e.message); }
