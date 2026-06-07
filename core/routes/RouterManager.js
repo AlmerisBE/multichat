@@ -18,16 +18,16 @@ class RouterManager {
 
     getRouter() { return this.router; }
 
-_setupCoreRoutes() {
-        // Fichiers statiques
-        this.router.use('/css', express.static(path.join(__dirname, '../public/css')));
-        this.router.use('/js', express.static(path.join(__dirname, '../public/js')));
-        this.router.use('/components', express.static(path.join(__dirname, '../public/components')));
+    _setupCoreRoutes() {
+        // Fichiers statiques (Double remontée : ../../)
+        this.router.use('/css', express.static(path.join(__dirname, '../../public/css')));
+        this.router.use('/js', express.static(path.join(__dirname, '../../public/js')));
+        this.router.use('/components', express.static(path.join(__dirname, '../../public/components')));
 
-        // Pages HTML "Core"
-        this.router.get('/login', (req, res) => res.sendFile(path.join(__dirname, '../public/login.html')));
-        this.router.get('/', this._isAuthenticated, (req, res) => res.sendFile(path.join(__dirname, '../public/index.html')));
-        this.router.get('/platforms', this._isAuthenticated, (req, res) => res.sendFile(path.join(__dirname, '../public/platforms.html')));
+        // Pages HTML "Core" (Double remontée : ../../)
+        this.router.get('/login', (req, res) => res.sendFile(path.join(__dirname, '../../public/login.html')));
+        this.router.get('/', this._isAuthenticated, (req, res) => res.sendFile(path.join(__dirname, '../../public/index.html')));
+        this.router.get('/platforms', this._isAuthenticated, (req, res) => res.sendFile(path.join(__dirname, '../../public/platforms.html')));
 
         // ⚡ Injection des modules de domaine isolés
         require('../auth/authRoutes')(this.router, this.context, this._isAuthenticated);

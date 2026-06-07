@@ -1,4 +1,4 @@
-const BasePlugin = require('../../core/BasePlugin');
+const BasePlugin = require('../../core/plugins/BasePlugin');
 const express = require('express');
 const path = require('path');
 
