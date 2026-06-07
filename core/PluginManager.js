@@ -7,7 +7,9 @@ class PluginManager {
         for (const [name, isEnabled] of Object.entries(configPlugins)) {
             if (isEnabled) {
                 try {
-                    const PluginClass = require(`../plugins/${name}Plugin`);
+                    // On cherche le plugin dans son sous-dossier dédié (en minuscules)
+                    const folderName = name.toLowerCase();
+                    const PluginClass = require(`../plugins/${folderName}/${name}Plugin`);
                     this.plugins.push(new PluginClass(this.context));
                     console.log(`[PluginManager] 🧩 Plugin chargé : ${name}Plugin`);
                 } catch (err) {

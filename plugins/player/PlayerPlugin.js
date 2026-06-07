@@ -1,26 +1,20 @@
-const BasePlugin = require('../core/BasePlugin');
+const BasePlugin = require('../../core/BasePlugin');
+const express = require('express');
 const path = require('path');
 const axios = require('axios');
 const { google } = require('googleapis');
 
 class PlayerPlugin extends BasePlugin {
     registerRoutes(router, isAuthenticated) {
-        router.get('/player-admin', isAuthenticated, (req, res) => res.sendFile(path.join(__dirname, '../public/player-admin.html')));
+        router.use('/assets/player', express.static(path.join(__dirname, 'public')));
         
-        // --- API Admin ---
-        router.get('/api/players', isAuthenticated, async (req, res) => {
-            res.json(await this.context.db.getPlayerConfigsByUser(req.session.userId));
-        });
-
+        // --- API Admin & Vue ---
+        router.get('/player-admin', isAuthenticated, (req, res) => res.sendFile(path.join(__dirname, 'public/player-admin.html')));
+        router.get('/api/players', isAuthenticated, async (req, res) => res.json(await this.context.db.getPlayerConfigsByUser(req.session.userId)));
         router.post('/api/players', isAuthenticated, async (req, res) => {
-            const { name, twitchChannel, youtubePlaylistId } = req.body;
-            try {
-                res.json({ success: true, ...await this.context.db.createPlayerConfig(req.session.userId, name, twitchChannel, youtubePlaylistId) });
-            } catch (err) {
-                res.status(err.message.includes('UNIQUE') ? 400 : 500).json({ error: err.message });
-            }
+            try { res.json({ success: true, ...await this.context.db.createPlayerConfig(req.session.userId, req.body.name, req.body.twitchChannel, req.body.youtubePlaylistId) }); }
+            catch (err) { res.status(err.message.includes('UNIQUE') ? 400 : 500).json({ error: err.message }); }
         });
-
         router.delete('/api/players/:id', isAuthenticated, async (req, res) => {
             await this.context.db.deletePlayerConfig(req.session.userId, req.params.id);
             res.json({ success: true });
@@ -30,7 +24,7 @@ class PlayerPlugin extends BasePlugin {
         router.get('/widget/player/:uuid', async (req, res) => {
             const config = await this.context.db.getPlayerConfigByUuid(req.params.uuid);
             if (!config) return res.status(404).send("Invalide.");
-            res.sendFile(path.join(__dirname, '../public/player.html'));
+            res.sendFile(path.join(__dirname, 'public/player.html'));
         });
 
         router.get('/api/widget/media/:uuid', async (req, res) => {
@@ -95,4 +89,4 @@ class PlayerPlugin extends BasePlugin {
         return { twitchClips, youtubeVideos };
     }
 }
-module.exports = PlayerFeature;
+module.exports = PlayerPlugin;

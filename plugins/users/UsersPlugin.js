@@ -1,4 +1,5 @@
-const BasePlugin = require('../core/BasePlugin');
+const BasePlugin = require('../../core/BasePlugin');
+const express = require('express');
 const path = require('path');
 
 class UsersPlugin extends BasePlugin {
@@ -13,7 +14,8 @@ class UsersPlugin extends BasePlugin {
     }
 
     registerRoutes(router, isAuthenticated) {
-        router.get('/users', isAuthenticated, (req, res) => res.sendFile(path.join(__dirname, '../public/users.html')));
+        router.use('/assets/users', express.static(path.join(__dirname, 'public')));
+        router.get('/users', isAuthenticated, (req, res) => res.sendFile(path.join(__dirname, 'public/users.html')));
     }
 
     getDispatchers() {

@@ -1,9 +1,11 @@
-const BasePlugin = require('../core/BasePlugin');
+const BasePlugin = require('../../core/BasePlugin');
+const express = require('express');
 const path = require('path');
 
 class ActivityPlugin extends BasePlugin {
     registerRoutes(router, isAuthenticated) {
-        router.get('/activity', isAuthenticated, (req, res) => res.sendFile(path.join(__dirname, '../public/activity.html')));
+        router.use('/assets/activity', express.static(path.join(__dirname, 'public')));
+        router.get('/activity', isAuthenticated, (req, res) => res.sendFile(path.join(__dirname, 'public/activity.html')));
     }
 
     registerSocket(socket, userId) {
