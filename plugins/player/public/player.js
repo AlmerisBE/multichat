@@ -74,9 +74,7 @@ function playMedia(media) {
     const ytDOM = document.getElementById('yt-player');
     
     twitchPlayer.classList.add('hidden');
-    twitchPlayer.pause();
-    twitchPlayer.removeAttribute('src'); // On vide proprement la balise
-    twitchPlayer.load();
+    twitchPlayer.src = ''; // On vide proprement l'iframe
     
     if (ytDOM) ytDOM.classList.add('hidden');
     if (ytPlayer && typeof ytPlayer.stopVideo === 'function') ytPlayer.stopVideo();
@@ -88,37 +86,17 @@ function playMedia(media) {
     } else if (media.type === 'twitch') {
         twitchPlayer.classList.remove('hidden');
         
-        console.log("[Focal] 🔗 Tentative de lecture Twitch :", media.id);
-        twitchPlayer.src = media.id;
+        console.log("[Focal] 🔗 Tentative de lecture Twitch Iframe :", media.id);
         
-        const playPromise = twitchPlayer.play();
-        if (playPromise !== undefined) {
-            playPromise.catch(e => {
-                // On ignore l'erreur "AbortError" qui est normale quand on zappe manuellement
-                if (e.name === "AbortError") return; 
-                
-                console.error(`[Focal] Échec lecture Twitch :`, e.message);
-                
-                // On affiche l'URL qui a planté directement sur l'écran d'OBS
-                document.body.innerHTML += `
-                    <div class="error-toast" style="position:absolute; bottom:20px; left:20px; background:rgba(230,33,23,0.9); color:white; padding:15px; border-radius:8px; z-index:9999; word-break: break-all; max-width: 80%;">
-                        <b>Erreur Twitch CDN</b><br>
-                        <a href="${media.id}" target="_blank" style="color:#00ffcc;">${media.id}</a>
-                    </div>`;
-
-                if (!zapTimer) zapTimer = setTimeout(() => {
-                    document.querySelectorAll('.error-toast').forEach(el => el.remove());
-                    launchNextRandomMedia();
-                }, 4000); 
-            });
-        }
+        // ⚡ Utilisation de l'Iframe officielle (Gère tous les formats de CDN automatiquement)
+        const domain = window.location.hostname;
+        twitchPlayer.src = `https://clips.twitch.tv/embed?clip=${media.id}&parent=${domain}&autoplay=true`;
+        
+        // ⚡ Planification du passage à la vidéo suivante via la durée exacte (+2s de marge de chargement)
+        const durationMs = (media.duration * 1000) + 2000;
+        
+        zapTimer = setTimeout(() => {
+            launchNextRandomMedia();
+        }, durationMs);
     }
 }
-
-twitchPlayer.addEventListener('ended', () => launchNextRandomMedia());
-twitchPlayer.addEventListener('error', () => {
-    if (!zapTimer) {
-        console.warn("[Focal] La source vidéo Twitch a été rejetée. Zapping...");
-        zapTimer = setTimeout(launchNextRandomMedia, 4000);
-    }
-});

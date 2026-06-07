@@ -52,6 +52,7 @@ class PlayerPlugin extends BasePlugin {
         }
 
         // Twitch (GQL)
+        // Twitch (API Helix Standard)
         if (config.twitch_channel) {
             let twTokens = await this.context.db.getTokens(userId, 'twitch');
             if (twTokens && twTokens.access_token) {
@@ -64,31 +65,13 @@ class PlayerPlugin extends BasePlugin {
                     });
                     
                     if (clipsRes.data.data) {
-                        try {
-                            const gqlPayload = clipsRes.data.data.map(c => ({
-                                operationName: "VideoAccessToken_Clip", variables: { slug: c.id },
-                                extensions: { persistedQuery: { version: 1, sha256Hash: "36b89d2507fce29e5ca551df756d27c1cfe079e2609642b4390aa4c35796eb11" } }
-                            }));
-                            const gqlRes = await axios.post('https://gql.twitch.tv/gql', gqlPayload, { headers: { 'Client-ID': 'kimne78kx3ncx6brgo4mv6wki5h1ko' } });
-                            
-                            twitchClips = clipsRes.data.data.map((c, i) => {
-                                const thumb = c.thumbnail_url;
-                                
-                                // Regex universelle pour Twitch CDN (Ancien et Nouveau format VAP)
-                                // Nettoie "-preview-480x272.jpg" OU "-480x272.jpg" pour récupérer la source .mp4
-                                let url = thumb.replace(/-preview-.*\.jpg$/, '.mp4').replace(/-[0-9]+x[0-9]+\.jpg$/, '.mp4');
-                                
-                                const tk = gqlRes.data[i]?.data?.clip?.playbackAccessToken;
-                                if (tk && tk.signature) url += `?sig=${tk.signature}&token=${encodeURIComponent(tk.value)}`;
-                                return { type: 'twitch', id: url };
-                            });
-                        } catch (e) {
-                            // On applique aussi la regex de sécurité au fallback
-                            twitchClips = clipsRes.data.data.map(c => ({ 
-                                type: 'twitch', 
-                                id: c.thumbnail_url.replace(/-preview-.*\.jpg$/, '.mp4').replace(/-[0-9]+x[0-9]+\.jpg$/, '.mp4')
-                            }));
-                        }
+                        // ⚡ KISS : Fini les requêtes GQL et les Regex hasardeuses. 
+                        // On garde juste l'ID du clip et sa durée exacte.
+                        twitchClips = clipsRes.data.data.map(c => ({
+                            type: 'twitch',
+                            id: c.id,          // Le slug unique du clip (ex: AwkwardMelon...)
+                            duration: c.duration // Durée en secondes fournie par l'API
+                        }));
                     }
                 } catch(e) { console.error("[PlayerFeature] Erreur Twitch:", e.message); }
             }
