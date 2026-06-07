@@ -103,6 +103,9 @@ class FocalApp {
             (userId) => {
                 this.sessionManager.handleUserActive(userId);
                 this.pluginManager.onUserActive(userId);
+                
+                // Réveille les machines matérielles si le serveur a redémarré
+                this.platforms.initializeUserSession(userId);
             },
             (userId) => this.sessionManager.handleUserInactive(userId, (id) => {
                 this.onAirManager.toggleState(id, false);
