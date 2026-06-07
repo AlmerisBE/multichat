@@ -69,9 +69,9 @@ h1 {
 .hidden { display: none !important; }
 
 /* Scrollbars */
-.user-list::-webkit-scrollbar, .chat-messages::-webkit-scrollbar { width: 6px; }
-.user-list::-webkit-scrollbar-track, .chat-messages::-webkit-scrollbar-track { background: rgba(0, 0, 0, 0.1); }
-.user-list::-webkit-scrollbar-thumb, .chat-messages::-webkit-scrollbar-thumb { background: var(--almeris-bright); border-radius: 3px; }
+.viewer-list::-webkit-scrollbar, .chat-messages::-webkit-scrollbar { width: 6px; }
+.viewer-list::-webkit-scrollbar-track, .chat-messages::-webkit-scrollbar-track { background: rgba(0, 0, 0, 0.1); }
+.viewer-list::-webkit-scrollbar-thumb, .chat-messages::-webkit-scrollbar-thumb { background: var(--almeris-bright); border-radius: 3px; }
 
 /* ==========================================================================
    🎛️ 3. COMPOSANTS INTERFACES LATÉRAUX (Sidebar Verticale)
@@ -373,7 +373,7 @@ h1 {
 /* ==========================================================================
    👥 6. MODULE : GESTION DES SPECTATEURS ACTIFS (/users)
    ========================================================================== */
-.user-list {
+.viewer-list {
     list-style: none;
     padding: 0;
     margin: 0;
@@ -387,7 +387,7 @@ h1 {
     padding-right: 6px;
 }
 
-.user-card {
+.viewer-card {
     background: var(--almeris-medium);
     padding: 10px 15px;
     border-radius: 6px;
@@ -398,18 +398,18 @@ h1 {
     transition: all 0.2s ease;
 }
 
-.user-info {
+.viewer-info {
     display: flex;
     align-items: center;
     gap: 10px;
 }
 
-.user-card .user-name {
+.viewer-card .viewer-name {
     font-weight: 600;
     color: var(--text-pure);
 }
 
-.user-card:hover {
+.viewer-card:hover {
     border-color: #00ffcc;
     transform: translateY(-2px);
     box-shadow: 0 4px 12px rgba(0, 255, 204, 0.15);
@@ -624,8 +624,8 @@ body.obs-mode.page-chat .chat-container {
     margin-bottom: 5px;
 }
 
-/* 👥 Spécificités : Liste des spectateurs OBS (.page-users) */
-body.obs-mode.page-users .stats-bar {
+/* 👥 Spécificités : Liste des spectateurs OBS (.page-viewers) */
+body.obs-mode.page-viewers .stats-bar {
     display: flex !important;
     background: var(--almeris-dark);
     border-radius: 6px;
@@ -635,21 +635,21 @@ body.obs-mode.page-users .stats-bar {
     border-left: 4px solid #00ffcc;
     box-shadow: none;
 }
-body.obs-mode.page-users .search-box {
+body.obs-mode.page-viewers .search-box {
     padding: 10px 14px;
     font-size: 0.9rem;
     margin-bottom: 12px;
 }
-body.obs-mode.page-users .user-list {
+body.obs-mode.page-viewers .viewer-list {
     display: flex;
     flex-direction: column;
     gap: 8px;
 }
-body.obs-mode.page-users .user-card {
+body.obs-mode.page-viewers .viewer-card {
     padding: 8px 12px;
     border-radius: 5px;
 }
-body.obs-mode.page-users .user-card .user-name {
+body.obs-mode.page-viewers .viewer-card .viewer-name {
     font-size: 0.9rem;
 }
 

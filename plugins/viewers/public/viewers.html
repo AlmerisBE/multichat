@@ -1,30 +1,22 @@
 <!DOCTYPE html>
 <html lang="fr">
-
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Focal - Spectateurs</title>
     <link rel="stylesheet" href="/css/style.css">
-
     <script>
         const urlParams = new URLSearchParams(window.location.search);
         if (urlParams.get('obs') === 'true') {
             document.documentElement.classList.add('obs-layout');
-            window.addEventListener('DOMContentLoaded', () => {
-                document.body.classList.add('obs-mode');
-            });
+            window.addEventListener('DOMContentLoaded', () => document.body.classList.add('obs-mode'));
         }
     </script>
 </head>
-
-<body class="page-users">
-
+<body class="page-viewers">
     <div id="navbar-placeholder"></div>
-
     <main class="main-content">
         <div class="content-wrapper">
-
             <div class="stats-bar">
                 <span class="stats-text">Total Actifs : <span id="total-count">0</span></span>
                 <button id="onair-toggle" class="onair-btn" aria-label="Statut du stream et contrôle manuel">
@@ -32,30 +24,22 @@
                     <span class="onair-label">HORS LIGNE</span>
                 </button>
             </div>
-
-            <input type="text" id="search" class="search-box" placeholder="Rechercher un spectateur Focal...">
-
-            <ul id="users-grid" class="user-list"></ul>
-            
+            <input type="text" id="search" class="search-box" placeholder="Rechercher un spectateur...">
+            <ul id="viewers-grid" class="viewer-list"></ul>
         </div>
-
-        <template id="user-row-template">
-            <li class="user-card">
-                <div class="user-info">
-                    <i class="bi bi-person-fill user-avatar"></i>
-                    <span class="user-name"></span>
+        <template id="viewer-row-template">
+            <li class="viewer-card">
+                <div class="viewer-info">
+                    <i class="bi bi-person-fill viewer-avatar"></i>
+                    <span class="viewer-name"></span>
                     <small class="last-seen-tag"></small>
                 </div>
-                <span class="platform-badge">
-                    <i class="platform-icon bi"></i>
-                </span>
+                <span class="platform-badge"><i class="platform-icon bi"></i></span>
             </li>
         </template>
     </main>
-
     <script src="/socket.io/socket.io.js"></script>
     <script src="/js/AppCore.js"></script>
-    <script src="/assets/users/users.js"></script>
+    <script src="/assets/viewers/viewers.js"></script>
 </body>
-
 </html>

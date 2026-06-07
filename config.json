@@ -21,9 +21,9 @@
     "apiRoutes": true,
     "widgetRoutes": true
   },
-  "plugins": {
+"plugins": {
     "Chat": true,
-    "Users": true,
+    "Viewers": true,
     "Activity": true,
     "Player": true
   }

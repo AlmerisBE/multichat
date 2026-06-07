@@ -10,9 +10,5 @@ module.exports = (router, context, isAuthenticated) => {
     // Vues HTML
     router.get('/login', (req, res) => res.sendFile(path.join(__dirname, '../public/login.html')));
     router.get('/', isAuthenticated, (req, res) => res.sendFile(path.join(__dirname, '../public/index.html')));
-    router.get('/chat', isAuthenticated, (req, res) => res.sendFile(path.join(__dirname, '../public/chat.html')));
-    router.get('/users', isAuthenticated, (req, res) => res.sendFile(path.join(__dirname, '../public/users.html')));
-    router.get('/activity', isAuthenticated, (req, res) => res.sendFile(path.join(__dirname, '../public/activity.html')));
-    router.get('/player-admin', isAuthenticated, (req, res) => res.sendFile(path.join(__dirname, '../public/player-admin.html')));
     router.get('/platforms', isAuthenticated, (req, res) => res.sendFile(path.join(__dirname, '../public/platforms.html')));
 };

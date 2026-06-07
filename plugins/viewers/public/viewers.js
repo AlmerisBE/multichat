@@ -1,12 +1,9 @@
-// --- LOGIQUE CLIENT - GESTION DES SPECTATEURS (Allégée via AppCore) ---
-
 let allViewers = [];
 const searchInput = document.getElementById('search');
 const totalCountSpan = document.getElementById('total-count');
-const usersGrid = document.getElementById('users-grid');
-const userTemplate = document.getElementById('user-row-template');
+const viewersGrid = document.getElementById('viewers-grid');
+const viewerTemplate = document.getElementById('viewer-row-template');
 
-// Écoute de la liste mise à jour via le socket central d'AppCore
 appCore.socket.on('member-list-update', (data) => {
     allViewers = data.viewers || data; 
     if (totalCountSpan) {
@@ -16,32 +13,31 @@ appCore.socket.on('member-list-update', (data) => {
 });
 
 function renderList(viewers) {
-    if (!usersGrid || !userTemplate) return;
+    if (!viewersGrid || !viewerTemplate) return;
 
-    usersGrid.innerHTML = '';
+    viewersGrid.innerHTML = '';
     const sortedViewers = [...viewers].sort((a, b) => (b.lastSeen || 0) - (a.lastSeen || 0));
 
     sortedViewers.forEach(viewer => {
-        const clone = document.importNode(userTemplate.content, true);
-        const userCard = clone.querySelector('.user-card');
+        const clone = document.importNode(viewerTemplate.content, true);
+        const viewerCard = clone.querySelector('.viewer-card');
         
-        userCard.setAttribute('data-name', viewer.name.toLowerCase());
-        if (viewer.lastSeen) userCard.setAttribute('data-timestamp', viewer.lastSeen);
+        viewerCard.setAttribute('data-name', viewer.name.toLowerCase());
+        if (viewer.lastSeen) viewerCard.setAttribute('data-timestamp', viewer.lastSeen);
 
-        // Liaison de style et icône via AppCore
-        appCore.applyPlatformStyle(userCard, viewer.platform);
-        userCard.querySelector('.user-name').textContent = viewer.name;
+        appCore.applyPlatformStyle(viewerCard, viewer.platform);
+        viewerCard.querySelector('.viewer-name').textContent = viewer.name;
 
-        usersGrid.appendChild(userCard);
+        viewersGrid.appendChild(viewerCard);
     });
     
     updateTimeTags();
-    filterUsers(searchInput ? searchInput.value : '');
+    filterViewers(searchInput ? searchInput.value : '');
 }
 
 function updateTimeTags() {
-    if (!usersGrid) return;
-    const cards = usersGrid.getElementsByClassName('user-card');
+    if (!viewersGrid) return;
+    const cards = viewersGrid.getElementsByClassName('viewer-card');
     const now = Date.now();
 
     Array.from(cards).forEach(card => {
@@ -57,10 +53,10 @@ function updateTimeTags() {
 
 setInterval(updateTimeTags, 30000);
 
-function filterUsers(query) {
-    if (!usersGrid) return;
+function filterViewers(query) {
+    if (!viewersGrid) return;
     const cleanQuery = query.toLowerCase().trim();
-    const cards = usersGrid.getElementsByClassName('user-card');
+    const cards = viewersGrid.getElementsByClassName('viewer-card');
     Array.from(cards).forEach(card => {
         const name = card.getAttribute('data-name');
         if (!cleanQuery || name.includes(cleanQuery)) card.classList.remove('hidden');
@@ -69,5 +65,5 @@ function filterUsers(query) {
 }
 
 if (searchInput) {
-    searchInput.addEventListener('input', (e) => filterUsers(e.target.value));
+    searchInput.addEventListener('input', (e) => filterViewers(e.target.value));
 }
