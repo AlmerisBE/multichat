@@ -1,7 +1,7 @@
-const FeatureModule = require('../core/FeatureModule');
+const BasePlugin = require('../core/BasePlugin');
 const path = require('path');
 
-class ActivityFeature extends FeatureModule {
+class ActivityPlugin extends BasePlugin {
     registerRoutes(router, isAuthenticated) {
         router.get('/activity', isAuthenticated, (req, res) => res.sendFile(path.join(__dirname, '../public/activity.html')));
     }
@@ -22,4 +22,4 @@ class ActivityFeature extends FeatureModule {
         };
     }
 }
-module.exports = ActivityFeature;
+module.exports = ActivityPlugin;

@@ -1,7 +1,7 @@
-const FeatureModule = require('../core/FeatureModule');
+const BasePlugin = require('../core/BasePlugin');
 const path = require('path');
 
-class ChatFeature extends FeatureModule {
+class ChatPlugin extends BasePlugin {
     registerRoutes(router, isAuthenticated) {
         router.get('/chat', isAuthenticated, (req, res) => res.sendFile(path.join(__dirname, '../public/chat.html')));
     }
@@ -12,4 +12,4 @@ class ChatFeature extends FeatureModule {
         };
     }
 }
-module.exports = ChatFeature;
+module.exports = ChatPlugin;

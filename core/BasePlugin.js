@@ -1,7 +1,7 @@
 /**
  * Interface abstraite pour tous les modules de fonctionnalités (Plugins).
  */
-class FeatureModule {
+class BasePlugin {
     /**
      * @param {Object} context - { db, sockets, onAirManager, config }
      */
@@ -25,4 +25,4 @@ class FeatureModule {
     onUserInactive(userId) {}
 }
 
-module.exports = FeatureModule;
+module.exports = BasePlugin;

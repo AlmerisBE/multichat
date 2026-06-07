@@ -8,8 +8,8 @@ class RouterManager {
         this.router = express.Router();
         this._setupCoreRoutes();
         
-        // ⚡ INJECTION : On demande au FeatureManager de brancher ses propres routes
-        this.context.featureManager.registerRoutes(this.router, this._isAuthenticated);
+        // ⚡ INJECTION : On demande au PluginManager de brancher ses propres routes
+        this.context.pluginManager.registerRoutes(this.router, this._isAuthenticated);
     }
 
     _isAuthenticated = (req, res, next) => {

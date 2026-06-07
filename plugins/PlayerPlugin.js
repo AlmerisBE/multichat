@@ -1,9 +1,9 @@
-const FeatureModule = require('../core/FeatureModule');
+const FeatureModule = require('../core/BasePlugin');
 const path = require('path');
 const axios = require('axios');
 const { google } = require('googleapis');
 
-class PlayerFeature extends FeatureModule {
+class PlayerPlugin extends BasePlugin {
     registerRoutes(router, isAuthenticated) {
         router.get('/player-admin', isAuthenticated, (req, res) => res.sendFile(path.join(__dirname, '../public/player-admin.html')));
         

@@ -1,7 +1,7 @@
-const FeatureModule = require('../core/FeatureModule');
+const BasePlugin = require('../core/BasePlugin');
 const path = require('path');
 
-class UsersFeature extends FeatureModule {
+class UsersPlugin extends BasePlugin {
     constructor(context) {
         super(context);
         this.activeViewersDB = new Map(); 
@@ -35,7 +35,7 @@ class UsersFeature extends FeatureModule {
     }
 
     onUserInactive(userId) {
-        this.activeViewersDB.delete(userId); // Purge de la RAM
+        this.activeViewersDB.delete(userId);
     }
 }
-module.exports = UsersFeature;
+module.exports = UsersPlugin;
