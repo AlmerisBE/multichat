@@ -6,8 +6,8 @@ const SocketManager = require('./sockets/SocketManager');
 const PlatformManager = require('./platforms/PlatformManager');
 const SessionManager = require('./auth/SessionManager');
 const OnAirManager = require('./platforms/OnAirManager');
-const RouterManager = require('./RouterManager');
-const PluginManager = require('./PluginManager');
+const RouterManager = require('./routes/RouterManager');
+const PluginManager = require('./plugins/PluginManager');
 const EventBus = require('./events/EventBus');
 const Logger = require('./utils/Logger');
 

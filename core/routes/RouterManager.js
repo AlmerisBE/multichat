@@ -30,8 +30,8 @@ _setupCoreRoutes() {
         this.router.get('/platforms', this._isAuthenticated, (req, res) => res.sendFile(path.join(__dirname, '../public/platforms.html')));
 
         // ⚡ Injection des modules de domaine isolés
-        require('./auth/authRoutes')(this.router, this.context, this._isAuthenticated);
-        require('./platforms/platformRoutes')(this.router, this.context, this._isAuthenticated);
+        require('../auth/authRoutes')(this.router, this.context, this._isAuthenticated);
+        require('../platforms/platformRoutes')(this.router, this.context, this._isAuthenticated);
     }
 }
 module.exports = RouterManager;
