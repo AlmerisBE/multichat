@@ -4,8 +4,8 @@ const TwitchEventManager = require('./TwitchEventManager');
 const Logger = require('../../core/utils/Logger');
 
 class TwitchPlatform extends BasePlatform {
-    constructor(config) {
-        super('twitch', config);
+    constructor(config, context, userId = null) {
+        super('twitch', config, context, userId);
         
         // 🧱 COMPOSITION ORIENTÉE OBJET : Instanciation des deux sous-gérants spécialisés
         this.oauthManager = new TwitchOAuthManager(config);

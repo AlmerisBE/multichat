@@ -8,6 +8,7 @@ const SessionManager = require('./auth/SessionManager');
 const OnAirManager = require('./platforms/OnAirManager');
 const RouterManager = require('./RouterManager');
 const PluginManager = require('./PluginManager');
+const EventBus = require('./events/EventBus');
 const Logger = require('./utils/Logger');
 
 class FocalApp {
@@ -45,28 +46,31 @@ class FocalApp {
      * @private
      */
     _initializeManagers() {
+        this.eventBus = new EventBus(); // ⚡ Création du Bus Global
         this.sockets = new SocketManager(this.httpServer);
-        this.platforms = new PlatformManager(this.config);
-        this.sessionManager = new SessionManager();
         
-        // Mock basique remplaçant l'ancien UserManager pour la démo de l'état OnAir
-        this.onAirManager = new OnAirManager(this.platforms, {
-            states: new Map(),
-            getOnAirState: function(id) { return this.states.get(id) || false; },
-            setOnAirState: function(id, st) { this.states.set(id, st); }
-        }, this.sockets);
-
-        // Assemblage du contexte injecté dans les plugins
+        // Le contexte global est créé en premier !
         this.appContext = { 
             db, 
             sockets: this.sockets, 
-            onAirManager: this.onAirManager, 
-            platforms: this.platforms, 
+            eventBus: this.eventBus, 
             config: this.config 
         };
 
+        // OnAirManager prend désormais eventBus
+        this.onAirManager = new OnAirManager({
+            states: new Map(),
+            getOnAirState: function(id) { return this.states.get(id) || false; },
+            setOnAirState: function(id, st) { this.states.set(id, st); }
+        }, this.sockets, this.eventBus);
+        this.appContext.onAirManager = this.onAirManager;
+
+        // PlatformManager prend le contexte global
+        this.platforms = new PlatformManager(this.config, this.appContext);
+        this.appContext.platforms = this.platforms;
+
         this.pluginManager = new PluginManager(this.appContext, this.config.plugins);
-        this.appContext.pluginManager = this.pluginManager; // Ajout au contexte une fois instancié
+        this.appContext.pluginManager = this.pluginManager;
     }
 
     /**
@@ -127,11 +131,7 @@ class FocalApp {
      * @private
      */
     async _loadPluginDependencies() {
-        await this.platforms.loadModules(
-            this.expressApp, 
-            this.pluginManager.getAggregatedDispatchers(), 
-            (userId) => this.onAirManager.toggleState(userId, false)
-        );
+        await this.platforms.loadModules(this.expressApp);
     }
 }
 

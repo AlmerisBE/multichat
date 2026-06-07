@@ -1,4 +1,4 @@
-const Logger = require('./utils/Logger');
+const Logger = require('../utils/Logger');
 
 class PluginManager {
     constructor(context, configPlugins) {
@@ -35,26 +35,6 @@ class PluginManager {
 
     onUserInactive(userId) {
         this.plugins.forEach(p => p.onUserInactive(userId));
-    }
-
-    /**
-     * Fusionne tous les dispatchers des plugins en un seul objet pour PlatformManager
-     */
-    getAggregatedDispatchers() {
-        const dispatchers = { message: [], event: [], members: [] };
-
-        this.plugins.forEach(p => {
-            const pd = p.getDispatchers();
-            if (pd.message) dispatchers.message.push(pd.message);
-            if (pd.event) dispatchers.event.push(pd.event);
-            if (pd.members) dispatchers.members.push(pd.members);
-        });
-
-        return {
-            message: (userId, msg) => dispatchers.message.forEach(fn => fn(userId, msg)),
-            event: async (userId, ev) => { for (const fn of dispatchers.event) await fn(userId, ev); },
-            members: (userId, payload) => dispatchers.members.forEach(fn => fn(userId, payload))
-        };
     }
 }
 

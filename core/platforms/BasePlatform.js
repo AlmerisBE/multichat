@@ -2,67 +2,76 @@ const EventEmitter = require('events');
 const Logger = require('../utils/Logger');
 
 class BasePlatform extends EventEmitter {
-    constructor(name, config) {
+    constructor(name, config, context, userId = null) {
         super();
         this.name = name;
         this.config = config;
+        this.context = context;
+        this.userId = userId;
         this.isOnAir = false;
+
+        // ⚡ Abonnements aux annonces globales (Uniquement pour les instances liées à un utilisateur)
+        if (this.userId && this.context && this.context.eventBus) {
+            this._onAirListener = (payload) => {
+                // On filtre : cette annonce concerne-t-elle le propriétaire de cette plateforme ?
+                if (payload.userId === this.userId) {
+                    if (payload.online && this.config.dependsOnAir) this.onAirWakeUp();
+                    else if (!payload.online && this.config.dependsOnAir) this.onAirSleep();
+                }
+            };
+            this.context.eventBus.on('onAirStatusChanged', this._onAirListener);
+        }
     }
 
-    /**
-     * @abstract Initialise les connexions de base, charge les tokens
-     */
-    async init() {
-        throw new Error(`[${this.name.toUpperCase()}] La méthode init() doit être implémentée.`);
-    }
+    async init() { throw new Error(`[${this.name}] init() non implémentée.`); }
+    connect() { throw new Error(`[${this.name}] connect() non implémentée.`); }
 
-    /**
-     * @abstract Démarre l'écoute passive ou active (IRC, Polling...) de la plateforme
-     */
-    connect() {
-        throw new Error(`[${this.name.toUpperCase()}] La méthode connect() doit être implémentée par la classe enfant.`);
-    }
-
-    /**
-     * Déclenche le réveil spécifique à la plateforme
-     */
     onAirWakeUp() {
         if (this.isOnAir) return true;
-        Logger.info(`[${this.name.toUpperCase()}] Signal On Air reçu. Réveil des services...`);
+        Logger.info(`[${this.name.toUpperCase()}] Signal On Air perçu. Réveil de la plateforme...`);
         this.isOnAir = true;
         return this._startLiveServices();
     }
 
-/**
-     * Déclenche la mise en sommeil et force l'arrêt des boucles enfants
-     */
     onAirSleep() {
-        // Même si la classe de base pense être déjà hors ligne,
-        // on exécute systématiquement l'extinction interne pour tuer les timeouts résiduels.
-        Logger.info(`[${this.name.toUpperCase()}] Signal Off Air / Veille traité.`);
+        Logger.info(`[${this.name.toUpperCase()}] Signal Off Air / Veille perçu.`);
         this.isOnAir = false;
         this._stopLiveServices();
     }
 
-    // Méthodes internes optionnelles à surcharger par les enfants
     _startLiveServices() { return true; }
     _stopLiveServices() {}
 
-    // Centralisation des émissions d'événements vers le orchestrateur
+    // ⚡ Redirection des émissions vers le Bus Global
     emitMessage(author, text, color = null) {
-        this.emit('message', { platform: this.name, author, text, color, timestamp: Date.now() });
+        if (!this.userId) return;
+        this.context.eventBus.emit('chatMessage', { userId: this.userId, msg: { platform: this.name, author, text, color, timestamp: Date.now() } });
     }
 
     emitMemberList(members) {
-        this.emit('members', { platform: this.name, members });
+        if (!this.userId) return;
+        this.context.eventBus.emit('memberListUpdate', { userId: this.userId, payload: { platform: this.name, members } });
     }
 
     emitEvent(type, username, detail_text = null) {
-        this.emit('event', { platform: this.name, type, username, detail_text, timestamp: Date.now() });
+        if (!this.userId) return;
+        this.context.eventBus.emit('streamEvent', { userId: this.userId, event: { platform: this.name, type, username, detail_text, timestamp: Date.now() } });
     }
 
     emitRollback() {
-        this.emit('rollback');
+        if (!this.userId) return;
+        this.context.eventBus.emit('rollbackOnAir', { userId: this.userId });
+    }
+
+    /**
+     * 🧹 GARBAGE COLLECTOR : Détruit les écouteurs pour éviter les fuites de mémoire
+     */
+    destroy() {
+        if (this.userId && this.context.eventBus) {
+            this.context.eventBus.off('onAirStatusChanged', this._onAirListener);
+        }
+        this.disconnect(); // Méthode enfant
+        this.removeAllListeners();
     }
 }
 

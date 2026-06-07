@@ -6,6 +6,14 @@ class ViewersPlugin extends BasePlugin {
     constructor(context) {
         super(context);
         this.activeViewersDB = new Map(); 
+        
+        this.context.eventBus.on('memberListUpdate', ({ userId, payload }) => {
+            this._processMembers(userId, payload.platform, payload.members);
+        });
+        
+        this.context.eventBus.on('chatMessage', ({ userId, msg }) => {
+            if (msg.author && msg.platform) this._processMembers(userId, msg.platform, [msg.author]);
+        });
     }
 
     _getViewerMap(userId) {

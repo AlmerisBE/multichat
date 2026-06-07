@@ -4,8 +4,8 @@ const YouTubeEventManager = require('./YouTubeEventManager');
 const Logger = require('../../core/utils/Logger');
 
 class YouTubePlatform extends BasePlatform {
-    constructor(config) {
-        super('youtube', config);
+    constructor(config, context, userId = null) {
+        super('youtube', config, context, userId);
 
         // Composition structurelle
         this.oauthManager = new YouTubeOAuthManager(config);

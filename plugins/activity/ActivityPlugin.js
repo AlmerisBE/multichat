@@ -3,6 +3,18 @@ const express = require('express');
 const path = require('path');
 
 class ActivityPlugin extends BasePlugin {
+    constructor(context) {
+        super(context);
+        this.context.eventBus.on('streamEvent', async ({ userId, event }) => {
+            await this.context.db.logStreamEvent(userId, event);
+            this.context.sockets.broadcastEvent(userId, event);
+
+            // Le Plugin d'Activité remonte l'info au Bus
+            if (event.type === 'live_online') this.context.onAirManager.toggleState(userId, true);
+            else if (event.type === 'live_offline') this.context.onAirManager.toggleState(userId, false);
+        });
+    }
+    
     registerRoutes(router, isAuthenticated) {
         router.use('/assets/activity', express.static(path.join(__dirname, 'public')));
         router.get('/activity', isAuthenticated, (req, res) => res.sendFile(path.join(__dirname, 'public/activity.html')));
