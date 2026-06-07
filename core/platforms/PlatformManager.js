@@ -1,3 +1,5 @@
+const Logger = require('../utils/Logger');
+
 class PlatformManager {
     constructor(config) {
         this.config = config;
@@ -17,7 +19,7 @@ class PlatformManager {
                 const masterInstance = new PlatformClass(platformConfig);
 
                 if (masterInstance.router) {
-                    console.log(`[PlatformManager] Montage du routeur OAuth Maître pour /auth/${name}`);
+                    Logger.info(`[PlatformManager] Montage du routeur OAuth Maître pour /auth/${name}`);
                     app.use(`/auth/${name}`, masterInstance.router);
 
                     // ⚡ MAGIE DU DÉCOUPLAGE : Le Maître OAuth délègue l'allumage aux sous-instances
@@ -38,15 +40,15 @@ class PlatformManager {
                 }
 
                 this.masterInstances.set(name, masterInstance);
-                console.log(`[PlatformManager] Squelette maître [${name.toUpperCase()}] raccordé.`);
+                Logger.info(`[PlatformManager] Squelette maître [${name.toUpperCase()}] raccordé.`);
             } catch (err) {
-                console.error(`[PlatformManager] Échec critique chargement [${name}] :`, err.message);
+                Logger.error(`[PlatformManager] Échec critique chargement [${name}] :`, err.message);
             }
         }
     }
 
     async initializeUserSession(userId) {
-        console.log(`[PlatformManager] Initialisation des connexions pour l'utilisateur ID: ${userId}...`);
+        Logger.info(`[PlatformManager] Initialisation des connexions pour l'utilisateur ID: ${userId}...`);
         if (this.userPlatforms.has(userId)) return true;
 
         const userMap = new Map();
@@ -65,7 +67,7 @@ class PlatformManager {
                 instance.on('members', (payload) => this.dispatchers.members(userId, payload));
                 instance.on('event', (payload) => this.dispatchers.event(userId, payload));
                 instance.on('rollback', () => {
-                    console.warn(`[PlatformManager] Rollback pour User ${userId} sur [${name}]`);
+                    Logger.warn(`[PlatformManager] Rollback pour User ${userId} sur [${name}]`);
                     instance.onAirSleep();
                     this.onRollback(userId);
                 });
@@ -77,13 +79,13 @@ class PlatformManager {
                 if (hasCredentials) {
                     instance.connect(userId);
                     atLeastOneReady = true;
-                    console.log(`[PlatformManager] Module [${name.toUpperCase()}] opérationnel pour User ${userId}.`);
+                    Logger.info(`[PlatformManager] Module [${name.toUpperCase()}] opérationnel pour User ${userId}.`);
                 } else {
-                    console.warn(`[PlatformManager] Module [${name.toUpperCase()}] en attente OAuth pour User ${userId}.`);
+                    Logger.warn(`[PlatformManager] Module [${name.toUpperCase()}] en attente OAuth pour User ${userId}.`);
                 }
                 userMap.set(name, instance);
             } catch (error) {
-                console.error(`[PlatformManager] Erreur initialisation User ${userId} sur [${name}] :`, error.message);
+                Logger.error(`[PlatformManager] Erreur initialisation User ${userId} sur [${name}] :`, error.message);
             }
         }
 
@@ -114,7 +116,7 @@ class PlatformManager {
         }
 
         if (online && !allOk) {
-            console.error(`[PlatformManager] Allumage avorté pour User ${userId}. Rollback...`);
+            Logger.error(`[PlatformManager] Allumage avorté pour User ${userId}. Rollback...`);
             activatedThisSession.forEach(inst => inst.onAirSleep());
             return false;
         }
@@ -132,20 +134,20 @@ class PlatformManager {
         const userMap = this.userPlatforms.get(userId);
         if (!userMap) return;
 
-        console.log(`[PlatformManager] 🧹 Purge mémoire en cours pour l'utilisateur ID: ${userId}`);
+        Logger.info(`[PlatformManager] 🧹 Purge mémoire en cours pour l'utilisateur ID: ${userId}`);
         
         for (const [name, instance] of userMap.entries()) {
             try {
                 instance.disconnect(); // Force l'arrêt des écoutes IRC, WebSockets et Polling
                 instance.removeAllListeners();
             } catch (e) {
-                console.error(`[PlatformManager] Erreur lors de la purge de [${name}] (User ${userId}) :`, e.message);
+                Logger.error(`[PlatformManager] Erreur lors de la purge de [${name}] (User ${userId}) :`, e.message);
             }
         }
 
         // Suppression de la référence pour libérer la RAM
         this.userPlatforms.delete(userId);
-        console.log(`[PlatformManager] ✅ Session de l'utilisateur ${userId} totalement effacée de la mémoire.`);
+        Logger.info(`[PlatformManager] ✅ Session de l'utilisateur ${userId} totalement effacée de la mémoire.`);
     }
 }
 

@@ -1,5 +1,6 @@
 const session = require('express-session');
 const SQLiteStore = require('connect-sqlite3')(session);
+const Logger = require('../utils/Logger');
 
 class SessionManager {
     constructor() {
@@ -35,7 +36,7 @@ class SessionManager {
         if (this.cleanupTimers.has(userId)) {
             clearTimeout(this.cleanupTimers.get(userId));
             this.cleanupTimers.delete(userId);
-            console.log(`[SessionManager] 👤 Utilisateur ${userId} de retour. Annulation de la purge mémoire.`);
+            Logger.info(`[SessionManager] 👤 Utilisateur ${userId} de retour. Annulation de la purge mémoire.`);
         }
     }
 
@@ -43,10 +44,10 @@ class SessionManager {
      * Démarre un compte à rebours de 10 minutes à la fermeture du dernier onglet
      */
     handleUserInactive(userId, onTimeoutCallback) {
-        console.log(`[SessionManager] 👻 Utilisateur ${userId} inactif (0 onglet). Lancement du timer de purge (10 min)...`);
+        Logger.info(`[SessionManager] 👻 Utilisateur ${userId} inactif (0 onglet). Lancement du timer de purge (10 min)...`);
         
         const timer = setTimeout(() => {
-            console.log(`[SessionManager] ⏳ Expiration de la période de grâce pour l'utilisateur ${userId}.`);
+            Logger.info(`[SessionManager] ⏳ Expiration de la période de grâce pour l'utilisateur ${userId}.`);
             
             // On exécute la routine de nettoyage passée par le serveur (Arrêt OnAir, destruction des sockets...)
             if (onTimeoutCallback) {

@@ -1,5 +1,6 @@
 const BaseOAuthPlatform = require('../../core/oauth/BaseOAuthPlatform');
 const { google } = require('googleapis');
+const Logger = require('../../core/utils/Logger');
 
 class YouTubeOAuthManager extends BaseOAuthPlatform {
     constructor(config) {
@@ -32,7 +33,7 @@ class YouTubeOAuthManager extends BaseOAuthPlatform {
      */
     _setupTokenRefreshListener() {
         this.oauth2Client.on('tokens', async (newTokens) => {
-            console.log("[YOUTUBE-OAUTH] 🔄 Un nouveau jeton d'accès a été généré automatiquement par Google.");
+            Logger.info("[YOUTUBE-OAUTH] 🔄 Un nouveau jeton d'accès a été généré automatiquement par Google.");
             this.tokens = { ...this.tokens, ...newTokens };
             
             try {
@@ -40,9 +41,9 @@ class YouTubeOAuthManager extends BaseOAuthPlatform {
                 // Par défaut, on met à jour les tokens de la session active.
                 const db = require('../../core/database/DatabaseManager');
                 await db.saveTokens(1, 'youtube', this.tokens);
-                console.log("[YOUTUBE-OAUTH] 💾 Nouveau jeton sauvegardé avec succès en base SQLite.");
+                Logger.info("[YOUTUBE-OAUTH] 💾 Nouveau jeton sauvegardé avec succès en base SQLite.");
             } catch (err) {
-                console.error("[YOUTUBE-OAUTH] Échec de la sauvegarde du jeton rafraîchi :", err.message);
+                Logger.error("[YOUTUBE-OAUTH] Échec de la sauvegarde du jeton rafraîchi :", err.message);
             }
         });
     }
@@ -72,10 +73,10 @@ class YouTubeOAuthManager extends BaseOAuthPlatform {
             // 🔒 RECTIFIÉ : Liaison étanche avec l'ID utilisateur
             await db.saveTokens(userId, 'youtube', tokens);
             
-            console.log(`[YOUTUBE-OAUTH] ✅ Authentification Google OAuth validée pour l'utilisateur ${userId}`);
+            Logger.info(`[YOUTUBE-OAUTH] ✅ Authentification Google OAuth validée pour l'utilisateur ${userId}`);
             return true;
         } catch (error) {
-            console.error("[YOUTUBE-OAUTH] Échec de l'échange du code d'accès Google :", error.message);
+            Logger.error("[YOUTUBE-OAUTH] Échec de l'échange du code d'accès Google :", error.message);
             return false;
         }
     }

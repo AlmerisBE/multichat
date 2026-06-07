@@ -1,4 +1,5 @@
 const EventEmitter = require('events');
+const Logger = require('../utils/Logger');
 
 class BasePlatform extends EventEmitter {
     constructor(name, config) {
@@ -27,7 +28,7 @@ class BasePlatform extends EventEmitter {
      */
     onAirWakeUp() {
         if (this.isOnAir) return true;
-        console.log(`[${this.name.toUpperCase()}] Signal On Air reçu. Réveil des services...`);
+        Logger.info(`[${this.name.toUpperCase()}] Signal On Air reçu. Réveil des services...`);
         this.isOnAir = true;
         return this._startLiveServices();
     }
@@ -38,7 +39,7 @@ class BasePlatform extends EventEmitter {
     onAirSleep() {
         // Même si la classe de base pense être déjà hors ligne,
         // on exécute systématiquement l'extinction interne pour tuer les timeouts résiduels.
-        console.log(`[${this.name.toUpperCase()}] Signal Off Air / Veille traité.`);
+        Logger.info(`[${this.name.toUpperCase()}] Signal Off Air / Veille traité.`);
         this.isOnAir = false;
         this._stopLiveServices();
     }

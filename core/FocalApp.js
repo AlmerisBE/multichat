@@ -8,6 +8,7 @@ const SessionManager = require('./auth/SessionManager');
 const OnAirManager = require('./platforms/OnAirManager');
 const RouterManager = require('./RouterManager');
 const PluginManager = require('./PluginManager');
+const Logger = require('./utils/Logger');
 
 class FocalApp {
     /**
@@ -25,7 +26,7 @@ class FocalApp {
      * Point d'entrée principal : Orchestre toutes les étapes d'amorçage
      */
     async start() {
-        console.log("[FocalApp] 🚀 Séquence d'amorçage initiée...");
+        Logger.info("[FocalApp] 🚀 Séquence d'amorçage initiée...");
 
         this._initializeManagers();
         this._setupMiddlewares();
@@ -35,7 +36,7 @@ class FocalApp {
 
         const port = this.config.PORT || 3000;
         this.httpServer.listen(port, () => {
-            console.log(`[FocalApp] ✅ Focal SaaS (OOP/Plugin) opérationnel sur le port ${port}.`);
+            Logger.info(`[FocalApp] ✅ Focal SaaS (OOP/Plugin) opérationnel sur le port ${port}.`);
         });
     }
 

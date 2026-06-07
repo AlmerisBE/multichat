@@ -1,4 +1,5 @@
 const { Server } = require('socket.io');
+const Logger = require('../utils/Logger');
 
 class SocketManager {
     constructor(httpServer) {
@@ -33,7 +34,7 @@ class SocketManager {
                 onUserActive(userId);
             }
 
-            console.log(`[SocketManager] 👥 Connexion. (${roomSockets.length} onglet(s) pour l'utilisateur ${userId})`);
+            Logger.info(`[SocketManager] 👥 Connexion. (${roomSockets.length} onglet(s) pour l'utilisateur ${userId})`);
 
             socket.emit('onair-status-update', { isOnAir: currentOnAirState(userId) });
 
@@ -41,7 +42,7 @@ class SocketManager {
                 const history = await getRecentActivity(userId);
                 socket.emit('activity-history', history);
             } catch (e) {
-                console.error(`[SocketManager] Échec historique (User: ${userId}) :`, e.message);
+                Logger.error(`[SocketManager] Échec historique (User: ${userId}) :`, e.message);
             }
 
             socket.on('toggle-onair-force', () => {
@@ -51,7 +52,7 @@ class SocketManager {
             socket.on('disconnect', async () => {
                 // 🧠 COMPTAGE : On vérifie s'il reste des onglets ouverts après cette déconnexion
                 const remainingSockets = await this.io.in(userRoom).fetchSockets();
-                console.log(`[SocketManager] 📴 Déconnexion. (Reste ${remainingSockets.length} onglet(s) pour l'utilisateur ${userId})`);
+                Logger.info(`[SocketManager] 📴 Déconnexion. (Reste ${remainingSockets.length} onglet(s) pour l'utilisateur ${userId})`);
                 
                 if (remainingSockets.length === 0) {
                     onUserInactive(userId); // Signale au serveur que l'utilisateur est totalement parti

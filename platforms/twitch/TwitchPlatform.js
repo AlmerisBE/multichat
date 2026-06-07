@@ -1,6 +1,7 @@
 const BasePlatform = require('../../core/platforms/BasePlatform');
 const TwitchOAuthManager = require('./TwitchOAuthManager');
 const TwitchEventManager = require('./TwitchEventManager');
+const Logger = require('../../core/utils/Logger');
 
 class TwitchPlatform extends BasePlatform {
     constructor(config) {
@@ -40,7 +41,7 @@ class TwitchPlatform extends BasePlatform {
      * 🧼 DESTRUCTEUR NETTOYAGE : Invoqué uniquement lors d'un arrêt total ou reset forcé
      */
     disconnect() {
-        console.log("[TWITCH] Arrêt forcé des liaisons IRC et EventSub.");
+        Logger.info("[TWITCH] Arrêt forcé des liaisons IRC et EventSub.");
         this.eventManager.stop();
     }
 
@@ -52,7 +53,7 @@ class TwitchPlatform extends BasePlatform {
      * @protected
      */
     _stopLiveServices() {
-        console.log("[TWITCH] Nettoyage des services EventSub en période de veille.");
+        Logger.info("[TWITCH] Nettoyage des services EventSub en période de veille.");
         this.eventManager.stop();
     }
 

@@ -1,5 +1,6 @@
 const tmi = require('tmi.js');
 const TwitchEventSubManager = require('./TwitchEventSubManager'); // 🔄 Mise à jour du nom du fichier
+const Logger = require('../../core/utils/Logger');
 
 class TwitchEventManager {
     constructor(config, authManager, eventEmitterCallback) {
@@ -25,13 +26,13 @@ class TwitchEventManager {
         };
 
         if (this.config.useOAuth && this.auth.tokens) {
-            console.log(`[TWITCH-EVENTS] Liaison IRC authentifiée à la chaîne : ${channelName}`);
+            Logger.info(`[TWITCH-EVENTS] Liaison IRC authentifiée à la chaîne : ${channelName}`);
             tmiConfig.identity = {
                 username: channelName,
                 password: `oauth:${this.auth.tokens.access_token}`
             };
         } else {
-            console.log(`[TWITCH-EVENTS] Liaison IRC anonyme à la chaîne : ${channelName}`);
+            Logger.info(`[TWITCH-EVENTS] Liaison IRC anonyme à la chaîne : ${channelName}`);
         }
 
         this.client = new tmi.client(tmiConfig);
@@ -96,13 +97,13 @@ class TwitchEventManager {
             );
         }
 
-        this.client.connect().catch(err => console.error("[TWITCH-EVENTS] Erreur de connexion IRC :", err.message));
+        this.client.connect().catch(err => Logger.error("[TWITCH-EVENTS] Erreur de connexion IRC :", err.message));
     }
 
     sendChatMessage(text) {
         const channelName = this.config.channelId.toLowerCase().trim();
         if (this.client && this.client.readyState() === "OPEN") {
-            this.client.say(channelName, text).catch(e => console.error("[TWITCH-EVENTS] Échec say :", e));
+            this.client.say(channelName, text).catch(e => Logger.error("[TWITCH-EVENTS] Échec say :", e));
         }
     }
 
@@ -112,7 +113,7 @@ class TwitchEventManager {
         if (this.client) {
             this.client.disconnect();
             this.client = null;
-            console.log("[TWITCH-EVENTS] Flux d'écoute fermés avec succès.");
+            Logger.info("[TWITCH-EVENTS] Flux d'écoute fermés avec succès.");
         }
     }
 }

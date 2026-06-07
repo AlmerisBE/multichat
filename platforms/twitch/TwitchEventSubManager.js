@@ -1,6 +1,7 @@
 const WebSocket = require('ws');
 const axios = require('axios');
 const db = require('../../core/database/DatabaseManager');
+const Logger = require('../../core/utils/Logger');
 
 class TwitchEventSubManager {
     constructor() {
@@ -27,17 +28,17 @@ class TwitchEventSubManager {
             this.tokens = await db.getTokens(userId, 'twitch');
             
             if (!this.tokens) {
-                console.error(`[TWITCH-EVENTSUB] Impossible de démarrer : Jetons OAuth absents pour l'utilisateur ${userId}.`);
+                Logger.error(`[TWITCH-EVENTSUB] Impossible de démarrer : Jetons OAuth absents pour l'utilisateur ${userId}.`);
                 return;
             }
 
-            console.log("[TWITCH-EVENTSUB] Connexion au WebSocket Twitch EventSub...");
+            Logger.info("[TWITCH-EVENTSUB] Connexion au WebSocket Twitch EventSub...");
             this.ws = new WebSocket('wss://eventsub.wss.twitch.tv/ws');
 
             this._setupWebSocketListeners();
 
         } catch (error) {
-            console.error("[TWITCH-EVENTSUB] Erreur lors de la phase d'initialisation :", error.message);
+            Logger.error("[TWITCH-EVENTSUB] Erreur lors de la phase d'initialisation :", error.message);
         }
     }
 
@@ -48,7 +49,7 @@ class TwitchEventSubManager {
         if (this.ws) {
             this.ws.close();
             this.ws = null;
-            console.log("[TWITCH-EVENTSUB] Connexion WebSocket explicitement fermée.");
+            Logger.info("[TWITCH-EVENTSUB] Connexion WebSocket explicitement fermée.");
         }
     }
 
@@ -58,7 +59,7 @@ class TwitchEventSubManager {
      */
     _setupWebSocketListeners() {
         this.ws.on('open', () => {
-            console.log("[TWITCH-EVENTSUB] Connecté au serveur EventSub.");
+            Logger.info("[TWITCH-EVENTSUB] Connecté au serveur EventSub.");
         });
 
         this.ws.on('message', async (data) => {
@@ -66,19 +67,19 @@ class TwitchEventSubManager {
                 const message = JSON.parse(data.toString());
                 await this._handleIncomingMessage(message);
             } catch (err) {
-                console.error("[TWITCH-EVENTSUB] Erreur de parsing du message reçu :", err.message);
+                Logger.error("[TWITCH-EVENTSUB] Erreur de parsing du message reçu :", err.message);
             }
         });
 
         this.ws.on('close', (code) => {
-            console.log(`[TWITCH-EVENTSUB] Déconnecté de Twitch (Code: ${code}). Tentative de reconnexion dans 15 secondes...`);
+            Logger.info(`[TWITCH-EVENTSUB] Déconnecté de Twitch (Code: ${code}). Tentative de reconnexion dans 15 secondes...`);
             if (this.ws) {
                 setTimeout(() => this.connect(this.config, this.onStreamEvent, this.onRollback), 15000);
             }
         });
 
         this.ws.on('error', (err) => {
-            console.error("[TWITCH-EVENTSUB] Exception détectée sur le WebSocket :", err.message);
+            Logger.error("[TWITCH-EVENTSUB] Exception détectée sur le WebSocket :", err.message);
         });
     }
 
@@ -92,7 +93,7 @@ class TwitchEventSubManager {
         // Cas A : Validation de session par Twitch -> Inscription aux abonnements thématiques
         if (messageType === 'session_welcome') {
             const sessionId = message.payload.session.id;
-            console.log(`[TWITCH-EVENTSUB] Session validée. ID: ${sessionId}`);
+            Logger.info(`[TWITCH-EVENTSUB] Session validée. ID: ${sessionId}`);
             
             const userId = await this._getTwitchUserId();
             if (userId) {
@@ -121,14 +122,14 @@ class TwitchEventSubManager {
 
             switch (subscriptionType) {
                 case 'stream.online':
-                    console.log("🔴 [TWITCH-EVENTSUB] Flux matériel détecté EN LIGNE !");
+                    Logger.info("🔴 [TWITCH-EVENTSUB] Flux matériel détecté EN LIGNE !");
                     payloadEvent.type = 'live_online';
                     payloadEvent.detail_text = "Début de la diffusion en direct !";
                     if (this.onStreamEvent) this.onStreamEvent(payloadEvent);
                     break;
 
                 case 'stream.offline':
-                    console.log("⚫ [TWITCH-EVENTSUB] Flux matériel détecté HORS LIGNE.");
+                    Logger.info("⚫ [TWITCH-EVENTSUB] Flux matériel détecté HORS LIGNE.");
                     payloadEvent.type = 'live_offline';
                     payloadEvent.detail_text = "Fin de la diffusion en direct.";
                     if (this.onStreamEvent) this.onStreamEvent(payloadEvent);
@@ -177,7 +178,7 @@ class TwitchEventSubManager {
             });
             return response.data.data[0]?.id;
         } catch (err) {
-            console.error("[TWITCH-EVENTSUB] Échec Helix récupération User ID :", err.response?.data || err.message);
+            Logger.error("[TWITCH-EVENTSUB] Échec Helix récupération User ID :", err.response?.data || err.message);
             
             // Si le token s'avère invalide (401), on transmet l'ordre de rollback à la plateforme
             if (err.response?.status === 401 && this.onRollback) {
@@ -208,9 +209,9 @@ class TwitchEventSubManager {
                     'Content-Type': 'application/json'
                 }
             });
-            console.log(`[TWITCH-EVENTSUB] Abonnement validé avec succès pour : ${type}`);
+            Logger.info(`[TWITCH-EVENTSUB] Abonnement validé avec succès pour : ${type}`);
         } catch (err) {
-            console.error(`[TWITCH-EVENTSUB] Échec d'abonnement Twitch Helix [${type}] :`, err.response?.data?.message || err.message);
+            Logger.error(`[TWITCH-EVENTSUB] Échec d'abonnement Twitch Helix [${type}] :`, err.response?.data?.message || err.message);
         }
     }
 }

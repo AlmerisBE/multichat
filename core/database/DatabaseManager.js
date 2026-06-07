@@ -1,5 +1,6 @@
 const sqlite3 = require('sqlite3').verbose();
 const path = require('path');
+const Logger = require('../utils/Logger');
 
 class DatabaseManager {
     /**
@@ -9,11 +10,11 @@ class DatabaseManager {
         // 🛠️ INJECTION : Si un chemin est fourni, on l'utilise. Sinon, on prend le chemin par défaut.
         this.dbPath = customDbPath || path.join(__dirname, '../../data/multichat.db');
         
-        console.log(`[DB] Connexion à la base de données : ${this.dbPath}`);
+        Logger.info(`[DB] Connexion à la base de données : ${this.dbPath}`);
         
         this.db = new sqlite3.Database(this.dbPath, (err) => {
             if (err) {
-                console.error(`[DB] Erreur critique d'ouverture SQLite :`, err.message);
+                Logger.error(`[DB] Erreur critique d'ouverture SQLite :`, err.message);
             }
         });
 
@@ -219,10 +220,10 @@ class DatabaseManager {
             const query = `DELETE FROM oauth_tokens WHERE user_id = ? AND platform = ?`;
             this.db.run(query, [userId, platform], (err) => {
                 if (err) {
-                    console.error(`[DB] Échec de la purge des jetons pour ${platform} (User: ${userId}) :`, err.message);
+                    Logger.error(`[DB] Échec de la purge des jetons pour ${platform} (User: ${userId}) :`, err.message);
                     reject(err);
                 } else {
-                    console.log(`[DB] Jetons purgés avec succès pour la plateforme : ${platform} (User: ${userId})`);
+                    Logger.info(`[DB] Jetons purgés avec succès pour la plateforme : ${platform} (User: ${userId})`);
                     resolve();
                 }
             });

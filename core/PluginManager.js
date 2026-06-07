@@ -1,3 +1,5 @@
+const Logger = require('./utils/Logger');
+
 class PluginManager {
     constructor(context, configPlugins) {
         this.context = context;
@@ -11,9 +13,9 @@ class PluginManager {
                     const folderName = name.toLowerCase();
                     const PluginClass = require(`../plugins/${folderName}/${name}Plugin`);
                     this.plugins.push(new PluginClass(this.context));
-                    console.log(`[PluginManager] 🧩 Plugin chargé : ${name}Plugin`);
+                    Logger.info(`[PluginManager] 🧩 Plugin chargé : ${name}Plugin`);
                 } catch (err) {
-                    console.error(`[PluginManager] ❌ Échec plugin ${name} :`, err.message);
+                    Logger.error(`[PluginManager] ❌ Échec plugin ${name} :`, err.message);
                 }
             }
         }

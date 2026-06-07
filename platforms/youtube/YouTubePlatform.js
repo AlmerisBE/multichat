@@ -1,6 +1,7 @@
 const BasePlatform = require('../../core/platforms/BasePlatform');
 const YouTubeOAuthManager = require('./YouTubeOAuthManager');
 const YouTubeEventManager = require('./YouTubeEventManager');
+const Logger = require('../../core/utils/Logger');
 
 class YouTubePlatform extends BasePlatform {
     constructor(config) {
@@ -33,7 +34,7 @@ class YouTubePlatform extends BasePlatform {
     }
 
     connect() {
-        console.log(`[YOUTUBE] Module initialisé et parqué en attente d'un signal de mise en direct (On Air).`);
+        Logger.info(`[YOUTUBE] Module initialisé et parqué en attente d'un signal de mise en direct (On Air).`);
     }
 
     /**
@@ -56,7 +57,7 @@ class YouTubePlatform extends BasePlatform {
     disconnect() {
         this._stopLiveServices();
         this.eventManager.disconnect(); // 🔌 Nettoie explicitement les pointeurs d'intervalles passifs
-        console.log("[YOUTUBE] Module explicitement déconnecté et timers purgés.");
+        Logger.info("[YOUTUBE] Module explicitement déconnecté et timers purgés.");
     }
 
     /**

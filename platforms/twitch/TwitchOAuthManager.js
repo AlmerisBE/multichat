@@ -1,5 +1,6 @@
 const BaseOAuthPlatform = require('../../core/oauth/BaseOAuthPlatform');
 const axios = require('axios');
+const Logger = require('../../core/utils/Logger');
 
 class TwitchOAuthManager extends BaseOAuthPlatform {
     constructor(config) {
@@ -46,10 +47,10 @@ class TwitchOAuthManager extends BaseOAuthPlatform {
             
             // 🔒 RECTIFIÉ : Enregistrement étanche lié à l'utilisateur de la session
             await db.saveTokens(userId, 'twitch', this.tokens);
-            console.log(`[TWITCH-OAUTH] ✅ Jetons d'accès sauvegardés avec succès pour l'utilisateur ID: ${userId}`);
+            Logger.info(`[TWITCH-OAUTH] ✅ Jetons d'accès sauvegardés avec succès pour l'utilisateur ID: ${userId}`);
             return true;
         } catch (error) {
-            console.error("[TWITCH-OAUTH] Échec de l'échange de jetons Helix :", error.message);
+            Logger.error("[TWITCH-OAUTH] Échec de l'échange de jetons Helix :", error.message);
             return false;
         }
     }

@@ -1,5 +1,6 @@
 const bcrypt = require('bcrypt');
 const db = require('../core/DatabaseManager');
+const Logger = require('../core/utils/Logger');
 
 module.exports = (router, context, isAuthenticated) => {
     router.post('/api/auth/register', async (req, res) => {

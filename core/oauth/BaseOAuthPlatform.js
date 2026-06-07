@@ -2,6 +2,7 @@ const BasePlatform = require('../platforms/BasePlatform');
 const express = require('express');
 const path = require('path');
 const db = require('../database/DatabaseManager');
+const Logger = require('../utils/Logger');
 
 class BaseOAuthPlatform extends BasePlatform {
     constructor(name, config, oauthOptions) {
@@ -27,7 +28,7 @@ class BaseOAuthPlatform extends BasePlatform {
         if (!this.config.useOAuth) return true;
 
         if (!this.clientId || !this.clientSecret) {
-            console.error(`[${this.name.toUpperCase()}] Erreur : Client ID ou Secret manquant dans le .env`);
+            Logger.error(`[${this.name.toUpperCase()}] Erreur : Client ID ou Secret manquant dans le .env`);
             return false;
         }
         return true;
@@ -43,12 +44,12 @@ class BaseOAuthPlatform extends BasePlatform {
         try {
             this.tokens = await db.getTokens(userId, this.name);
             if (this.tokens) {
-                console.log(`[${this.name.toUpperCase()}] Jetons OAuth chargés pour l'utilisateur ID: ${userId}`);
+                Logger.info(`[${this.name.toUpperCase()}] Jetons OAuth chargés pour l'utilisateur ID: ${userId}`);
                 this._applyCredentials(); // Méthode spécifique à surcharger (ex: pour Google API)
                 return true;
             }
         } catch (e) {
-            console.error(`[${this.name.toUpperCase()}] Erreur lors du chargement des jetons BDD (User: ${userId}) :`, e.message);
+            Logger.error(`[${this.name.toUpperCase()}] Erreur lors du chargement des jetons BDD (User: ${userId}) :`, e.message);
         }
         return false;
     }

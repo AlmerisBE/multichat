@@ -1,4 +1,5 @@
 const { google } = require('googleapis');
+const Logger = require('../../core/utils/Logger');
 
 class YouTubeEventManager {
     constructor(config, authManager, eventEmitterCallback) {
@@ -17,12 +18,12 @@ class YouTubeEventManager {
      */
     start() {
         if (!this.auth.oauth2Client || !this.auth.tokens) {
-            console.error("[YOUTUBE-EVENTS] Réveil impossible : Absence de jetons OAuth valides.");
+            Logger.error("[YOUTUBE-EVENTS] Réveil impossible : Absence de jetons OAuth valides.");
             return false;
         }
         const creds = this.auth.tokens;
         if (!creds.access_token && !creds.refresh_token) {
-            console.error("[YOUTUBE-EVENTS] Réveil impossible : Structure de jetons d'accès corrompue.");
+            Logger.error("[YOUTUBE-EVENTS] Réveil impossible : Structure de jetons d'accès corrompue.");
             return false;
         }
 
@@ -38,7 +39,7 @@ class YouTubeEventManager {
         this.isPollingActive = false;
         this._clearAllTimers();
         this.lastPageToken = null;
-        console.log("[YOUTUBE-EVENTS] Services de scrutation et boucle de tchat mis en veille.");
+        Logger.info("[YOUTUBE-EVENTS] Services de scrutation et boucle de tchat mis en veille.");
     }
 
     /**
@@ -48,7 +49,7 @@ class YouTubeEventManager {
         this.isPollingActive = false;
         this._clearAllTimers();
         this.lastPageToken = null;
-        console.log("[YOUTUBE-EVENTS] Destructeur réseau activé. Module YouTube totalement parqué.");
+        Logger.info("[YOUTUBE-EVENTS] Destructeur réseau activé. Module YouTube totalement parqué.");
     }
 
     /**
@@ -74,7 +75,7 @@ class YouTubeEventManager {
         if (!this.isPollingActive) return;
 
         try {
-            console.log("[YOUTUBE-EVENTS] Requête API : Analyse des diffusions en cours...");
+            Logger.info("[YOUTUBE-EVENTS] Requête API : Analyse des diffusions en cours...");
             const youtube = google.youtube({ version: 'v3', auth: this.auth.oauth2Client });
 
             const response = await youtube.liveBroadcasts.list({
@@ -85,7 +86,7 @@ class YouTubeEventManager {
 
             if (response.data.items && response.data.items.length > 0) {
                 const videoId = response.data.items[0].id;
-                console.log(`[YOUTUBE-EVENTS] Flux en cours d'émission détecté (ID Vidéo: ${videoId})`);
+                Logger.info(`[YOUTUBE-EVENTS] Flux en cours d'émission détecté (ID Vidéo: ${videoId})`);
 
                 const videoResponse = await youtube.videos.list({
                     part: 'liveStreamingDetails',
@@ -95,23 +96,23 @@ class YouTubeEventManager {
                 const liveChatId = videoResponse.data.items[0]?.liveStreamingDetails?.activeLiveChatId;
 
                 if (liveChatId) {
-                    console.log(`[YOUTUBE-EVENTS] Transition : Connexion au Live Chat ID [${liveChatId}]`);
+                    Logger.info(`[YOUTUBE-EVENTS] Transition : Connexion au Live Chat ID [${liveChatId}]`);
                     this._startChatPolling(liveChatId, youtube);
                 } else {
-                    console.log("[YOUTUBE-EVENTS] Tchat indisponible ou désactivé sur ce direct.");
+                    Logger.info("[YOUTUBE-EVENTS] Tchat indisponible ou désactivé sur ce direct.");
                     this._planNextLiveCheck();
                 }
             } else {
                 // 🔄 RÉSILIENCE : Aucun live trouvé pour le moment (YouTube digère le flux OBS).
                 // On planifie une nouvelle vérification dans 30 secondes pour ne pas abandonner la session.
-                console.log("[YOUTUBE-EVENTS] Aucun live actif détecté. Nouvelle tentative planifiée dans 30s...");
+                Logger.info("[YOUTUBE-EVENTS] Aucun live actif détecté. Nouvelle tentative planifiée dans 30s...");
                 this._planNextLiveCheck();
             }
         } catch (error) {
-            console.error("[YOUTUBE-EVENTS] Échec de la vérification de statut en arrière-plan :", error.message);
+            Logger.error("[YOUTUBE-EVENTS] Échec de la vérification de statut en arrière-plan :", error.message);
 
             if (error.code === 403 || error.code === 401 || error.message.includes('quota')) {
-                console.error("🚨 [YOUTUBE-EVENTS] Limite de quota ou auth expirée. Ordre de repli...");
+                Logger.error("🚨 [YOUTUBE-EVENTS] Limite de quota ou auth expirée. Ordre de repli...");
                 this.emitToPlatform('rollback', null);
             } else {
                 // Sur simple erreur réseau volatile, on réessaie sagement plus tard
@@ -231,14 +232,14 @@ class YouTubeEventManager {
                 this.scanIntervalId = setTimeout(fetchMessages, nextPollDelay);
 
             } catch (error) {
-                console.error("[YOUTUBE-EVENTS] Erreur lors de la récupération du flux :", error.message);
+                Logger.error("[YOUTUBE-EVENTS] Erreur lors de la récupération du flux :", error.message);
                 if (error.code === 404 || error.code === 403) {
                     this.stop();
                     return;
                 }
                 
                 // 🔄 RÉSILIENCE RÉSEAU : Cooldown de sécurité de 15 secondes protégeant les quotas
-                console.warn("[YOUTUBE-EVENTS] Erreur temporaire détectée. Application d'un cooldown de sécurité de 15s...");
+                Logger.warn("[YOUTUBE-EVENTS] Erreur temporaire détectée. Application d'un cooldown de sécurité de 15s...");
                 this.scanIntervalId = setTimeout(fetchMessages, 15000);
             }
         };
