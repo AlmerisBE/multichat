@@ -57,7 +57,8 @@ class PlatformManager {
         for (const [name, platformConfig] of Object.entries(this.config.platforms)) {
             if (!platformConfig.enabled) continue;
             try {
-                const PlatformClass = require(`../platforms/${name}`);
+                // Double remontée (../../) pour atteindre le dossier platforms à la racine
+                const PlatformClass = require(`../../platforms/${name}`);
                 const instance = new PlatformClass(platformConfig);
 
                 instance.removeAllListeners();
