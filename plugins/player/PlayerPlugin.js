@@ -73,15 +73,20 @@ class PlayerPlugin extends BasePlugin {
                             
                             twitchClips = clipsRes.data.data.map((c, i) => {
                                 const thumb = c.thumbnail_url;
-                                let url = thumb.split('-preview')[0] + '.mp4';
+                                
+                                // Regex universelle pour Twitch CDN (Ancien et Nouveau format VAP)
+                                // Nettoie "-preview-480x272.jpg" OU "-480x272.jpg" pour récupérer la source .mp4
+                                let url = thumb.replace(/-preview-.*\.jpg$/, '.mp4').replace(/-[0-9]+x[0-9]+\.jpg$/, '.mp4');
+                                
                                 const tk = gqlRes.data[i]?.data?.clip?.playbackAccessToken;
                                 if (tk && tk.signature) url += `?sig=${tk.signature}&token=${encodeURIComponent(tk.value)}`;
                                 return { type: 'twitch', id: url };
                             });
                         } catch (e) {
-                            twitchClips = clipsRes.data.data.map(c => ({
-                                type: 'twitch',
-                                id: c.thumbnail_url.split('-preview')[0] + '.mp4'
+                            // On applique aussi la regex de sécurité au fallback
+                            twitchClips = clipsRes.data.data.map(c => ({ 
+                                type: 'twitch', 
+                                id: c.thumbnail_url.replace(/-preview-.*\.jpg$/, '.mp4').replace(/-[0-9]+x[0-9]+\.jpg$/, '.mp4')
                             }));
                         }
                     }
