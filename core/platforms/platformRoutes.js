@@ -3,8 +3,13 @@ const db = require('../database/DatabaseManager');
 module.exports = (router, context, isAuthenticated) => {
     router.post('/api/onair/toggle', isAuthenticated, (req, res) => { 
         const state = context.onAirManager.getState(req.session.userId);
+        
+        // On demande la bascule...
         context.onAirManager.toggleState(req.session.userId, !state); 
-        res.json({ success: true, isOnAir: !state }); 
+        
+        // On récupère l'état final validé par le système !
+        const finalState = context.onAirManager.getState(req.session.userId);
+        res.json({ success: true, isOnAir: finalState }); 
     });
 
     router.post('/api/platforms/toggle', isAuthenticated, async (req, res) => {

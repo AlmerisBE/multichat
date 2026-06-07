@@ -12,7 +12,13 @@
     <div id="navbar-placeholder"></div>
     <main class="main-content">
         <div class="content-wrapper">
-            <div class="stats-bar">Console de Gestion & Supervision des Flux</div>
+            <div class="stats-bar">
+                <span class="stats-text">Console de Gestion & Supervision des Flux</span>
+                <button id="onair-toggle" class="onair-btn" aria-label="Statut du stream et contrôle manuel">
+                    <span class="onair-indicator"></span>
+                    <span class="onair-label">HORS LIGNE</span>
+                </button>
+            </div>
 
             <div class="hub-grid">
                 <a href="/chat" class="hub-card">
@@ -46,6 +52,16 @@
                         </p>
                     </div>
                     <span class="hub-btn">Ouvrir le flux</span>
+                </a>
+
+                <a href="/player-admin" class="hub-card">
+                    <div>
+                        <h2>🎬 Régie OBS</h2>
+                        <p>
+                            Configurez vos sources médias (Twitch, YouTube) et générez les liens de vos widgets automatiques pour OBS Studio.
+                        </p>
+                    </div>
+                    <span class="hub-btn">Gérer la régie</span>
                 </a>
 
                 <a href="/platforms" class="hub-card">

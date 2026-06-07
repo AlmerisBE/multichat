@@ -862,3 +862,48 @@ body.obs-mode.page-activity .event-time { font-size: 0.75rem; }
     0% { opacity: 0; transform: translateY(20px); }
     100% { opacity: 1; transform: translateY(0); }
 }
+
+/* ==========================================================================
+   🔔 12. TOAST NOTIFICATIONS GLOBALES (AppCore)
+   ========================================================================== */
+.focal-toast {
+    position: fixed;
+    bottom: 30px;
+    right: 30px;
+    background: var(--almeris-medium);
+    color: var(--text-pure);
+    padding: 14px 20px;
+    border-radius: 8px;
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.5);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-weight: 600;
+    font-size: 0.95rem;
+    z-index: 9999;
+    transform: translateY(100px);
+    opacity: 0;
+    transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    border: 1px solid var(--border-subtle);
+}
+
+.focal-toast.show {
+    transform: translateY(0);
+    opacity: 1;
+}
+
+.focal-toast.toast-error {
+    border-left: 5px solid #ff4d4d;
+}
+.focal-toast.toast-error i {
+    color: #ff4d4d;
+    font-size: 1.2rem;
+}
+
+.focal-toast.toast-success {
+    border-left: 5px solid #00ffcc;
+}
+.focal-toast.toast-success i {
+    color: #00ffcc;
+    font-size: 1.2rem;
+}

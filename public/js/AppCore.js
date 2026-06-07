@@ -18,8 +18,33 @@ class AppCore {
             this._setupOnAirManager();
         }
 
-        // ⚡ Lancement de l'injection dynamique au boot
+        // Lancement de l'injection dynamique au boot
         this._loadNavbar();
+    }
+
+    /**
+     * Affiche une notification flottante sur n'importe quel écran
+     */
+    showToast(message, isError = false) {
+        // Supprime un éventuel toast précédent pour éviter l'empilement
+        const existingToast = document.querySelector('.focal-toast');
+        if (existingToast) existingToast.remove();
+
+        const toast = document.createElement('div');
+        toast.className = `focal-toast ${isError ? 'toast-error' : 'toast-success'}`;
+        toast.innerHTML = `<i class="bi ${isError ? 'bi-exclamation-triangle-fill' : 'bi-check-circle-fill'}"></i> <span>${message}</span>`;
+        
+        document.body.appendChild(toast);
+        
+        // Force un reflow du DOM pour que la transition CSS s'exécute
+        void toast.offsetWidth;
+        toast.classList.add('show');
+        
+        // Disparition automatique après 4 secondes
+        setTimeout(() => {
+            toast.classList.remove('show');
+            setTimeout(() => toast.remove(), 400); // Laisse le temps à l'animation de se terminer
+        }, 4000);
     }
 
     /**
@@ -39,7 +64,7 @@ class AppCore {
             const html = await response.text();
             placeholder.innerHTML = html;
 
-            // 1. Détection dynamique de la page active
+            // Détection dynamique de la page active
             const currentPath = window.location.pathname;
             const links = placeholder.querySelectorAll('.nav-link');
             
@@ -50,7 +75,7 @@ class AppCore {
                 }
             });
 
-            // 2. Câblage du bouton de déconnexion injecté
+            // Câblage du bouton de déconnexion injecté
             this.logoutBtn = document.getElementById('logout-btn');
             if (this.logoutBtn) {
                 this.logoutBtn.addEventListener('click', (e) => {
@@ -58,7 +83,6 @@ class AppCore {
                     this.handleLogout();
                 });
             }
-
         } catch (err) {
             console.error("[AppCore] Échec de l'injection de la Navbar :", err);
         }
@@ -93,10 +117,22 @@ class AppCore {
         this.onAirBtn.addEventListener('click', async () => {
             try {
                 this.onAirBtn.disabled = true; // Protection contre le spam-click
+                const wasOnAir = this.onAirBtn.classList.contains('active');
+
                 const response = await fetch('/api/onair/toggle', { method: 'POST' });
-                if (!response.ok) throw new Error("Échec de la bascule d'état");
+                if (!response.ok) throw new Error("Le serveur web ne répond pas.");
+                
+                const data = await response.json();
+                this.updateOnAirUI(data.isOnAir);
+
+                // ⚡ DÉTECTION DE L'ERREUR : Si l'utilisateur voulait allumer le flux mais qu'il est resté éteint
+                if (!wasOnAir && !data.isOnAir) {
+                    this.showToast("Impossible d'initier le direct. Vérifiez vos autorisations API.", true);
+                }
+
             } catch (err) {
                 console.error("[AppCore] Erreur lors du toggle On Air :", err.message);
+                this.showToast(err.message, true);
             } finally {
                 this.onAirBtn.disabled = false;
             }
