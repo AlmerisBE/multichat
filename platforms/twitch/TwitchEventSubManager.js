@@ -19,6 +19,8 @@ class TwitchEventSubManager {
     async connect(userId, config, onStreamEvent, onRollback) {
         if (!config.enabled || !config.useOAuth) return;
 
+        this.userId = userId;
+
         this.config = config;
         this.onStreamEvent = onStreamEvent;
         this.onRollback = onRollback;
@@ -178,12 +180,22 @@ class TwitchEventSubManager {
             });
             return response.data.data[0]?.id;
         } catch (err) {
-            Logger.error("[TWITCH-EVENTSUB] Échec Helix récupération User ID :", err.response?.data || err.message);
-            
-            // Si le token s'avère invalide (401), on transmet l'ordre de rollback à la plateforme
-            if (err.response?.status === 401 && this.onRollback) {
-                this.onRollback();
+            // ⚡ INTERCEPTION : Le jeton est expiré !
+            if (err.response?.status === 401 && this.tokens?.refresh_token) {
+                Logger.warn("[TWITCH-EVENTSUB] Jeton expiré (401). Lancement du rafraîchissement automatique...");
+                
+                // On demande au manager OAuth parent de rafraîchir
+                const isRefreshed = await this.auth.refreshAccessToken(this.userId, this.tokens.refresh_token);
+                
+                if (isRefreshed) {
+                    this.tokens = this.auth.tokens; // On met à jour notre copie locale
+                    return this._getTwitchUserId(); // 🔄 On relance la requête récursivement !
+                }
             }
+
+            // Si ce n'est pas un 401, ou si le rafraîchissement a échoué, on annule tout (Rollback)
+            Logger.error("[TWITCH-EVENTSUB] Échec Helix récupération User ID :", err.response?.data || err.message);
+            if (this.onRollback) this.onRollback();
             return null;
         }
     }

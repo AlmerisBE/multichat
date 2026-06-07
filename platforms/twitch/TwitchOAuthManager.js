@@ -55,6 +55,33 @@ class TwitchOAuthManager extends BaseOAuthPlatform {
         }
     }
 
+    /**
+     * ⚡ Rafraîchit automatiquement le jeton d'accès Twitch via le Refresh Token
+     */
+    async refreshAccessToken(userId, refreshToken) {
+        Logger.info(`[TWITCH-OAUTH] 🔄 Tentative de rafraîchissement du jeton pour User ${userId}...`);
+        try {
+            const response = await axios.post(this.tokenEndpoint, null, {
+                params: {
+                    client_id: this.clientId,
+                    client_secret: this.clientSecret,
+                    grant_type: 'refresh_token',
+                    refresh_token: refreshToken
+                }
+            });
+            
+            this.tokens = response.data;
+            const db = require('../../core/database/DatabaseManager');
+            await db.saveTokens(userId, this.name, this.tokens);
+            
+            Logger.info(`[TWITCH-OAUTH] ✅ Jeton rafraîchi et sauvegardé avec succès !`);
+            return true;
+        } catch (error) {
+            Logger.error(`[TWITCH-OAUTH] Échec du rafraîchissement :`, error.response?.data || error.message);
+            return false;
+        }
+    }
+
     // On neutralise temporairement le cycle de vie réseau au niveau de ce manager pur OAuth
     connect() {}
 }
