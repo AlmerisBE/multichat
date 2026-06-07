@@ -90,7 +90,7 @@ function playMedia(media) {
         
         // ⚡ Utilisation de l'Iframe officielle (Gère tous les formats de CDN automatiquement)
         const domain = window.location.hostname;
-        twitchPlayer.src = `https://clips.twitch.tv/embed?clip=${media.id}&parent=${domain}&autoplay=true`;
+        twitchPlayer.src = `https://clips.twitch.tv/embed?clip=${media.id}&parent=${domain}&autoplay=true&muted=false&migration=true`;
         
         // ⚡ Planification du passage à la vidéo suivante via la durée exacte (+2s de marge de chargement)
         const durationMs = (media.duration * 1000) + 2000;
