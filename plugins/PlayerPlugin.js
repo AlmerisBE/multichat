@@ -1,4 +1,4 @@
-const FeatureModule = require('../core/BasePlugin');
+const BasePlugin = require('../core/BasePlugin');
 const path = require('path');
 const axios = require('axios');
 const { google } = require('googleapis');
