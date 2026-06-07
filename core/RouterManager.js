@@ -125,10 +125,17 @@ class RouterManager {
         // 🎛️ SERVICES API : CONTROLE DES FLUX ET COMPOSANTS MATERIELS
         // ==========================================================================
 
+        // ==========================================================================
+        // 🎛️ SERVICES API : CONTROLE DES FLUX ET COMPOSANTS MATERIELS
+        // ==========================================================================
+
         this.router.post('/api/onair/toggle', this._isAuthenticated, (req, res) => { 
             const userId = req.session.userId;
-            this.context.changeGlobalOnAirState(userId, !this.context.getOnAirState(userId)); 
-            res.json({ success: true, isOnAir: this.context.getOnAirState(userId) }); 
+            const currentState = this.context.onAirManager.getState(userId);
+            
+            // ⚡ Utilisation de la nouvelle instance
+            this.context.onAirManager.toggleState(userId, !currentState); 
+            res.json({ success: true, isOnAir: this.context.onAirManager.getState(userId) }); 
         });
 
         this.router.post('/api/platforms/toggle', this._isAuthenticated, async (req, res) => {

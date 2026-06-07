@@ -10,16 +10,22 @@ const PlatformManager = require('./core/PlatformManager');
 const RouterManager = require('./core/RouterManager');
 const UserManager = require('./core/UserManager');
 const SessionManager = require('./core/SessionManager');
-const DispatcherManager = require('./core/DispatcherManager'); // ⚡ Nouvel import
+const DispatcherManager = require('./core/DispatcherManager');
+const OnAirManager = require('./core/OnAirManager'); // ⚡ Nouvel import
 
 const app = express();
 const server = http.createServer(app);
 
 // Instanciation des cœurs de l'application
 const sockets = new SocketManager(server);
-const platforms = new PlatformManager(config);
+const platformManager = new PlatformManager(config);
 const userManager = new UserManager();
 const sessionManager = new SessionManager();
+
+// ⚡ Instanciation du gestionnaire de direct
+const onAirManager = new OnAirManager(platformManager, userManager, sockets);
+// ⚡ Instanciation du gestionnaire d'événements
+const dispatcherManager = new DispatcherManager(sockets, userManager, onAirManager);
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
@@ -28,31 +34,12 @@ app.use(express.urlencoded({ extended: true }));
 const sessionMiddleware = sessionManager.createMiddleware();
 app.use(sessionMiddleware);
 
-// --- INTERRUPTEUR DE FLUX ISOLÉ ---
-function changeGlobalOnAirState(userId, online) {
-    const success = platforms.toggleLiveStates(userId, online);
-    
-    if (online && !success) {
-        userManager.setOnAirState(userId, false);
-        sockets.broadcastOnAirState(userId, false);
-        return;
-    }
-
-    userManager.setOnAirState(userId, online);
-    sockets.broadcastOnAirState(userId, online);
-}
-
-// Instanciation du gestionnaire d'événements
-const dispatcherManager = new DispatcherManager(sockets, userManager, changeGlobalOnAirState);
-
 // --- ROUTAGE INJECTÉ AVEC ID ---
 const routingContext = {
-    getOnAirState: (userId) => userManager.getOnAirState(userId),
-    changeGlobalOnAirState: changeGlobalOnAirState,
-    platforms: platforms 
+    onAirManager: onAirManager, // ⚡ On transmet l'instance au routeur
+    platforms: platformManager 
 };
 
-// ⚡ Instanciation OOP du RouterManager
 const routerManager = new RouterManager(routingContext);
 app.use('/', routerManager.getRouter());
 
@@ -60,22 +47,23 @@ app.use('/', routerManager.getRouter());
 async function startServer() {
     sockets.init(
         sessionMiddleware,
-        (userId) => userManager.getOnAirState(userId), 
+        (userId) => onAirManager.getState(userId), 
         (userId) => db.getRecentEvents(userId, 50),
         (userId) => {
-            const current = userManager.getOnAirState(userId);
-            changeGlobalOnAirState(userId, !current);
+            const current = onAirManager.getState(userId);
+            onAirManager.toggleState(userId, !current); // ⚡ Clic via WebSocket
         },
         (userId) => sessionManager.handleUserActive(userId),
         (userId) => sessionManager.handleUserInactive(userId, (id) => {
-            changeGlobalOnAirState(id, false);
-            platforms.destroyUserSession(id);
+            // ⚡ Destruction propre au timeout
+            onAirManager.toggleState(id, false);
+            platformManager.destroyUserSession(id);
             userManager.clearContext(id);
         })
     );
 
-    // ⚡ On passe simplement l'objet généré par le DispatcherManager
-    await platforms.loadModules(app, dispatcherManager.getDispatchers(), (userId) => changeGlobalOnAirState(userId, false));
+    // On passe simplement l'objet généré par le DispatcherManager
+    await platformManager.loadModules(app, dispatcherManager.getDispatchers(), (userId) => onAirManager.toggleState(userId, false));
 
     server.listen(config.PORT || 3000, () => console.log(`🚀 Focal SaaS OOP pleinement opérationnel.`));
 }

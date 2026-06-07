@@ -1,20 +1,12 @@
 const db = require('./DatabaseManager');
 
 class DispatcherManager {
-    /**
-     * @param {Object} sockets - Instance de SocketManager
-     * @param {Object} userManager - Instance de UserManager
-     * @param {Function} changeGlobalOnAirState - Fonction de bascule d'état global
-     */
-    constructor(sockets, userManager, changeGlobalOnAirState) {
+    constructor(sockets, userManager, onAirManager) {
         this.sockets = sockets;
         this.userManager = userManager;
-        this.changeGlobalOnAirState = changeGlobalOnAirState;
+        this.onAirManager = onAirManager; // ⚡ Remplacement par l'instance officielle
     }
 
-    /**
-     * Retourne l'objet de mapping attendu par le PlatformManager
-     */
     getDispatchers() {
         return {
             message: (userId, msg) => this.handleMessage(userId, msg),
@@ -37,12 +29,13 @@ class DispatcherManager {
         await db.logStreamEvent(userId, event); 
         this.sockets.broadcastEvent(userId, event);
 
+        // ⚡ Utilisation du gestionnaire de direct
         if (event.type === 'live_online') {
             console.log(`[Dispatcher] Activation automatique On Air pour l'utilisateur ${userId}.`);
-            this.changeGlobalOnAirState(userId, true);
+            this.onAirManager.toggleState(userId, true);
         } else if (event.type === 'live_offline') {
             console.log(`[Dispatcher] Désactivation automatique On Air pour l'utilisateur ${userId}.`);
-            this.changeGlobalOnAirState(userId, false);
+            this.onAirManager.toggleState(userId, false);
         }
     }
 
