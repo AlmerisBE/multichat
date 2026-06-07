@@ -49,11 +49,13 @@ class FocalApp {
         this.eventBus = new EventBus(); // ⚡ Création du Bus Global
         this.sockets = new SocketManager(this.httpServer);
         
+        this.sessionManager = new SessionManager();
+        
         // Le contexte global est créé en premier !
         this.appContext = { 
             db, 
             sockets: this.sockets, 
-            eventBus: this.eventBus, 
+            eventBus: this.eventBus,
             config: this.config 
         };
 

@@ -11,7 +11,7 @@ class PluginManager {
                 try {
                     // On cherche le plugin dans son sous-dossier dédié (en minuscules)
                     const folderName = name.toLowerCase();
-                    const PluginClass = require(`../plugins/${folderName}/${name}Plugin`);
+                    const PluginClass = require(`../../plugins/${folderName}/${name}Plugin`);
                     this.plugins.push(new PluginClass(this.context));
                     Logger.info(`[PluginManager] 🧩 Plugin chargé : ${name}Plugin`);
                 } catch (err) {
