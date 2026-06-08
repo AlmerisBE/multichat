@@ -75,25 +75,49 @@ class PlayerPlugin extends BasePlugin {
                     });
                     
                     if (clipsRes.data.data) {
-                        twitchClips = clipsRes.data.data.map(c => ({
-                            type: 'twitch',
-                            id: c.id,
-                            thumbnail_url: c.thumbnail_url,
-                            duration: c.duration
+                        // ⚡ 1. On prépare les requêtes GraphQL pour obtenir les pass d'accès (sig + token) de chaque clip
+                        const gqlPayload = clipsRes.data.data.map(c => ({
+                            operationName: "VideoAccessToken_Clip", variables: { slug: c.id },
+                            extensions: { persistedQuery: { version: 1, sha256Hash: "36b89d2507fce29e5ca551df756d27c1cfe079e2609642b4390aa4c35796eb11" } }
                         }));
+                        
+                        // Utilisation du Client-ID public web de Twitch pour interroger GQL anonymement
+                        const gqlRes = await axios.post('https://gql.twitch.tv/gql', gqlPayload, { headers: { 'Client-ID': 'kimne78kx3ncx6brgo4mv6wki5h1ko' } });
+                        
+                        // ⚡ 2. Construction propre de la liste pour le Front-end
+                        twitchClips = clipsRes.data.data.map((c, i) => {
+                            let mp4Url = "";
+                            // Détection du nouveau format VAP vs Ancien format
+                            if (c.thumbnail_url.includes('/landscape/thumb/')) {
+                                mp4Url = c.thumbnail_url.split('/thumb/')[0] + '/1080.mp4';
+                            } else {
+                                mp4Url = c.thumbnail_url.split('-preview-')[0] + '.mp4';
+                            }
+
+                            // Ajout de la signature de sécurité obligatoire
+                            const tk = gqlRes.data[i]?.data?.clip?.playbackAccessToken;
+                            if (tk && tk.signature) {
+                                mp4Url += `?sig=${tk.signature}&token=${encodeURIComponent(tk.value)}`;
+                            }
+
+                            return {
+                                type: 'twitch',
+                                id: mp4Url, // L'URL principale
+                                fallback_id: mp4Url.replace('1080.mp4', '720.mp4'), // L'URL de secours
+                                duration: c.duration
+                            };
+                        });
                     }
                 } catch(e) { 
                     // ⚡ SURVIE : Si Twitch renvoie 401 (Expiré) et qu'on a le droit de réessayer
                     if (e.response && e.response.status === 401 && retry && twTokens.refresh_token) {
                         console.log(`[PlayerFeature] Jeton Twitch expiré pour la régie OBS. Rafraîchissement d'urgence...`);
                         
-                        // On emprunte le manager OAuth à la masterInstance Twitch
                         const twitchMaster = this.context.platforms.masterInstances.get('twitch');
                         if (twitchMaster && twitchMaster.oauthManager) {
                             const isRefreshed = await twitchMaster.oauthManager.refreshAccessToken(userId, twTokens.refresh_token);
                             
                             if (isRefreshed) {
-                                // On recharge le nouveau jeton depuis la base et on relance la fonction (retry = false)
                                 twTokens = await this.context.db.getTokens(userId, 'twitch');
                                 return await fetchTwitchClips(false); 
                             }

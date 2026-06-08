@@ -103,20 +103,8 @@ function playMedia(media) {
     } else if (media.type === 'twitch') {
         twitchPlayer.classList.remove('hidden');
         
-        let mp4Url = '';
-        if (media.thumbnail_url.includes('/landscape/thumb/')) {
-            // Nouveau CDN Twitch VAP (Video Asset Pipeline)
-            mp4Url = media.thumbnail_url.split('/thumb/')[0] + '/1080.mp4';
-        } else if (media.thumbnail_url.includes('-preview-')) {
-            // Ancien format classique Twitch
-            mp4Url = media.thumbnail_url.split('-preview-')[0] + '.mp4';
-        } else {
-            // Fallback en dernier recours
-            mp4Url = media.thumbnail_url;
-        }
-
-        console.log("[Focal] 🔗 Tentative de lecture Twitch MP4 :", mp4Url);
-        twitchPlayer.src = mp4Url;
+        console.log("[Focal] 🔗 Tentative de lecture Twitch MP4 :", media.id);
+        twitchPlayer.src = media.id; // ⚡ L'URL prête à l'emploi (avec tokens)
         
         // 🔊 FORÇAGE AUDIO NATIF
         twitchPlayer.muted = false;
@@ -128,17 +116,17 @@ function playMedia(media) {
                 if (e.name === "AbortError") return;
                 console.warn(`[Focal] Échec lecture Twitch (1080p) :`, e.message);
                 
-                // 🔄 FALLBACK : On tente le 720p si le 1080p n'existe pas sur le CDN
-                if (mp4Url.endsWith('1080.mp4')) {
+                // 🔄 FALLBACK : On tente le 720p préparé par le backend
+                if (media.fallback_id && media.id !== media.fallback_id) {
                     console.log("[Focal] 🔄 Repli automatique sur la source 720p...");
-                    twitchPlayer.src = mp4Url.replace('1080.mp4', '720.mp4');
+                    twitchPlayer.src = media.fallback_id;
                     twitchPlayer.play().catch(() => {
                         console.error("[Focal] Échec 720p. Zapping dans 2s...");
-                        forceNextMedia(2000); // ⚡ Pause vitale
+                        forceNextMedia(2000); 
                     });
                 } else {
                     console.error("[Focal] Impossible de lire la source. Zapping dans 2s...");
-                    forceNextMedia(2000); // ⚡ Pause vitale
+                    forceNextMedia(2000); 
                 }
             });
         }
