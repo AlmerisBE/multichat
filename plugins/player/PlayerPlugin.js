@@ -44,28 +44,37 @@ class PlayerPlugin extends BasePlugin {
             if (ytTokens) {
                 const oauth2Client = new google.auth.OAuth2(process.env.YOUTUBE_CLIENT_ID, process.env.YOUTUBE_CLIENT_SECRET);
                 oauth2Client.setCredentials(ytTokens);
-                const ytRes = await google.youtube({ version: 'v3', auth: oauth2Client }).playlistItems.list({
-                    part: 'contentDetails', playlistId: config.youtube_playlist_id, maxResults: 50
-                });
-                if (ytRes.data.items) youtubeVideos = ytRes.data.items.map(i => ({ type: 'youtube', id: i.contentDetails.videoId }));
+                try {
+                    const ytRes = await google.youtube({ version: 'v3', auth: oauth2Client }).playlistItems.list({
+                        part: 'contentDetails', playlistId: config.youtube_playlist_id, maxResults: 50
+                    });
+                    if (ytRes.data.items) youtubeVideos = ytRes.data.items.map(i => ({ type: 'youtube', id: i.contentDetails.videoId }));
+                } catch (e) {
+                    console.error("[PlayerFeature] Erreur YouTube:", e.message);
+                }
             }
         }
 
-        // Twitch (GQL)
-        // Twitch (API Helix Standard)
+        // Twitch (API Helix Standard avec Auto-Refresh)
         if (config.twitch_channel) {
             let twTokens = await this.context.db.getTokens(userId, 'twitch');
-            if (twTokens && twTokens.access_token) {
+            
+            const fetchTwitchClips = async (retry = true) => {
+                if (!twTokens || !twTokens.access_token) return;
+                
                 try {
                     const userRes = await axios.get(`https://api.twitch.tv/helix/users?login=${config.twitch_channel.trim()}`, {
                         headers: { 'Client-ID': process.env.TWITCH_CLIENT_ID, 'Authorization': `Bearer ${twTokens.access_token}` }
                     });
-                    const clipsRes = await axios.get(`https://api.twitch.tv/helix/clips?broadcaster_id=${userRes.data.data[0]?.id}&first=50`, {
+                    
+                    const broadcasterId = userRes.data.data[0]?.id;
+                    if (!broadcasterId) return;
+
+                    const clipsRes = await axios.get(`https://api.twitch.tv/helix/clips?broadcaster_id=${broadcasterId}&first=50`, {
                         headers: { 'Client-ID': process.env.TWITCH_CLIENT_ID, 'Authorization': `Bearer ${twTokens.access_token}` }
                     });
                     
                     if (clipsRes.data.data) {
-                        // ⚡ On envoie la miniature au front-end pour qu'il construise l'URL MP4
                         twitchClips = clipsRes.data.data.map(c => ({
                             type: 'twitch',
                             id: c.id,
@@ -73,9 +82,31 @@ class PlayerPlugin extends BasePlugin {
                             duration: c.duration
                         }));
                     }
-                } catch(e) { console.error("[PlayerFeature] Erreur Twitch:", e.message); }
-            }
+                } catch(e) { 
+                    // ⚡ SURVIE : Si Twitch renvoie 401 (Expiré) et qu'on a le droit de réessayer
+                    if (e.response && e.response.status === 401 && retry && twTokens.refresh_token) {
+                        console.log(`[PlayerFeature] Jeton Twitch expiré pour la régie OBS. Rafraîchissement d'urgence...`);
+                        
+                        // On emprunte le manager OAuth à la masterInstance Twitch
+                        const twitchMaster = this.context.platforms.masterInstances.get('twitch');
+                        if (twitchMaster && twitchMaster.oauthManager) {
+                            const isRefreshed = await twitchMaster.oauthManager.refreshAccessToken(userId, twTokens.refresh_token);
+                            
+                            if (isRefreshed) {
+                                // On recharge le nouveau jeton depuis la base et on relance la fonction (retry = false)
+                                twTokens = await this.context.db.getTokens(userId, 'twitch');
+                                return await fetchTwitchClips(false); 
+                            }
+                        }
+                    } else {
+                        console.error("[PlayerFeature] Erreur Twitch définitive:", e.message); 
+                    }
+                }
+            };
+
+            await fetchTwitchClips();
         }
+        
         return { twitchClips, youtubeVideos };
     }
 }
