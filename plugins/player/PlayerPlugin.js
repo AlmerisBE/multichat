@@ -98,28 +98,44 @@ class PlayerPlugin extends BasePlugin {
                             console.warn("[PlayerFeature] Avertissement GQL (Signature non obtenue) :", gqlError.message);
                         }
                         
-                        // 2. Construction propre de la liste pour le Front-end
+                        // ⚡ 2. Construction propre de la liste pour le Front-end
                         twitchClips = clipsRes.data.data.map((c, i) => {
                             let mp4Url = "";
-                            // Détection du nouveau format VAP vs Ancien format
-                            if (c.thumbnail_url.includes('/landscape/thumb/')) {
-                                mp4Url = c.thumbnail_url.split('/thumb/')[0] + '/1080.mp4';
-                            } else {
-                                mp4Url = c.thumbnail_url.split('-preview-')[0] + '.mp4';
-                            }
+                            let fallbackUrl = "";
 
-                            // Ajout de la signature de sécurité UNIQUEMENT si GraphQL a fonctionné
-                            if (gqlRes && gqlRes.data[i]?.data?.clip?.playbackAccessToken) {
-                                const tk = gqlRes.data[i].data.clip.playbackAccessToken;
-                                if (tk.signature) {
-                                    mp4Url += `?sig=${tk.signature}&token=${encodeURIComponent(tk.value)}`;
+                            const tk = gqlRes && gqlRes.data[i]?.data?.clip?.playbackAccessToken;
+
+                            if (tk && tk.signature && tk.value) {
+                                try {
+                                    // ⚡ LA RÉVÉLATION : Le token cache la véritable URL du serveur vidéo CloudFront !
+                                    const tokenData = JSON.parse(tk.value);
+                                    
+                                    if (tokenData.clip_uri) {
+                                        // 🟢 Nouveau format (VAP) : L'URL est directement fournie par Twitch
+                                        const baseUrl = tokenData.clip_uri;
+                                        mp4Url = `${baseUrl}?sig=${tk.signature}&token=${encodeURIComponent(tk.value)}`;
+                                        
+                                        // Préparation du fallback 720p (au cas où le 1080p n'est pas dispo)
+                                        fallbackUrl = mp4Url.replace('1080/index.mp4', '720/index.mp4');
+                                    } else {
+                                        // 🟠 Ancien format classique (Legacy)
+                                        const baseUrl = c.thumbnail_url.split('-preview-')[0] + '.mp4';
+                                        mp4Url = `${baseUrl}?sig=${tk.signature}&token=${encodeURIComponent(tk.value)}`;
+                                        fallbackUrl = mp4Url;
+                                    }
+                                } catch (err) {
+                                    console.error("[PlayerFeature] Erreur de parsing du token Twitch :", err.message);
                                 }
+                            } else {
+                                // 🔴 En cas d'échec GQL, on tente une ancienne méthode en désespoir de cause
+                                mp4Url = c.thumbnail_url.split('-preview-')[0] + '.mp4';
+                                fallbackUrl = mp4Url;
                             }
 
                             return {
                                 type: 'twitch',
                                 id: mp4Url,
-                                fallback_id: mp4Url.replace('1080.mp4', '720.mp4'),
+                                fallback_id: fallbackUrl,
                                 duration: c.duration
                             };
                         });
