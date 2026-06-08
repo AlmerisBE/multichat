@@ -1,5 +1,5 @@
-const ChatPlugin = require('../plugins/chat/ChatPlugin');
-const EventBus = require('../core/events/EventBus');
+const ChatPlugin = require('../../../plugins/chat/ChatPlugin');
+const EventBus = require('../../../core/events/EventBus');
 
 describe('ChatPlugin - Routage des messages de chat', () => {
     let plugin;

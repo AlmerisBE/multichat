@@ -1,5 +1,5 @@
-const ViewersPlugin = require('../plugins/viewers/ViewersPlugin');
-const EventBus = require('../core/events/EventBus');
+const ViewersPlugin = require('../../../plugins/viewers/ViewersPlugin');
+const EventBus = require('../../../core/events/EventBus');
 
 describe('ViewersPlugin - Suivi des spectateurs actifs', () => {
     let plugin;
