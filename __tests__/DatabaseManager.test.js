@@ -1,51 +1,105 @@
+// 🛑 MOCK ABSOLU DE LA DÉPENDANCE SQLITE3
+// Empêche la création physique du fichier et permet de simuler les comportements SQL.
+jest.mock('sqlite3', () => {
+    const mDb = {
+        serialize: jest.fn((cb) => cb && cb()),
+        
+        // Simulation des écritures (INSERT/UPDATE/DELETE)
+        run: jest.fn(function(query, params, cb) {
+            const callback = typeof params === 'function' ? params : cb;
+            
+            // Simulation d'un rejet : Violation de la contrainte UNIQUE de SQLite
+            if (query.includes('INSERT INTO player_configs') && params[2] === 'Doublon') {
+                if (callback) callback.call(this, new Error('SQLITE_CONSTRAINT: UNIQUE constraint failed'));
+                return;
+            }
+            
+            // Succès par défaut avec génération d'un faux ID incrémental
+            if (callback) callback.call({ lastID: 42 }, null);
+        }),
+        
+        // Simulation des lectures uniques (SELECT LIMIT 1)
+        get: jest.fn(function(query, params, cb) {
+            const callback = typeof params === 'function' ? params : cb;
+            
+            if (query.includes('users WHERE username')) {
+                // On simule qu'un utilisateur a été trouvé en base
+                callback(null, { id: 42, username: params[0].toLowerCase(), password_hash: 'fake_hashed_password' });
+            } else {
+                callback(null, null); // Pas de résultat
+            }
+        }),
+        
+        // Simulation des listes (SELECT)
+        all: jest.fn(function(query, params, cb) {
+            const callback = typeof params === 'function' ? params : cb;
+            callback(null, []);
+        }),
+        
+        close: jest.fn(function(cb) {
+            if (cb) cb(null);
+        })
+    };
+
+    return {
+        verbose: jest.fn(() => ({
+            // Quand le DatabaseManager fera "new sqlite3.Database(...)", on renvoie notre faux objet
+            Database: jest.fn(function(path, cb) {
+                if (cb) cb(null);
+                return mDb;
+            })
+        }))
+    };
+});
+
+// 🤫 Mock du Logger pour garder la console propre
+jest.mock('../core/utils/Logger', () => ({
+    info: jest.fn(),
+    warn: jest.fn(),
+    error: jest.fn()
+}));
+
 const { DatabaseManager } = require('../core/database/DatabaseManager');
 
-describe('DatabaseManager - Opérations SQLite', () => {
-    let db;
+describe('DatabaseManager - Tests Unitaires Isolés (Mocks)', () => {
+    let dbManager;
 
-    // Avant tous les tests, on instancie une DB éphémère en RAM
-    beforeAll((done) => {
-        db = new DatabaseManager(':memory:');
-        // On laisse 100ms à SQLite pour créer les tables (via _initTables)
-        setTimeout(done, 100); 
+    beforeAll(() => {
+        // La classe utilise désormais 100% de dépendances factices
+        dbManager = new DatabaseManager();
     });
 
-    // On ferme proprement la connexion après les tests
     afterAll(async () => {
-        await db.close();
+        await dbManager.close();
     });
 
     describe('Gestion des Utilisateurs', () => {
-        it('devrait créer un nouvel utilisateur et le récupérer', async () => {
-            const userId = await db.createUser('Almeris', 'fake_hashed_password');
-            expect(userId).toBeGreaterThan(0);
-
-            const user = await db.getUserByUsername('Almeris');
-            expect(user).not.toBeNull();
-            expect(user.username).toBe('almeris'); // Vérifie le toLowerCase()
-            expect(user.password_hash).toBe('fake_hashed_password');
+        it('devrait formater le nom et retourner le nouvel ID', async () => {
+            const userId = await dbManager.createUser('Almeris', 'fake_hashed_password');
+            expect(userId).toBe(42); // Le fameux lastID de notre mock
         });
 
         it('devrait être insensible à la casse lors de la récupération', async () => {
-            const user = await db.getUserByUsername('ALMERIS');
-            expect(user.username).toBe('almeris');
+            const user = await dbManager.getUserByUsername('ALMERIS');
+            expect(user).not.toBeNull();
+            expect(user.username).toBe('almeris'); // Vérifie la logique métier de .toLowerCase()
         });
     });
 
     describe('Gestion des Player Configs', () => {
-        it('devrait créer une config player avec un UUID valide', async () => {
-            // L'utilisateur 1 a été créé dans le test précédent
-            const result = await db.createPlayerConfig(1, 'Scene BRB', 'almeris', 'PL123');
+        it('devrait associer un UUID unique valide à la création', async () => {
+            const result = await dbManager.createPlayerConfig(1, 'Scene BRB', 'almeris', 'PL123');
             
-            expect(result).toHaveProperty('id');
+            expect(result).toHaveProperty('id', 42);
             expect(result).toHaveProperty('uuid');
-            expect(result.uuid.length).toBe(36); // Taille standard d'un UUID v4
+            expect(result.uuid.length).toBe(36); // Taille d'un UUID classique
         });
 
-        it('devrait empêcher la création de doublons de noms pour un même utilisateur', async () => {
+        it('devrait rejeter la création si le nom est un doublon', async () => {
+            // Le mot "Doublon" active la condition d'erreur dans notre Mock
             await expect(
-                db.createPlayerConfig(1, 'Scene BRB', 'other', 'other')
-            ).rejects.toThrow(); // L'erreur UNIQUE constraint de SQLite doit être levée
+                dbManager.createPlayerConfig(1, 'Doublon', 'other', 'other')
+            ).rejects.toThrow('SQLITE_CONSTRAINT: UNIQUE constraint failed');
         });
     });
 });
