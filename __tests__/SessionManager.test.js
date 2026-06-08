@@ -1,8 +1,16 @@
 const SessionManager = require('../core/auth/SessionManager');
 const Logger = require('../core/utils/Logger');
 
-// 🤫 MOCK : On remplace le vrai Logger par de fausses fonctions (espions) 
-// pour garder une console de test propre.
+// 🛑 MOCK 1 : On empêche la création du fichier sessions.db et de son timer infini
+jest.mock('connect-sqlite3', () => {
+    return function() {
+        return class MockSQLiteStore {
+            constructor() {} // Fausse classe inoffensive qui ne fait rien
+        };
+    };
+});
+
+// 🤫 MOCK 2 : On remplace le vrai Logger par des espions
 jest.mock('../core/utils/Logger', () => ({
     info: jest.fn(),
     warn: jest.fn(),
