@@ -1,0 +1,156 @@
+const SocketManager = require('../core/sockets/SocketManager');
+const { Server } = require('socket.io');
+
+// 🤫 MOCK 1 : On remplace le vrai Logger pour garder une console propre
+jest.mock('../core/utils/Logger', () => ({
+    info: jest.fn(),
+    warn: jest.fn(),
+    error: jest.fn()
+}));
+
+// 🛑 MOCK 2 : On court-circuite totalement le moteur Socket.io
+jest.mock('socket.io', () => {
+    const mockIoServer = {
+        use: jest.fn(),
+        on: jest.fn(),
+        to: jest.fn().mockReturnThis(), // Permet le chaînage : io.to().emit()
+        in: jest.fn().mockReturnThis(), // Permet le chaînage : io.in().fetchSockets()
+        emit: jest.fn(),
+        fetchSockets: jest.fn()
+    };
+    return { Server: jest.fn(() => mockIoServer) };
+});
+
+describe('SocketManager - Gestion des communications temps réel', () => {
+    let socketManager;
+    let mockHttpServer;
+
+    beforeEach(() => {
+        jest.clearAllMocks();
+        mockHttpServer = {}; // Un faux serveur HTTP suffit
+        socketManager = new SocketManager(mockHttpServer);
+    });
+
+    describe('Initialisation et Middleware', () => {
+        it('devrait instancier le serveur Socket.io', () => {
+            expect(Server).toHaveBeenCalledWith(mockHttpServer);
+            expect(socketManager.io).toBeDefined();
+        });
+
+        it('devrait injecter le middleware de session Express', () => {
+            const mockSessionMiddleware = jest.fn();
+            socketManager.init(mockSessionMiddleware, jest.fn(), jest.fn(), jest.fn(), jest.fn(), jest.fn());
+
+            // Vérifie que io.use a bien été appelé
+            expect(socketManager.io.use).toHaveBeenCalledTimes(1);
+            
+            // On récupère la fonction middleware passée à io.use et on la simule
+            const useCallback = socketManager.io.use.mock.calls[0][0];
+            const mockSocket = { request: {} };
+            const nextMock = jest.fn();
+            
+            useCallback(mockSocket, nextMock);
+            
+            expect(mockSessionMiddleware).toHaveBeenCalledWith(mockSocket.request, {}, nextMock);
+        });
+    });
+
+    describe('Gestion des Connexions / Déconnexions', () => {
+        let mockSocket;
+        let callbacks;
+
+        beforeEach(() => {
+            // Création d'un faux socket client
+            mockSocket = {
+                request: { session: { userId: 42 } },
+                join: jest.fn(),
+                emit: jest.fn(),
+                on: jest.fn(),
+                disconnect: jest.fn()
+            };
+
+            // Nos espions pour les actions métier
+            callbacks = {
+                currentOnAirState: jest.fn().mockReturnValue(true),
+                getRecentActivity: jest.fn().mockResolvedValue([{ type: 'sub' }]),
+                onToggleRequested: jest.fn(),
+                onUserActive: jest.fn(),
+                onUserInactive: jest.fn()
+            };
+
+            socketManager.init(jest.fn(), callbacks.currentOnAirState, callbacks.getRecentActivity, callbacks.onToggleRequested, callbacks.onUserActive, callbacks.onUserInactive);
+        });
+
+        it('devrait rejeter et déconnecter un socket sans session valide', async () => {
+            const badSocket = { request: {}, disconnect: jest.fn() }; // Pas de session !
+            const connectionHandler = socketManager.io.on.mock.calls.find(call => call[0] === 'connection')[1];
+
+            await connectionHandler(badSocket);
+
+            expect(badSocket.disconnect).toHaveBeenCalledWith(true);
+        });
+
+        it('devrait accepter un socket valide, rejoindre la room et envoyer l\'historique', async () => {
+            // On simule qu'il n'y a que CE nouvel onglet ouvert (length === 1)
+            socketManager.io.fetchSockets.mockResolvedValue([mockSocket]);
+            
+            const connectionHandler = socketManager.io.on.mock.calls.find(call => call[0] === 'connection')[1];
+            await connectionHandler(mockSocket);
+
+            // 1. Il doit rejoindre son salon personnel
+            expect(mockSocket.join).toHaveBeenCalledWith('user_room_42');
+            
+            // 2. C'est le premier onglet, donc on réveille l'utilisateur
+            expect(callbacks.onUserActive).toHaveBeenCalledWith(42);
+            
+            // 3. Il reçoit l'état OnAir actuel
+            expect(mockSocket.emit).toHaveBeenCalledWith('onair-status-update', { isOnAir: true });
+            
+            // 4. Il reçoit l'historique d'activité
+            expect(mockSocket.emit).toHaveBeenCalledWith('activity-history', [{ type: 'sub' }]);
+        });
+
+        it('ne devrait pas appeler onUserActive si l\'utilisateur a déjà d\'autres onglets ouverts', async () => {
+            // On simule qu'il y a déjà 3 onglets ouverts
+            socketManager.io.fetchSockets.mockResolvedValue([mockSocket, mockSocket, mockSocket]);
+            
+            const connectionHandler = socketManager.io.on.mock.calls.find(call => call[0] === 'connection')[1];
+            await connectionHandler(mockSocket);
+
+            // Le réveil (onUserActive) ne doit PAS être déclenché car il est déjà réveillé
+            expect(callbacks.onUserActive).not.toHaveBeenCalled();
+        });
+
+        it('devrait déclencher onUserInactive lors de la déconnexion du DERNIER onglet', async () => {
+            const connectionHandler = socketManager.io.on.mock.calls.find(call => call[0] === 'connection')[1];
+            await connectionHandler(mockSocket);
+
+            // On récupère le callback associé à l'événement 'disconnect' du socket client
+            const disconnectHandler = mockSocket.on.mock.calls.find(call => call[0] === 'disconnect')[1];
+
+            // On simule qu'il ne reste plus AUCUN onglet (length === 0) après cette fermeture
+            socketManager.io.fetchSockets.mockResolvedValue([]);
+            
+            await disconnectHandler();
+
+            expect(callbacks.onUserInactive).toHaveBeenCalledWith(42);
+        });
+    });
+
+    describe('Dispatchers Ciblés (Broadcasting)', () => {
+        it('devrait propager un message de chat à la bonne room', () => {
+            const msg = { author: 'Almeris', text: 'Hello' };
+            socketManager.broadcastMessage(1, msg);
+
+            expect(socketManager.io.to).toHaveBeenCalledWith('user_room_1');
+            expect(socketManager.io.emit).toHaveBeenCalledWith('chat-message', msg);
+        });
+
+        it('devrait propager un changement de statut OnAir à la bonne room', () => {
+            socketManager.broadcastOnAirState(2, false);
+
+            expect(socketManager.io.to).toHaveBeenCalledWith('user_room_2');
+            expect(socketManager.io.emit).toHaveBeenCalledWith('onair-status-update', { isOnAir: false });
+        });
+    });
+});
