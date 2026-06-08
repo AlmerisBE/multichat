@@ -70,27 +70,28 @@ class PlayerPlugin extends BasePlugin {
                     const broadcasterId = userRes.data.data[0]?.id;
                     if (!broadcasterId) return;
 
-                    const clipsRes = await axios.get(`https://api.twitch.tv/helix/clips?broadcaster_id=${broadcasterId}&first=50`, {
+                    // On demande 30 clips maximum pour rester sous la limite GQL (qui est de 35)
+                    const clipsRes = await axios.get(`https://api.twitch.tv/helix/clips?broadcaster_id=${broadcasterId}&first=30`, {
                         headers: { 'Client-ID': process.env.TWITCH_CLIENT_ID, 'Authorization': `Bearer ${twTokens.access_token}` }
                     });
                     
                     if (clipsRes.data.data) {
                         let gqlRes = null;
                         
-                        // ⚡ ISOLATION ET CAMOUFLAGE : On imite un navigateur standard pour tromper le pare-feu
                         try {
                             const gqlPayload = clipsRes.data.data.map(c => ({
                                 operationName: "VideoAccessToken_Clip", variables: { slug: c.id },
                                 extensions: { persistedQuery: { version: 1, sha256Hash: "36b89d2507fce29e5ca551df756d27c1cfe079e2609642b4390aa4c35796eb11" } }
                             }));
                             
-                            // ⚡ CORRECTION : Ajout des headers de spoofing pour imiter Google Chrome
+                            // Ajout du Device-ID pour parfaire le camouflage
                             gqlRes = await axios.post('https://gql.twitch.tv/gql', gqlPayload, { 
                                 headers: { 
                                     'Client-ID': 'kimne78kx3ncx6brgo4mv6wki5h1ko',
                                     'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
                                     'Origin': 'https://www.twitch.tv',
-                                    'Referer': 'https://www.twitch.tv/'
+                                    'Referer': 'https://www.twitch.tv/',
+                                    'Device-ID': 'focal-almeris-player'
                                 } 
                             });
                         } catch (gqlError) {
