@@ -1,11 +1,14 @@
 const SessionManager = require('../core/auth/SessionManager');
 const Logger = require('../core/utils/Logger');
 
-// 🛑 MOCK 1 : On empêche la création du fichier sessions.db et de son timer infini
+// 🛑 MOCK 1 : On empêche la création du fichier sessions.db et on simule un écouteur d'événements
 jest.mock('connect-sqlite3', () => {
     return function() {
         return class MockSQLiteStore {
-            constructor() {} // Fausse classe inoffensive qui ne fait rien
+            constructor() {
+                // express-session a besoin de cette méthode pour brancher ses écouteurs
+                this.on = jest.fn(); 
+            }
         };
     };
 });
