@@ -10,7 +10,7 @@ class TwitchEventManager {
         this.client = null;
         
         // 🧱 COMPOSITION POO : On instancie la sous-classe EventSub dédiée
-        this.eventSub = new TwitchEventSubManager();
+        this.eventSub = new TwitchEventSubManager(this.auth);
     }
 
     /**

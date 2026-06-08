@@ -4,7 +4,8 @@ const db = require('../../core/database/DatabaseManager');
 const Logger = require('../../core/utils/Logger');
 
 class TwitchEventSubManager {
-    constructor() {
+    constructor(authManager) {
+        this.auth = authManager;
         this.ws = null;
         this.tokens = null;
         this.clientId = process.env.TWITCH_CLIENT_ID;
