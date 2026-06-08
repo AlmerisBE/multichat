@@ -6,7 +6,8 @@
   "scripts": {
     "start": "node server.js",
     "dev": "nodemon server.js",
-    "bundle": "node scripts/bundle-code.js"
+    "bundle": "node scripts/bundle-code.js",
+    "test": "jest --verbose --detectOpenHandles"
   },
   "keywords": [],
   "author": "",
@@ -26,10 +27,14 @@
     "ws": "^8.21.0"
   },
   "devDependencies": {
-    "nodemon": "^3.1.14"
+    "jest": "^30.4.2",
+    "nodemon": "^3.1.14",
+    "supertest": "^7.2.2"
   },
   "allowScripts": {
     "sqlite3@6.0.1": true,
-    "bcrypt@6.0.0": true
+    "bcrypt@6.0.0": true,
+    "sqlite3@5.1.7": true,
+    "unrs-resolver@1.12.2": true
   }
 }
