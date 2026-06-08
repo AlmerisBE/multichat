@@ -19,6 +19,9 @@ class RouterManager {
     getRouter() { return this.router; }
 
     _setupCoreRoutes() {
+        // ⚡ Interception du favicon pour éviter l'erreur 404 polluante en console
+        this.router.get('/favicon.ico', (req, res) => res.status(204).end());
+
         // Fichiers statiques (Double remontée : ../../)
         this.router.use('/css', express.static(path.join(__dirname, '../../public/css')));
         this.router.use('/js', express.static(path.join(__dirname, '../../public/js')));
