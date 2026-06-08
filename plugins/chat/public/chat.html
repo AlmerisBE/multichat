@@ -6,16 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Focal - Chat</title>
     <link rel="stylesheet" href="/css/style.css" />
-
-    <script>
-        const urlParams = new URLSearchParams(window.location.search);
-        if (urlParams.get("obs") === "true") {
-            document.documentElement.classList.add("obs-layout");
-            window.addEventListener("DOMContentLoaded", () => {
-                document.body.classList.add("obs-mode");
-            });
-        }
-    </script>
+    <script src="/js/obs-detect.js"></script>
 </head>
 
 <body class="page-chat">
