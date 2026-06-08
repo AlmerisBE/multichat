@@ -32,6 +32,37 @@
             </div>
 
             <div class="chat-container">
+                <button id="chat-settings-btn" class="floating-settings-btn" aria-label="Paramètres d'affichage">
+                    <i class="bi bi-gear-fill"></i>
+                </button>
+
+                <div id="chat-settings-panel" class="settings-panel hidden">
+                    <div class="settings-header">
+                        <h3>Affichage du Chat</h3>
+                        <button id="close-settings-btn" class="btn-close-settings"><i class="bi bi-x-lg"></i></button>
+                    </div>
+                    
+                    <div class="setting-row">
+                        <label for="font-size-slider">Taille du texte : <span id="font-size-display">16px</span></label>
+                        <input type="range" id="font-size-slider" min="10" max="30" value="16" step="1">
+                    </div>
+                    
+                    <div class="setting-checkbox-row">
+                        <input type="checkbox" id="toggle-twitch" checked>
+                        <label for="toggle-twitch"><i class="bi bi-twitch" style="color: #6441A5; margin-right: 5px;"></i> Afficher Twitch</label>
+                    </div>
+                    
+                    <div class="setting-checkbox-row">
+                        <input type="checkbox" id="toggle-youtube" checked>
+                        <label for="toggle-youtube"><i class="bi bi-youtube" style="color: #FF0000; margin-right: 5px;"></i> Afficher YouTube</label>
+                    </div>
+                    
+                    <div class="setting-checkbox-row">
+                        <input type="checkbox" id="toggle-timestamps">
+                        <label for="toggle-timestamps">Afficher l'heure</label>
+                    </div>
+                </div>
+
                 <ul id="messages" class="chat-messages"></ul>
             </div>
         </div>
@@ -39,6 +70,7 @@
         <template id="message-item-template">
             <li class="message-item">
                 <div class="msg-header">
+                    <span class="msg-time"></span>
                     <span class="platform-badge"><i class="platform-icon bi"></i></span>
                     <span class="msg-author"></span>
                 </div>
