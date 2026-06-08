@@ -226,7 +226,8 @@ class YouTubeEventManager {
                     this.lastMessageTimestamp = new Date(latestItem.snippet.publishedAt).getTime();
                 }
 
-                nextPollDelay = data.pollingIntervalMillis || 5000;
+                const youtubeRecommendedDelay = data.pollingIntervalMillis || 6000;
+                nextPollDelay = Math.max(youtubeRecommendedDelay, 6000);
                 
                 // 🔒 SÉCURITÉ : On ne replanifie la boucle que si AUCUNE erreur n'est survenue
                 this.scanIntervalId = setTimeout(fetchMessages, nextPollDelay);

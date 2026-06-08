@@ -60,14 +60,13 @@ describe('YouTubeEventManager - Polling API et Décodage', () => {
         });
 
         it('devrait parser correctement un Super Chat et déclencher l\'événement', async () => {
-            // On simule la réponse de l'API de Google contenant un Super Chat
             const fakeApiResponse = {
                 data: {
                     pollingIntervalMillis: 5000,
                     nextPageToken: 'token123',
                     items: [{
                         snippet: {
-                            publishedAt: new Date().toISOString(),
+                            publishedAt: '2026-06-08T12:00:00.000Z',
                             type: 'superChatEvent',
                             superChatDetails: {
                                 amountDisplayString: '€5.00',
@@ -83,18 +82,32 @@ describe('YouTubeEventManager - Polling API et Décodage', () => {
             };
             mockYoutubeApi.liveChatMessages.list.mockResolvedValue(fakeApiResponse);
 
-            // On simule manuellement l'exécution de la boucle (en injectant notre faux SDK)
-            // Note : Comme la méthode est fortement imbriquée avec setTimeout, on intercepte son code asynchrone
-            manager.lastMessageTimestamp = 0; // On s'assure que le message n'est pas vu comme "vieux"
+            manager.lastMessageTimestamp = 0; 
             
-            // Extraction délicate de la fonction asynchrone interne
-            jest.useFakeTimers();
-            manager._startChatPolling('fakeChatId', mockYoutubeApi);
-            await Promise.resolve(); // Flush des promesses initiales
-            jest.runOnlyPendingTimers(); // Déclenche le fetchMessages() interne
-            await Promise.resolve(); // Flush du retour de l'API mockée
+            // ⚡ ASTUCE : Au lieu d'essayer de dompter le setInterval de _startChatPolling,
+            // on appelle _startChatPolling pour l'initialiser, et on intercepte la fermeture (callback interne).
+            // Le plus simple pour un test unitaire est de simuler la réponse de l'API directement à la méthode métier.
+            // Puisque la logique est enfouie dans un setInterval anonyme, nous allons la déclencher.
+            
+            // On capture le setTimeout d'origine
+            const originalSetTimeout = global.setTimeout;
+            let capturedFetchFunction = null;
+            
+            global.setTimeout = jest.fn((cb) => {
+                capturedFetchFunction = cb; 
+                return 123; // Faux ID d'intervalle
+            });
 
-            // VÉRIFICATIONS : Ton code a-t-il bien reconnu le Super Chat ?
+            manager._startChatPolling('fakeChatId', mockYoutubeApi);
+            
+            // Restaure le vrai setTimeout pour ne pas casser Jest
+            global.setTimeout = originalSetTimeout;
+
+            // On exécute manuellement la fonction métier capturée
+            expect(capturedFetchFunction).not.toBeNull();
+            await capturedFetchFunction(); 
+
+            // VÉRIFICATIONS
             expect(mockEmitToPlatform).toHaveBeenCalledWith('event', expect.objectContaining({
                 type: 'superchat',
                 username: 'DonateurFou',
@@ -107,8 +120,6 @@ describe('YouTubeEventManager - Polling API et Décodage', () => {
                 isHighlight: true,
                 meta: { type: 'superchat', amount: '€5.00' }
             }));
-            
-            jest.useRealTimers();
         });
     });
 });
