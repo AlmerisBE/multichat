@@ -550,6 +550,8 @@ h1 {
 .event-time {
     font-size: 0.8rem;
     color: rgba(255, 255, 255, 0.4);
+    cursor: help; /* Change la souris au survol pour indiquer l'info-bulle */
+    border-bottom: 1px dotted rgba(255, 255, 255, 0.2); /* Indice visuel discret */
 }
 
 /* Liserés thématiques du flux d'activité */
