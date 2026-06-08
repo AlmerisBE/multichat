@@ -75,16 +75,27 @@ class PlayerPlugin extends BasePlugin {
                     });
                     
                     if (clipsRes.data.data) {
-                        // ⚡ 1. On prépare les requêtes GraphQL pour obtenir les pass d'accès (sig + token) de chaque clip
-                        const gqlPayload = clipsRes.data.data.map(c => ({
-                            operationName: "VideoAccessToken_Clip", variables: { slug: c.id },
-                            extensions: { persistedQuery: { version: 1, sha256Hash: "36b89d2507fce29e5ca551df756d27c1cfe079e2609642b4390aa4c35796eb11" } }
-                        }));
+                        let gqlRes = null;
                         
-                        // Utilisation du Client-ID public web de Twitch pour interroger GQL anonymement
-                        const gqlRes = await axios.post('https://gql.twitch.tv/gql', gqlPayload, { headers: { 'Client-ID': 'kimne78kx3ncx6brgo4mv6wki5h1ko' } });
+                        // ⚡ ISOLATION ET LÉGITIMATION : On encadre l'appel GQL et on utilise ton jeton !
+                        try {
+                            const gqlPayload = clipsRes.data.data.map(c => ({
+                                operationName: "VideoAccessToken_Clip", variables: { slug: c.id },
+                                extensions: { persistedQuery: { version: 1, sha256Hash: "36b89d2507fce29e5ca551df756d27c1cfe079e2609642b4390aa4c35796eb11" } }
+                            }));
+                            
+                            gqlRes = await axios.post('https://gql.twitch.tv/gql', gqlPayload, { 
+                                headers: { 
+                                    'Client-ID': 'kimne78kx3ncx6brgo4mv6wki5h1ko',
+                                    'Authorization': `OAuth ${twTokens.access_token}` // 🔑 On s'identifie en tant que streamer
+                                } 
+                            });
+                        } catch (gqlError) {
+                            console.warn("[PlayerFeature] Avertissement GQL (Signature non obtenue) :", gqlError.message);
+                            // On ne throw pas l'erreur ! On va juste construire les URL sans signature.
+                        }
                         
-                        // ⚡ 2. Construction propre de la liste pour le Front-end
+                        // 2. Construction propre de la liste pour le Front-end
                         twitchClips = clipsRes.data.data.map((c, i) => {
                             let mp4Url = "";
                             // Détection du nouveau format VAP vs Ancien format
@@ -94,22 +105,24 @@ class PlayerPlugin extends BasePlugin {
                                 mp4Url = c.thumbnail_url.split('-preview-')[0] + '.mp4';
                             }
 
-                            // Ajout de la signature de sécurité obligatoire
-                            const tk = gqlRes.data[i]?.data?.clip?.playbackAccessToken;
-                            if (tk && tk.signature) {
-                                mp4Url += `?sig=${tk.signature}&token=${encodeURIComponent(tk.value)}`;
+                            // Ajout de la signature de sécurité UNIQUEMENT si GraphQL a fonctionné
+                            if (gqlRes && gqlRes.data[i]?.data?.clip?.playbackAccessToken) {
+                                const tk = gqlRes.data[i].data.clip.playbackAccessToken;
+                                if (tk.signature) {
+                                    mp4Url += `?sig=${tk.signature}&token=${encodeURIComponent(tk.value)}`;
+                                }
                             }
 
                             return {
                                 type: 'twitch',
-                                id: mp4Url, // L'URL principale
-                                fallback_id: mp4Url.replace('1080.mp4', '720.mp4'), // L'URL de secours
+                                id: mp4Url,
+                                fallback_id: mp4Url.replace('1080.mp4', '720.mp4'),
                                 duration: c.duration
                             };
                         });
                     }
                 } catch(e) { 
-                    // ⚡ SURVIE : Si Twitch renvoie 401 (Expiré) et qu'on a le droit de réessayer
+                    // ⚡ SURVIE HELIX : Si l'API officielle Twitch renvoie 401 (Expiré)
                     if (e.response && e.response.status === 401 && retry && twTokens.refresh_token) {
                         console.log(`[PlayerFeature] Jeton Twitch expiré pour la régie OBS. Rafraîchissement d'urgence...`);
                         
