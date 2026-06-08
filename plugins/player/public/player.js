@@ -4,7 +4,7 @@ let currentMedia = null;
 
 let ytPlayer = null;
 const twitchPlayer = document.getElementById('twitch-player');
-let zapWatchdog = null; // ⚡ Chronomètre de sécurité (si un media plante ou boucle)
+let zapWatchdog = null; // ⚡ Chronomètre centralisé
 
 const pathParts = window.location.pathname.split('/');
 const playerUuid = pathParts[pathParts.length - 1];
@@ -41,21 +41,29 @@ function initYouTubeEngine() {
     ytPlayer = new YT.Player('yt-player', {
         playerVars: { 'origin': window.location.origin, 'enablejsapi': 1, 'autoplay': 1, 'controls': 0, 'rel': 0 },
         events: {
-            'onReady': () => launchNextRandomMedia(),
-            'onStateChange': (e) => { 
-                if (e.data === YT.PlayerState.ENDED) launchNextRandomMedia(); 
-            }
+            'onReady': () => forceNextMedia(0),
+            'onStateChange': (e) => { if (e.data === YT.PlayerState.ENDED) forceNextMedia(0); }
         }
     });
 }
 
-function launchNextRandomMedia() {
-    // Nettoyage du chronomètre de sécurité
+/**
+ * ⚡ AIGUILLEUR CENTRAL : Gère le zapping avec un délai optionnel pour empêcher le gel du navigateur
+ */
+function forceNextMedia(delayMs = 0) {
     if (zapWatchdog) {
         clearTimeout(zapWatchdog);
         zapWatchdog = null;
     }
 
+    if (delayMs > 0) {
+        zapWatchdog = setTimeout(launchNextRandomMedia, delayMs);
+    } else {
+        launchNextRandomMedia();
+    }
+}
+
+function launchNextRandomMedia() {
     const pool = [...twitchClips, ...youtubeVideos];
     if (pool.length === 0) return;
 
@@ -78,13 +86,15 @@ function playMedia(media) {
     twitchPlayer.classList.add('hidden');
     twitchPlayer.pause();
     twitchPlayer.removeAttribute('src');
+    twitchPlayer.load(); // Vide la mémoire vidéo du navigateur
     
     if (ytDOM) ytDOM.classList.add('hidden');
     if (ytPlayer && typeof ytPlayer.stopVideo === 'function') ytPlayer.stopVideo();
 
-    // ⚡ CHIEN DE GARDE (Watchdog) : Force le passage à la vidéo suivante si l'actuelle plante pendant le chargement (Durée + 5s de marge)
-    const fallbackDurationMs = media.duration ? (media.duration * 1000) + 5000 : 35000;
-    zapWatchdog = setTimeout(() => launchNextRandomMedia(), fallbackDurationMs);
+    // ⚡ CHIEN DE GARDE GLOBAL : Coupe le média s'il gèle pendant sa lecture normale
+    const maxDurationMs = media.duration ? (media.duration * 1000) + 5000 : 35000;
+    if (zapWatchdog) clearTimeout(zapWatchdog);
+    zapWatchdog = setTimeout(() => forceNextMedia(0), maxDurationMs);
 
     if (media.type === 'youtube') {
         if (ytDOM) ytDOM.classList.remove('hidden');
@@ -93,22 +103,24 @@ function playMedia(media) {
     } else if (media.type === 'twitch') {
         twitchPlayer.classList.remove('hidden');
         
-        // ⚡ RÉSOLUTION MAGIQUE : Construction du lien MP4 direct sans iframe
         let mp4Url = '';
         if (media.thumbnail_url.includes('/landscape/thumb/')) {
-            // Nouveau format VAP Twitch : on force le fichier source en 1080p
+            // Nouveau CDN Twitch VAP (Video Asset Pipeline)
             mp4Url = media.thumbnail_url.split('/thumb/')[0] + '/1080.mp4';
-        } else {
-            // Ancien format classique
+        } else if (media.thumbnail_url.includes('-preview-')) {
+            // Ancien format classique Twitch
             mp4Url = media.thumbnail_url.split('-preview-')[0] + '.mp4';
+        } else {
+            // Fallback en dernier recours
+            mp4Url = media.thumbnail_url;
         }
 
         console.log("[Focal] 🔗 Tentative de lecture Twitch MP4 :", mp4Url);
         twitchPlayer.src = mp4Url;
         
-        // 🔊 FORÇAGE AUDIO : On s'assure que l'élément n'est pas muet pour OBS
+        // 🔊 FORÇAGE AUDIO NATIF
         twitchPlayer.muted = false;
-        twitchPlayer.volume = 0.5; // Ajustement du volume (50%) pour éviter d'exploser les oreilles
+        twitchPlayer.volume = 0.5;
 
         const playPromise = twitchPlayer.play();
         if (playPromise !== undefined) {
@@ -116,22 +128,26 @@ function playMedia(media) {
                 if (e.name === "AbortError") return;
                 console.warn(`[Focal] Échec lecture Twitch (1080p) :`, e.message);
                 
-                // 🔄 FALLBACK : Si le 1080p n'existe pas sur le CDN pour ce clip, on tente le 720p !
+                // 🔄 FALLBACK : On tente le 720p si le 1080p n'existe pas sur le CDN
                 if (mp4Url.endsWith('1080.mp4')) {
                     console.log("[Focal] 🔄 Repli automatique sur la source 720p...");
                     twitchPlayer.src = mp4Url.replace('1080.mp4', '720.mp4');
-                    twitchPlayer.play().catch(() => launchNextRandomMedia()); // Si ça rate encore, on zappe
+                    twitchPlayer.play().catch(() => {
+                        console.error("[Focal] Échec 720p. Zapping dans 2s...");
+                        forceNextMedia(2000); // ⚡ Pause vitale
+                    });
                 } else {
-                    launchNextRandomMedia();
+                    console.error("[Focal] Impossible de lire la source. Zapping dans 2s...");
+                    forceNextMedia(2000); // ⚡ Pause vitale
                 }
             });
         }
     }
 }
 
-// ⚡ Événements natifs de la balise vidéo (Prend le relai sur les setTimeout)
-twitchPlayer.addEventListener('ended', () => launchNextRandomMedia());
+// ⚡ Écouteurs natifs
+twitchPlayer.addEventListener('ended', () => forceNextMedia(0));
 twitchPlayer.addEventListener('error', () => {
-    console.warn("[Focal] Erreur critique de la source vidéo. Zapping immédiat...");
-    launchNextRandomMedia();
+    console.warn("[Focal] Erreur interne du lecteur Twitch. Zapping dans 2s...");
+    forceNextMedia(2000); // ⚡ Pause vitale de 2 secondes
 });
