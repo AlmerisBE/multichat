@@ -65,12 +65,12 @@ class PlayerPlugin extends BasePlugin {
                     });
                     
                     if (clipsRes.data.data) {
-                        // ⚡ KISS : Fini les requêtes GQL et les Regex hasardeuses. 
-                        // On garde juste l'ID du clip et sa durée exacte.
+                        // ⚡ On envoie la miniature au front-end pour qu'il construise l'URL MP4
                         twitchClips = clipsRes.data.data.map(c => ({
                             type: 'twitch',
-                            id: c.id,          // Le slug unique du clip (ex: AwkwardMelon...)
-                            duration: c.duration // Durée en secondes fournie par l'API
+                            id: c.id,
+                            thumbnail_url: c.thumbnail_url,
+                            duration: c.duration
                         }));
                     }
                 } catch(e) { console.error("[PlayerFeature] Erreur Twitch:", e.message); }
