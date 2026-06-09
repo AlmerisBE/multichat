@@ -42,6 +42,10 @@ describe('TwitchEventManager - Écoute IRC et Décodage', () => {
         manager = new TwitchEventManager(mockConfig, mockAuth, mockEmitToPlatform);
     });
 
+    afterEach(() => {
+        if (manager) manager.stop();
+    });
+
     describe('Démarrage et Connexion', () => {
         it('devrait se connecter au chat IRC avec authentification si OAuth est actif', () => {
             manager.start(42);

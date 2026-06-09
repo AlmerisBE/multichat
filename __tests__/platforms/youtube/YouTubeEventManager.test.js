@@ -28,6 +28,11 @@ describe('YouTubeEventManager - Polling API et Décodage', () => {
 
         manager = new YouTubeEventManager({ enabled: true }, mockAuth, mockEmitToPlatform);
     });
+    
+    afterEach(() => {
+        if (manager) manager.disconnect();
+        jest.clearAllTimers();
+    });
 
     describe('Mécanique de démarrage', () => {
         it('devrait refuser de démarrer si les jetons d\'accès sont absents', () => {

@@ -7,7 +7,7 @@
     "start": "node server.js",
     "dev": "nodemon server.js",
     "bundle": "node scripts/bundle-code.js",
-    "test": "jest --verbose --detectOpenHandles"
+    "test": "jest --verbose --forceExit"
   },
   "keywords": [],
   "author": "",
