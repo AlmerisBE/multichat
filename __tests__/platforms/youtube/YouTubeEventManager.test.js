@@ -66,7 +66,7 @@ describe('YouTubeEventManager - Polling API et Décodage', () => {
                     nextPageToken: 'token123',
                     items: [{
                         snippet: {
-                            publishedAt: '2026-06-08T12:00:00.000Z',
+                            publishedAt: '2099-01-01T12:00:00.000Z',
                             type: 'superChatEvent',
                             superChatDetails: {
                                 amountDisplayString: '€5.00',
