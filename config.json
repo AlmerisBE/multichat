@@ -25,6 +25,7 @@
     "Chat": true,
     "Viewers": true,
     "Activity": true,
-    "Player": true
+    "Player": true,
+    "Analytics": true
   }
 }

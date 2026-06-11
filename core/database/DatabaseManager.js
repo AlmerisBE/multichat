@@ -79,6 +79,33 @@ class DatabaseManager {
                     UNIQUE(user_id, name) -- 🔒 Empêche les doublons de noms pour un même utilisateur
                 )
             `);
+
+            // 📊 TABLE SESSIONS ANALYTICS : Registre des directs (Métriques Premium)
+            this.db.run(`
+                CREATE TABLE IF NOT EXISTS stream_sessions (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    user_id INTEGER,
+                    start_time DATETIME DEFAULT CURRENT_TIMESTAMP,
+                    end_time DATETIME,
+                    is_premium_analysis INTEGER DEFAULT 0,
+                    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+                )
+            `);
+
+            // 📈 TABLE METRICS LOG : Séries temporelles (Enregistrement par ticks)
+            this.db.run(`
+                CREATE TABLE IF NOT EXISTS stream_metrics_log (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    session_id INTEGER,
+                    timestamp DATETIME DEFAULT CURRENT_TIMESTAMP,
+                    platform TEXT,
+                    game_name TEXT,
+                    true_viewer_count INTEGER DEFAULT 0,
+                    active_chatters_count INTEGER DEFAULT 0,
+                    messages_count INTEGER DEFAULT 0,
+                    FOREIGN KEY (session_id) REFERENCES stream_sessions(id) ON DELETE CASCADE
+                )
+            `);
         });
     }
 
@@ -310,6 +337,44 @@ class DatabaseManager {
             this.db.run(query, [userId, configId], (err) => {
                 if (err) reject(err);
                 else resolve(true);
+            });
+        });
+    }
+
+    // ==========================================================================
+    // 📊 ANALYTICS & DATA LAKE (Statistiques et Engagement)
+    // ==========================================================================
+
+    startStreamSession(userId) {
+        return new Promise((resolve, reject) => {
+            const query = `INSERT INTO stream_sessions (user_id) VALUES (?)`;
+            this.db.run(query, [userId], function(err) {
+                if (err) reject(err);
+                else resolve(this.lastID);
+            });
+        });
+    }
+
+    endStreamSession(sessionId) {
+        return new Promise((resolve, reject) => {
+            const query = `UPDATE stream_sessions SET end_time = CURRENT_TIMESTAMP WHERE id = ?`;
+            this.db.run(query, [sessionId], (err) => {
+                if (err) reject(err);
+                else resolve();
+            });
+        });
+    }
+
+    logStreamMetric(sessionId, platform, gameName, trueViewers, activeChatters, messagesCount) {
+        return new Promise((resolve, reject) => {
+            const query = `
+                INSERT INTO stream_metrics_log 
+                (session_id, platform, game_name, true_viewer_count, active_chatters_count, messages_count) 
+                VALUES (?, ?, ?, ?, ?, ?)
+            `;
+            this.db.run(query, [sessionId, platform, gameName, trueViewers, activeChatters, messagesCount], (err) => {
+                if (err) reject(err);
+                else resolve();
             });
         });
     }
