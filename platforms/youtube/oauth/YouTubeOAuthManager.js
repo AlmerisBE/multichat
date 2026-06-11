@@ -69,7 +69,7 @@ class YouTubeOAuthManager extends BaseOAuthPlatform {
             this.tokens = tokens;
             this.oauth2Client.setCredentials(tokens);
 
-            const db = require('../../../core/DatabaseManager');
+            const db = require('../../../core/database/DatabaseManager');
             // 🔒 RECTIFIÉ : Liaison étanche avec l'ID utilisateur
             await db.saveTokens(userId, 'youtube', tokens);
             
