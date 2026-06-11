@@ -5,7 +5,6 @@ class TwitchApiClient {
     constructor(userId, oauthManager) {
         this.userId = userId;
         this.oauthManager = oauthManager;
-        // ⚡ SÉCURISATION : On s'assure d'utiliser exactement le même Client ID que celui validé par l'OAuth
         this.clientId = oauthManager.clientId;
     }
 
@@ -14,14 +13,15 @@ class TwitchApiClient {
     }
 
     async post(endpoint, data = {}) {
+        // Pour un POST, on passe la payload dans le 4ème argument
         return this._request('POST', endpoint, {}, data);
     }
 
     /**
-     * Moteur de requête générique avec Auto-Refresh et Anti-WAF intégrés
+     * Moteur de requête générique avec conformité HTTP stricte (Anti-WAF)
      * @private
      */
-    async _request(method, endpoint, params = {}, data = {}) {
+    async _request(method, endpoint, params = {}, data = null) {
         if (!this.oauthManager.tokens?.access_token) {
             await this.oauthManager.loadUserCredentials(this.userId);
         }
@@ -29,35 +29,43 @@ class TwitchApiClient {
             throw new Error("Non authentifié sur Twitch");
         }
 
-        const makeCall = () => axios({
+        // 1. Préparation de la requête de base (Sans Content-Type !)
+        const config = {
             method,
             url: `https://api.twitch.tv/helix${endpoint}`,
             headers: {
                 'Client-ID': this.clientId,
                 'Authorization': `Bearer ${this.oauthManager.tokens.access_token}`,
-                'Content-Type': 'application/json',
-                // ⚡ CRUCIAL : Masque Axios derrière une signature personnalisée pour passer le pare-feu Twitch
-                'User-Agent': 'Focal-Multichat/1.1.0'
+                'User-Agent': 'Focal-Multichat/1.1'
             },
-            params,
-            data
-        });
+            params
+        };
+
+        // 2. ⚡ STRICT COMPLIANCE : On n'ajoute le Body et le Content-Type QUE si c'est nécessaire
+        if (method !== 'GET' && data) {
+            config.data = data;
+            config.headers['Content-Type'] = 'application/json';
+        }
 
         try {
-            return await makeCall();
+            return await axios(config);
         } catch (error) {
-            // 🔄 INTERCEPTION MAGIQUE : Jeton expiré naturel (401)
+            // 🔄 Auto-rafraîchissement en cas d'expiration naturelle du jeton (401)
             if (error.response?.status === 401 && this.oauthManager.tokens?.refresh_token) {
                 Logger.warn(`[TWITCH-API] Jeton expiré sur ${endpoint}. Auto-rafraîchissement en cours...`);
+                
                 const refreshed = await this.oauthManager.refreshAccessToken(this.userId, this.oauthManager.tokens.refresh_token);
                 if (refreshed) {
-                    return await makeCall(); // Rejeu transparent
+                    // On met à jour le jeton dans les en-têtes et on rejoue la requête
+                    config.headers['Authorization'] = `Bearer ${this.oauthManager.tokens.access_token}`;
+                    return await axios(config);
                 }
             }
             
-            // 💡 ENRICHISSEMENT DES LOGS : Capture le message exact de Twitch si l'erreur persiste
+            // 💡 Logs épurés en cas de nouveau rejet CloudFront
             if (error.response && error.response.data) {
-                Logger.error(`[TWITCH-API] Rejet de Twitch (${error.response.status}) sur ${endpoint} :`, JSON.stringify(error.response.data));
+                const isHtml = typeof error.response.data === 'string' && error.response.data.includes('<HTML>');
+                Logger.error(`[TWITCH-API] Rejet (${error.response.status}) sur ${endpoint} :`, isHtml ? "Blocage WAF CloudFront" : JSON.stringify(error.response.data));
             }
             throw error;
         }
