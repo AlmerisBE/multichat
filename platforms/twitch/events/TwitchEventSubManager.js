@@ -1,6 +1,6 @@
 const WebSocket = require('ws');
 const axios = require('axios');
-const Logger = require('../../core/utils/Logger');
+const Logger = require('../../../core/utils/Logger');
 
 class TwitchEventSubManager {
     constructor(apiClient) {

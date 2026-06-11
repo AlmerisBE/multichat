@@ -1,9 +1,9 @@
 const BasePlatform = require('../../core/platforms/BasePlatform');
 const TwitchOAuthManager = require('./TwitchOAuthManager');
-const TwitchEventManager = require('./TwitchEventManager');
-const TwitchAnalyticsManager = require('./TwitchAnalyticsManager');
+const TwitchEventManager = require('./events/TwitchEventManager');
+const TwitchAnalyticsManager = require('./analytics/TwitchAnalyticsManager');
 const Logger = require('../../core/utils/Logger');
-const TwitchApiClient = require('./TwitchApiClient');
+const TwitchApiClient = require('./api/TwitchApiClient');
 
 class TwitchPlatform extends BasePlatform {
     constructor(config, context, userId = null) {

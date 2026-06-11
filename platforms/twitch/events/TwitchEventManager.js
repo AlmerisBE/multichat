@@ -1,6 +1,6 @@
 const tmi = require('tmi.js');
 const TwitchEventSubManager = require('./TwitchEventSubManager'); // 🔄 Mise à jour du nom du fichier
-const Logger = require('../../core/utils/Logger');
+const Logger = require('../../../core/utils/Logger');
 
 class TwitchEventManager {
     constructor(config, authManager, eventEmitterCallback, apiClient) {

@@ -1,4 +1,4 @@
-const Logger = require('../../core/utils/Logger');
+const Logger = require('../../../core/utils/Logger');
 
 class YouTubeEventManager {
     constructor(config, authManager, apiClient, eventEmitterCallback) {

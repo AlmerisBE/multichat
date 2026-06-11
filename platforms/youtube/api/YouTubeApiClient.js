@@ -1,5 +1,5 @@
 const { google } = require('googleapis');
-const Logger = require('../../core/utils/Logger');
+const Logger = require('../../../core/utils/Logger');
 
 class YouTubeApiClient {
     constructor(userId, oauthManager) {

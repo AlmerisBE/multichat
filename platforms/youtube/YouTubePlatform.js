@@ -1,9 +1,9 @@
 const BasePlatform = require('../../core/platforms/BasePlatform');
 const YouTubeOAuthManager = require('./YouTubeOAuthManager');
-const YouTubeEventManager = require('./YouTubeEventManager');
-const YouTubeAnalyticsManager = require('./YouTubeAnalyticsManager');
+const YouTubeEventManager = require('./events/YouTubeEventManager');
+const YouTubeAnalyticsManager = require('./analytics/YouTubeAnalyticsManager');
 const Logger = require('../../core/utils/Logger');
-const YouTubeApiClient = require('./YouTubeApiClient');
+const YouTubeApiClient = require('./api/YouTubeApiClient');
 
 class YouTubePlatform extends BasePlatform {
     constructor(config, context, userId = null) {

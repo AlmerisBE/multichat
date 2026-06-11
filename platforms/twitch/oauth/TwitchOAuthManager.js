@@ -1,6 +1,6 @@
-const BaseOAuthPlatform = require('../../core/oauth/BaseOAuthPlatform');
+const BaseOAuthPlatform = require('../../../core/oauth/BaseOAuthPlatform');
 const axios = require('axios');
-const Logger = require('../../core/utils/Logger');
+const Logger = require('../../../core/utils/Logger');
 
 class TwitchOAuthManager extends BaseOAuthPlatform {
     constructor(config) {
@@ -43,7 +43,7 @@ class TwitchOAuthManager extends BaseOAuthPlatform {
             });
             
             this.tokens = response.data;
-            const db = require('../../core/database/DatabaseManager');
+            const db = require('../../../core/database/DatabaseManager');
             
             // 🔒 RECTIFIÉ : Enregistrement étanche lié à l'utilisateur de la session
             await db.saveTokens(userId, 'twitch', this.tokens);
@@ -71,7 +71,7 @@ class TwitchOAuthManager extends BaseOAuthPlatform {
             });
             
             this.tokens = response.data;
-            const db = require('../../core/database/DatabaseManager');
+            const db = require('../../../core/database/DatabaseManager');
             await db.saveTokens(userId, this.name, this.tokens);
             
             Logger.info(`[TWITCH-OAUTH] ✅ Jeton rafraîchi et sauvegardé avec succès !`);

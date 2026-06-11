@@ -1,4 +1,4 @@
-const Logger = require('../../core/utils/Logger');
+const Logger = require('../../../core/utils/Logger');
 
 class YouTubeAnalyticsManager {
     constructor(userId, apiClient) {

@@ -1,4 +1,4 @@
-const YouTubeEventManager = require('../../../platforms/youtube/YouTubeEventManager');
+const YouTubeEventManager = require('../../../platforms/youtube/events/YouTubeEventManager');
 const { google } = require('googleapis');
 
 jest.mock('../../../core/utils/Logger', () => ({
