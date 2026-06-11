@@ -8,15 +8,15 @@ class PlatformManager {
         this.userPlatforms = new Map();
     }
 
-    async loadModules(app) { // ⚡ Fini les dispatchers en paramètres !
+    async loadModules(router) { 
         for (const [name, platformConfig] of Object.entries(this.config.platforms)) {
             if (!platformConfig.enabled) continue;
             try {
-                const PlatformClass = require(`../../platforms/${name}`);
+                const PlatformClass = require(`../../platforms/${name}/${name.charAt(0).toUpperCase() + name.slice(1)}Platform`);
                 const masterInstance = new PlatformClass(platformConfig, this.context, null);
 
                 if (masterInstance.router) {
-                    app.use(`/auth/${name}`, masterInstance.router);
+                    router.use(`/auth/${name}`, masterInstance.router);
                     
                     masterInstance.on('oauth_force_disconnect', (userId) => {
                         const userMap = this.userPlatforms.get(userId);
@@ -29,13 +29,11 @@ class PlatformManager {
                     masterInstance.on('oauth_success', async (userId) => {
                         const userMap = this.userPlatforms.get(userId);
                         if (userMap && userMap.has(name)) {
-                            // Si la plateforme tournait déjà, on la redémarre activement
                             const userInst = userMap.get(name);
                             await userInst.loadUserCredentials(userId);
                             userInst.disconnect();
                             userInst.connect();
                         } else {
-                            // Si elle avait été purgée, on refait une initialisation propre
                             this.initializeUserSession(userId);
                         }
                     });

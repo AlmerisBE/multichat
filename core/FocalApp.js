@@ -129,11 +129,11 @@ class FocalApp {
     }
 
     /**
-     * ÉTAPE 5 : Chargement des modules externes (Twitch/YouTube) via les répartiteurs de plugins
+     * ÉTAPE 5 : Chargement des modules externes (Agnostique)
      * @private
      */
     async _loadPluginDependencies() {
-        await this.platforms.loadModules(this.expressApp);
+        await this.platforms.loadModules(this.routerManager.getRouter());
     }
 }
 
