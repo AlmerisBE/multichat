@@ -1,7 +1,7 @@
 const express = require('express');
 const request = require('supertest');
 const axios = require('axios');
-const PlayerPlugin = require('../../../plugins/player/PlayerPlugin');
+const PlayerPlugin = require('../PlayerPlugin');
 
 // 🛑 MOCKS EXTERNES
 jest.mock('axios'); // On garde axios pour simuler l'appel GQL (non-officiel)

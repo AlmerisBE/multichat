@@ -1,4 +1,4 @@
-const ActivityPlugin = require('../../../plugins/activity/ActivityPlugin');
+const ActivityPlugin = require('../ActivityPlugin');
 const EventBus = require('../../../core/events/EventBus');
 
 describe('ActivityPlugin - Historique et Détection du Direct', () => {

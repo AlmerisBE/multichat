@@ -1,4 +1,4 @@
-const TwitchEventManager = require('../../../platforms/twitch/events/TwitchEventManager');
+const TwitchEventManager = require('../events/TwitchEventManager');
 const tmi = require('tmi.js');
 
 // 🛑 MOCK 1 : On remplace le vrai Logger
@@ -19,7 +19,7 @@ jest.mock('tmi.js', () => {
 });
 
 // 🛑 MOCK 3 : On court-circuite le sous-module WebSocket EventSub
-jest.mock('../../../platforms/twitch/events/TwitchEventSubManager', () => {
+jest.mock('../events/TwitchEventSubManager', () => {
     return jest.fn().mockImplementation(() => ({
         connect: jest.fn(),
         disconnect: jest.fn()
