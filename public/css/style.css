@@ -132,12 +132,24 @@ h1 {
     border-color: rgba(255, 255, 255, 0.1);
 }
 
-/* Bouton de déconnexion isolé en bas de la Sidebar */
+/* Bouton de déconnexion à la suite du menu avec séparateur */
 #logout-btn {
-    margin-top: auto; /* Pousse le bouton tout en bas */
+    margin-top: 25px;
+    position: relative;
     border: 1px solid rgba(255, 77, 77, 0.2);
     color: #ff4d4d;
     background: rgba(255, 77, 77, 0.02);
+}
+
+/* Filet visuel (séparateur) au-dessus du bouton */
+#logout-btn::before {
+    content: '';
+    position: absolute;
+    top: -13px;
+    left: 5%;
+    right: 5%;
+    height: 1px;
+    background: var(--border-subtle);
 }
 
 #logout-btn:hover {
