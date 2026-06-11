@@ -3,7 +3,7 @@ const TwitchEventSubManager = require('./TwitchEventSubManager'); // ðŸ”„ Mise Ã
 const Logger = require('../../../core/utils/Logger');
 
 class TwitchEventManager {
-    constructor(config, authManager, eventEmitterCallback, apiClient) {
+    constructor(config, authManager, apiClient, eventEmitterCallback) {
         this.config = config;
         this.auth = authManager;
         this.emitToPlatform = eventEmitterCallback;
