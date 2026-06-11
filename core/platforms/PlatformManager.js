@@ -12,7 +12,7 @@ class PlatformManager {
         for (const [name, platformConfig] of Object.entries(this.config.platforms)) {
             if (!platformConfig.enabled) continue;
             try {
-                const PlatformClass = require(`../../platforms/${name}/${name.charAt(0).toUpperCase() + name.slice(1)}Platform`);
+                const PlatformClass = require(`../../platforms/${name}`);
                 const masterInstance = new PlatformClass(platformConfig, this.context, null);
 
                 if (masterInstance.router) {

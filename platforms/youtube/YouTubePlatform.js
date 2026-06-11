@@ -1,5 +1,5 @@
 const BasePlatform = require('../../core/platforms/BasePlatform');
-const YouTubeOAuthManager = require('./YouTubeOAuthManager');
+const YouTubeOAuthManager = require('./oauth/YouTubeOAuthManager');
 const YouTubeEventManager = require('./events/YouTubeEventManager');
 const YouTubeAnalyticsManager = require('./analytics/YouTubeAnalyticsManager');
 const Logger = require('../../core/utils/Logger');
