@@ -103,6 +103,7 @@ class DatabaseManager {
                     true_viewer_count INTEGER DEFAULT 0,
                     active_chatters_count INTEGER DEFAULT 0,
                     messages_count INTEGER DEFAULT 0,
+                    media_played_count INTEGER DEFAULT 0,
                     FOREIGN KEY (session_id) REFERENCES stream_sessions(id) ON DELETE CASCADE
                 )
             `);
@@ -365,14 +366,14 @@ class DatabaseManager {
         });
     }
 
-    logStreamMetric(sessionId, platform, gameName, trueViewers, activeChatters, messagesCount) {
+    logStreamMetric(sessionId, platform, gameName, trueViewers, activeChatters, messagesCount, mediaPlayedCount) {
         return new Promise((resolve, reject) => {
             const query = `
                 INSERT INTO stream_metrics_log 
-                (session_id, platform, game_name, true_viewer_count, active_chatters_count, messages_count) 
-                VALUES (?, ?, ?, ?, ?, ?)
+                (session_id, platform, game_name, true_viewer_count, active_chatters_count, messages_count, media_played_count) 
+                VALUES (?, ?, ?, ?, ?, ?, ?)
             `;
-            this.db.run(query, [sessionId, platform, gameName, trueViewers, activeChatters, messagesCount], (err) => {
+            this.db.run(query, [sessionId, platform, gameName, trueViewers, activeChatters, messagesCount, mediaPlayedCount], (err) => {
                 if (err) reject(err);
                 else resolve();
             });

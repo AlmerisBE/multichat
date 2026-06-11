@@ -77,6 +77,23 @@ class PlatformManager {
         return atLeastOneReady;
     }
 
+    /**
+     * ⚡ Interroge dynamiquement toutes les plateformes actives d'un utilisateur pour consolider leurs métriques
+     */
+    async getMetrics(userId) {
+        const userMap = this.userPlatforms.get(userId);
+        if (!userMap) return {};
+
+        const results = {};
+        for (const [name, instance] of userMap.entries()) {
+            const data = await instance.getMetrics();
+            if (data) {
+                results[name] = data;
+            }
+        }
+        return results; // Ex: { twitch: { viewers: 50, gameName: '...' }, youtube: { ... } }
+    }
+
     getPlatformInstance(userId, platformName) { return this.userPlatforms.get(userId)?.get(platformName); }
 
     destroyUserSession(userId) {

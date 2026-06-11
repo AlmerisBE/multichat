@@ -1,12 +1,10 @@
 const BasePlugin = require('../../core/plugins/BasePlugin');
-const axios = require('axios');
-const { google } = require('googleapis');
 const Logger = require('../../core/utils/Logger');
 
 class AnalyticsPlugin extends BasePlugin {
     constructor(context) {
         super(context);
-        this.sessions = new Map(); // Stockage de l'état analytique par utilisateur
+        this.sessions = new Map();
 
         // 🟢 ÉCOUTEUR 1 : Cycle de vie du Stream
         this.context.eventBus.on('onAirStatusChanged', async ({ userId, online }) => {
@@ -14,12 +12,22 @@ class AnalyticsPlugin extends BasePlugin {
             else this._stopSession(userId);
         });
 
-        // 💬 ÉCOUTEUR 2 : Compteur de vélocité et d'engagement
+        // 💬 ÉCOUTEUR 2 : Compteur de vélocité et d'engagement par plateforme dynamique
         this.context.eventBus.on('chatMessage', ({ userId, msg }) => {
             const session = this.sessions.get(userId);
-            if (session) {
-                session.messagesCount++;
-                if (msg.author) session.activeUsers.add(msg.author);
+            if (session && msg.platform) {
+                session.messagesCount[msg.platform] = (session.messagesCount[msg.platform] || 0) + 1;
+                
+                if (!session.activeUsers[msg.platform]) session.activeUsers[msg.platform] = new Set();
+                if (msg.author) session.activeUsers[msg.platform].add(msg.author);
+            }
+        });
+
+        // 🎬 ÉCOUTEUR 3 : Compteur de médias joués par la régie
+        this.context.eventBus.on('mediaPlayed', ({ userId, platform }) => {
+            const session = this.sessions.get(userId);
+            if (session && platform) {
+                session.mediaPlayedCount[platform] = (session.mediaPlayedCount[platform] || 0) + 1;
             }
         });
     }
@@ -31,17 +39,17 @@ class AnalyticsPlugin extends BasePlugin {
             const sessionId = await this.context.db.startStreamSession(userId);
             Logger.info(`[ANALYTICS] 📊 Nouvelle session de collecte initiée (ID: ${sessionId})`);
 
-            // Horloge de la collecte (Toutes les 5 minutes)
             const intervalId = setInterval(() => this._collectMetricsTick(userId, sessionId), 5 * 60 * 1000);
             
+            // ⚡ STRUCTURE AGNOSTIQUE : Vide au départ, elle se remplira selon les plateformes actives
             this.sessions.set(userId, { 
                 sessionId, 
                 intervalId, 
-                messagesCount: 0, 
-                activeUsers: new Set() // Un Set garantit qu'un utilisateur n'est compté qu'une fois même s'il parle 100 fois
+                messagesCount: {}, 
+                mediaPlayedCount: {},
+                activeUsers: {} 
             });
 
-            // On lance un premier sondage rapide après 30 secondes (Le temps que les API captent le direct)
             setTimeout(() => this._collectMetricsTick(userId, sessionId), 30000);
 
         } catch (err) {
@@ -58,85 +66,69 @@ class AnalyticsPlugin extends BasePlugin {
             await this.context.db.endStreamSession(session.sessionId);
             Logger.info(`[ANALYTICS] 🛑 Session de collecte ${session.sessionId} clôturée.`);
         } catch (err) {
-            Logger.error("[ANALYTICS] Erreur lors de la clôture de session :", err.message);
+            Logger.error("[ANALYTICS] Erreur lors de la clôture :", err.message);
         }
-
         this.sessions.delete(userId);
     }
 
     /**
-     * Exécuté toutes les 5 minutes : Interroge les API externes, sauvegarde en BDD et met à jour l'UI
+     * Fusionne les métriques internes de l'EventBus avec les métriques externes des plugins de plateformes
      * @private
      */
     async _collectMetricsTick(userId, sessionId) {
         const session = this.sessions.get(userId);
         if (!session) return;
 
-        // 1. Capture instantanée de l'activité locale des 5 dernières minutes, puis remise à zéro
-        const currentMessagesCount = session.messagesCount;
-        const currentActiveChatters = session.activeUsers.size;
+        // 1. Capture instantanée (Clone sécurisé)
+        const messagesCount = { ...session.messagesCount };
+        const mediaPlayedCount = { ...session.mediaPlayedCount };
+        const activeUsers = {};
+        for (const [plat, set] of Object.entries(session.activeUsers)) {
+            activeUsers[plat] = set.size;
+        }
         
-        session.messagesCount = 0;
-        session.activeUsers.clear();
+        // Remise à zéro propre pour le cycle suivant
+        session.messagesCount = {};
+        session.mediaPlayedCount = {};
+        session.activeUsers = {};
 
         let totalLiveViewers = 0;
         let combinedGameName = "Just Chatting";
 
-        // 2. Sondage API Twitch (Consomme 2 points / 5 min)
-        try {
-            const twTokens = await this.context.db.getTokens(userId, 'twitch');
-            if (twTokens && twTokens.access_token) {
-                const userRes = await axios.get('https://api.twitch.tv/helix/users', {
-                    headers: { 'Authorization': `Bearer ${twTokens.access_token}`, 'Client-Id': process.env.TWITCH_CLIENT_ID }
-                });
-                
-                const twitchUserId = userRes.data.data[0]?.id;
-                if (twitchUserId) {
-                    const streamRes = await axios.get(`https://api.twitch.tv/helix/streams?user_id=${twitchUserId}`, {
-                        headers: { 'Authorization': `Bearer ${twTokens.access_token}`, 'Client-Id': process.env.TWITCH_CLIENT_ID }
-                    });
-                    
-                    if (streamRes.data.data.length > 0) {
-                        const stream = streamRes.data.data[0];
-                        const vCount = stream.viewer_count || 0;
-                        totalLiveViewers += vCount;
-                        combinedGameName = stream.game_name || combinedGameName;
+        // 2. ⚡ SONDAGE TOTALEMENT AGNOSTIQUE : On interroge toutes les machines allumées
+        const externalMetrics = await this.context.platforms.getMetrics(userId);
 
-                        await this.context.db.logStreamMetric(sessionId, 'twitch', combinedGameName, vCount, currentActiveChatters, currentMessagesCount);
-                    }
-                }
+        // 3. Fusion des données (On prend la liste de toutes les plateformes qui ont eu de l'activité ou qui sont allumées)
+        const allPlatforms = new Set([...Object.keys(messagesCount), ...Object.keys(mediaPlayedCount), ...Object.keys(externalMetrics)]);
+
+        for (const platformName of allPlatforms) {
+            const ext = externalMetrics[platformName] || { viewers: 0, gameName: 'Just Chatting' };
+            const msgs = messagesCount[platformName] || 0;
+            const media = mediaPlayedCount[platformName] || 0;
+            const chatters = activeUsers[platformName] || 0;
+
+            totalLiveViewers += ext.viewers;
+            
+            // On conserve le jeu le plus précis (On ignore YouTube Live)
+            if (ext.gameName && ext.gameName !== "YouTube Live" && ext.gameName !== "Just Chatting") {
+                combinedGameName = ext.gameName; 
             }
-        } catch (e) {
-            Logger.warn("[ANALYTICS] Échec Twitch API silencieux :", e.response?.data?.message || e.message);
+
+            // On ne loggue en BDD que s'il y a des données valables
+            if (ext.viewers > 0 || msgs > 0 || media > 0) {
+                await this.context.db.logStreamMetric(
+                    sessionId, 
+                    platformName, 
+                    ext.gameName || 'Just Chatting', 
+                    ext.viewers, 
+                    chatters, 
+                    msgs, 
+                    media
+                );
+            }
         }
 
-        // 3. Sondage API YouTube (Consomme 2 points / 5 min)
-        try {
-            const ytTokens = await this.context.db.getTokens(userId, 'youtube');
-            if (ytTokens && ytTokens.access_token) {
-                const oauth2Client = new google.auth.OAuth2(process.env.YOUTUBE_CLIENT_ID, process.env.YOUTUBE_CLIENT_SECRET);
-                oauth2Client.setCredentials(ytTokens);
-                const youtube = google.youtube({ version: 'v3', auth: oauth2Client });
-                
-                const broadcastRes = await youtube.liveBroadcasts.list({ part: 'id', broadcastStatus: 'active', broadcastType: 'all' });
-                
-                if (broadcastRes.data.items && broadcastRes.data.items.length > 0) {
-                    const videoId = broadcastRes.data.items[0].id;
-                    const videoRes = await youtube.videos.list({ part: 'liveStreamingDetails', id: videoId });
-                    
-                    if (videoRes.data.items && videoRes.data.items.length > 0) {
-                        const vCount = parseInt(videoRes.data.items[0].liveStreamingDetails?.concurrentViewers || 0, 10);
-                        totalLiveViewers += vCount;
-
-                        await this.context.db.logStreamMetric(sessionId, 'youtube', combinedGameName, vCount, currentActiveChatters, currentMessagesCount);
-                    }
-                }
-            }
-        } catch (e) {
-            Logger.warn("[ANALYTICS] Échec YouTube API silencieux :", e.message);
-        }
-
-        // 4. Émission des chiffres mis à jour vers les navigateurs du streamer
+        // 4. Émission au Front-end
         this.context.sockets.io.to(`user_room_${userId}`).emit('stream-metrics-update', {
             totalViewers: totalLiveViewers,
             gameName: combinedGameName

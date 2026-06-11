@@ -1,14 +1,11 @@
 const WebSocket = require('ws');
 const axios = require('axios');
-const db = require('../../core/database/DatabaseManager');
 const Logger = require('../../core/utils/Logger');
 
 class TwitchEventSubManager {
-    constructor(authManager) {
-        this.auth = authManager;
+    constructor(apiClient) {
+        this.api = apiClient; // ⚡ Injection du client API
         this.ws = null;
-        this.tokens = null;
-        this.clientId = process.env.TWITCH_CLIENT_ID;
         this.config = null;
         this.onStreamEvent = null;
         this.onRollback = null;
@@ -19,27 +16,15 @@ class TwitchEventSubManager {
      */
     async connect(userId, config, onStreamEvent, onRollback) {
         if (!config.enabled || !config.useOAuth) return;
-
         this.userId = userId;
-
         this.config = config;
         this.onStreamEvent = onStreamEvent;
         this.onRollback = onRollback;
 
         try {
-            // 🔒 RECTIFIÉ : Utilisation de la nouvelle signature multi-utilisateur
-            this.tokens = await db.getTokens(userId, 'twitch');
-            
-            if (!this.tokens) {
-                Logger.error(`[TWITCH-EVENTSUB] Impossible de démarrer : Jetons OAuth absents pour l'utilisateur ${userId}.`);
-                return;
-            }
-
             Logger.info("[TWITCH-EVENTSUB] Connexion au WebSocket Twitch EventSub...");
             this.ws = new WebSocket('wss://eventsub.wss.twitch.tv/ws');
-
             this._setupWebSocketListeners();
-
         } catch (error) {
             Logger.error("[TWITCH-EVENTSUB] Erreur lors de la phase d'initialisation :", error.message);
         }
@@ -173,29 +158,10 @@ class TwitchEventSubManager {
      */
     async _getTwitchUserId() {
         try {
-            const response = await axios.get('https://api.twitch.tv/helix/users', {
-                headers: {
-                    'Client-ID': this.clientId,
-                    'Authorization': `Bearer ${this.tokens.access_token}`
-                }
-            });
+            const response = await this.api.get('/users');
             return response.data.data[0]?.id;
         } catch (err) {
-            // ⚡ INTERCEPTION : Le jeton est expiré !
-            if (err.response?.status === 401 && this.tokens?.refresh_token) {
-                Logger.warn("[TWITCH-EVENTSUB] Jeton expiré (401). Lancement du rafraîchissement automatique...");
-                
-                // On demande au manager OAuth parent de rafraîchir
-                const isRefreshed = await this.auth.refreshAccessToken(this.userId, this.tokens.refresh_token);
-                
-                if (isRefreshed) {
-                    this.tokens = this.auth.tokens; // On met à jour notre copie locale
-                    return this._getTwitchUserId(); // 🔄 On relance la requête récursivement !
-                }
-            }
-
-            // Si ce n'est pas un 401, ou si le rafraîchissement a échoué, on annule tout (Rollback)
-            Logger.error("[TWITCH-EVENTSUB] Échec Helix récupération User ID :", err.response?.data || err.message);
+            Logger.error("[TWITCH-EVENTSUB] Échec récupération User ID :", err.message);
             if (this.onRollback) this.onRollback();
             return null;
         }
@@ -207,24 +173,13 @@ class TwitchEventSubManager {
      */
     async _subscribeToEvent(sessionId, userId, type, version = '1') {
         try {
-            await axios.post('https://api.twitch.tv/helix/eventsub/subscriptions', {
-                type: type,
-                version: version,
-                condition: { broadcaster_user_id: userId },
-                transport: {
-                    method: 'websocket',
-                    session_id: sessionId
-                }
-            }, {
-                headers: {
-                    'Client-ID': this.clientId,
-                    'Authorization': `Bearer ${this.tokens.access_token}`,
-                    'Content-Type': 'application/json'
-                }
+            await this.api.post('/eventsub/subscriptions', {
+                type, version, condition: { broadcaster_user_id: userId },
+                transport: { method: 'websocket', session_id: sessionId }
             });
             Logger.info(`[TWITCH-EVENTSUB] Abonnement validé avec succès pour : ${type}`);
         } catch (err) {
-            Logger.error(`[TWITCH-EVENTSUB] Échec d'abonnement Twitch Helix [${type}] :`, err.response?.data?.message || err.message);
+            Logger.error(`[TWITCH-EVENTSUB] Échec d'abonnement [${type}] :`, err.response?.data?.message || err.message);
         }
     }
 }

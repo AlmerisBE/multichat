@@ -1,13 +1,13 @@
-const { google } = require('googleapis');
 const Logger = require('../../core/utils/Logger');
 
 class YouTubeEventManager {
-    constructor(config, authManager, eventEmitterCallback) {
+    constructor(config, authManager, apiClient, eventEmitterCallback) {
         this.config = config;
         this.auth = authManager;
-        this.emitToPlatform = eventEmitterCallback; // Format: (type, data)
+        this.api = apiClient; // ⚡ Injection API
+        this.emitToPlatform = eventEmitterCallback; 
         this.scanIntervalId = null;
-        this.liveCheckIntervalId = null; // Pointeur pour la boucle de recherche passive
+        this.liveCheckIntervalId = null; 
         this.lastPageToken = null;
         this.lastMessageTimestamp = 0;
         this.isPollingActive = false;
@@ -17,18 +17,8 @@ class YouTubeEventManager {
      * Démarre l'écoute passive ou active
      */
     start() {
-        if (!this.auth.oauth2Client || !this.auth.tokens) {
-            Logger.error("[YOUTUBE-EVENTS] Réveil impossible : Absence de jetons OAuth valides.");
-            return false;
-        }
-        const creds = this.auth.tokens;
-        if (!creds.access_token && !creds.refresh_token) {
-            Logger.error("[YOUTUBE-EVENTS] Réveil impossible : Structure de jetons d'accès corrompue.");
-            return false;
-        }
-
         this.isPollingActive = true;
-        this._checkLiveStatus(); // Lancement de la première vérification
+        this._checkLiveStatus();
         return true;
     }
 
@@ -76,7 +66,7 @@ class YouTubeEventManager {
 
         try {
             Logger.info("[YOUTUBE-EVENTS] Requête API : Analyse des diffusions en cours...");
-            const youtube = google.youtube({ version: 'v3', auth: this.auth.oauth2Client });
+            const youtube = await this.api.getClient();
 
             const response = await youtube.liveBroadcasts.list({
                 part: 'id,snippet',

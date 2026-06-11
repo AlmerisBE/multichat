@@ -1,17 +1,19 @@
 const BasePlatform = require('../../core/platforms/BasePlatform');
 const YouTubeOAuthManager = require('./YouTubeOAuthManager');
 const YouTubeEventManager = require('./YouTubeEventManager');
+const YouTubeAnalyticsManager = require('./YouTubeAnalyticsManager');
 const Logger = require('../../core/utils/Logger');
+const YouTubeApiClient = require('./YouTubeApiClient');
 
 class YouTubePlatform extends BasePlatform {
     constructor(config, context, userId = null) {
         super('youtube', config, context, userId);
 
-        // Composition structurelle
         this.oauthManager = new YouTubeOAuthManager(config);
-        this.eventManager = new YouTubeEventManager(config, this.oauthManager, (type, payload) => this._handleSubManagerEvents(type, payload));
-
-        // Raccordement transparent pour Express App / PlatformManager
+        this.apiClient = new YouTubeApiClient(this.userId, this.oauthManager);
+        this.eventManager = new YouTubeEventManager(config, this.oauthManager, this.apiClient, (type, payload) => this._handleSubManagerEvents(type, payload));
+        this.analyticsManager = new YouTubeAnalyticsManager(this.userId, this.apiClient);
+        
         this.router = this.oauthManager.router;
     }
 
@@ -78,6 +80,10 @@ class YouTubePlatform extends BasePlatform {
                 this.emitRollback();
                 break;
         }
+    }
+
+    async getMetrics() {
+        return await this.analyticsManager.getMetrics();
     }
 }
 

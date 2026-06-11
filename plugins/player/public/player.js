@@ -81,6 +81,13 @@ function launchNextRandomMedia() {
 }
 
 function playMedia(media) {
+    // ⚡ Envoi silencieux du signal analytique au serveur
+    fetch(`/api/widget/track/${playerUuid}`, { 
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ platform: media.type })
+    }).catch(() => {});
+
     const ytDOM = document.getElementById('yt-player');
     
     twitchPlayer.classList.add('hidden');

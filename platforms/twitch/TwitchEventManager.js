@@ -3,14 +3,15 @@ const TwitchEventSubManager = require('./TwitchEventSubManager'); // 🔄 Mise �
 const Logger = require('../../core/utils/Logger');
 
 class TwitchEventManager {
-    constructor(config, authManager, eventEmitterCallback) {
+    constructor(config, authManager, eventEmitterCallback, apiClient) {
         this.config = config;
         this.auth = authManager;
         this.emitToPlatform = eventEmitterCallback;
+        this.apiClient = apiClient;
         this.client = null;
         
         // 🧱 COMPOSITION POO : On instancie la sous-classe EventSub dédiée
-        this.eventSub = new TwitchEventSubManager(this.auth);
+        this.eventSub = new TwitchEventSubManager(this.apiClient);
     }
 
     /**

@@ -1,17 +1,21 @@
 const BasePlatform = require('../../core/platforms/BasePlatform');
 const TwitchOAuthManager = require('./TwitchOAuthManager');
 const TwitchEventManager = require('./TwitchEventManager');
+const TwitchAnalyticsManager = require('./TwitchAnalyticsManager');
 const Logger = require('../../core/utils/Logger');
+const TwitchApiClient = require('./TwitchApiClient');
 
 class TwitchPlatform extends BasePlatform {
     constructor(config, context, userId = null) {
         super('twitch', config, context, userId);
         
-        // 🧱 COMPOSITION ORIENTÉE OBJET : Instanciation des deux sous-gérants spécialisés
         this.oauthManager = new TwitchOAuthManager(config);
-        this.eventManager = new TwitchEventManager(config, this.oauthManager, (type, payload) => this._handleSubManagerEvents(type, payload));
+        this.apiClient = new TwitchApiClient(this.userId, this.oauthManager); // ⚡ Instanciation
         
-        // On expose le routeur de l'infra OAuth à PlatformManager/Express de façon transparente
+        // On passe apiClient à l'EventManager qui le passera à l'EventSub
+        this.eventManager = new TwitchEventManager(config, this.oauthManager, this.apiClient, (type, payload) => this._handleSubManagerEvents(type, payload));
+        this.analyticsManager = new TwitchAnalyticsManager(this.userId, this.apiClient); // ⚡ Passage du client
+        
         this.router = this.oauthManager.router;
     }
 
@@ -97,6 +101,10 @@ class TwitchPlatform extends BasePlatform {
      */
     async handleCallback(code, userId) {
         return await this.oauthManager.handleCallback(code, userId);
+    }
+
+    async getMetrics() {
+        return await this.analyticsManager.getMetrics();
     }
 }
 

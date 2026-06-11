@@ -63,6 +63,8 @@ class BasePlatform extends EventEmitter {
         this.context.eventBus.emit('rollbackOnAir', { userId: this.userId });
     }
 
+    async getMetrics() { return null; }
+
     /**
      * 🧹 GARBAGE COLLECTOR : Détruit les écouteurs pour éviter les fuites de mémoire
      */
