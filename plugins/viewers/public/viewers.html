@@ -12,7 +12,12 @@
     <main class="main-content">
         <div class="content-wrapper">
             <div class="stats-bar">
-                <span class="stats-text">Total Actifs : <span id="total-count">0</span></span>
+                <span class="stats-text">
+                    Total Actifs : <span id="total-count">0</span>
+                    <span style="opacity: 0.3; margin: 0 10px;">|</span>
+                    <i class="bi bi-eye-fill" style="margin-right: 5px; color: #00ffcc;"></i> 
+                    <span id="live-viewers-count" style="color: #00ffcc; cursor: help;" title="En attente des données API...">--</span>
+                </span>
                 <button id="onair-toggle" class="onair-btn" aria-label="Statut du stream et contrôle manuel">
                     <span class="onair-indicator"></span>
                     <span class="onair-label">HORS LIGNE</span>

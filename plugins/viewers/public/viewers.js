@@ -3,6 +3,24 @@ const searchInput = document.getElementById('search');
 const totalCountSpan = document.getElementById('total-count');
 const viewersGrid = document.getElementById('viewers-grid');
 const viewerTemplate = document.getElementById('viewer-row-template');
+const liveViewersCountSpan = document.getElementById('live-viewers-count');
+
+// ⚡ Écoute des données analytiques en temps réel envoyées par le serveur
+appCore.socket.on('stream-metrics-update', (data) => {
+    if (!liveViewersCountSpan || data.totalViewers === undefined) return;
+    
+    // Mise à jour du chiffre brut
+    liveViewersCountSpan.textContent = data.totalViewers;
+    
+    // Calcul dynamique du taux d'engagement
+    const activeCount = allViewers.length;
+    const engagementRate = data.totalViewers > 0 
+        ? Math.round((activeCount / data.totalViewers) * 100) 
+        : 0;
+        
+    // Mise à jour de l'info-bulle
+    liveViewersCountSpan.setAttribute('title', `Taux d'engagement : ${engagementRate}% (Calculé sur ${activeCount} chatteurs actifs)`);
+});
 
 appCore.socket.on('member-list-update', (data) => {
     allViewers = data.viewers || data; 
