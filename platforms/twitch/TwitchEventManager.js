@@ -37,7 +37,7 @@ class TwitchEventManager {
 
         this.client = new tmi.client(tmiConfig);
 
-// 💬 ÉCOUTE DU CHAT IRC TRADITIONNEL ENRICHI
+        // 💬 ÉCOUTE DU CHAT IRC TRADITIONNEL ENRICHI
         this.client.on('message', (channel, tags, message, self) => {
             if (self) return;
             const author = tags['display-name'] || tags.username;
@@ -97,7 +97,19 @@ class TwitchEventManager {
             );
         }
 
-        this.client.connect().catch(err => Logger.error("[TWITCH-EVENTS] Erreur de connexion IRC :", err.message));
+        this.client.connect().catch(err => {
+            Logger.error("[TWITCH-EVENTS] Erreur de connexion IRC :", err.message || err);
+            
+            // ⚡ RÉSILIENCE : Si le login échoue (souvent car EventSub est en train de rafraîchir le jeton expiré)
+            // On patiente 15 secondes et on tente une reconnexion avec le nouveau jeton fraîchement téléchargé.
+            setTimeout(() => {
+                if (this.auth.tokens && this.client.opts.identity) {
+                    this.client.opts.identity.password = `oauth:${this.auth.tokens.access_token}`;
+                }
+                Logger.info("[TWITCH-EVENTS] Tentative de reconnexion au chat IRC post-rafraîchissement...");
+                this.client.connect().catch(e => Logger.error("[TWITCH-EVENTS] Échec définitif IRC :", e));
+            }, 15000);
+        });
     }
 
     sendChatMessage(text) {

@@ -17,18 +17,27 @@ class PlatformManager {
 
                 if (masterInstance.router) {
                     app.use(`/auth/${name}`, masterInstance.router);
-                    masterInstance.on('oauth_success', async (userId) => {
-                        const userInst = this.getPlatformInstance(userId, name);
-                        if (userInst) {
-                            await userInst.loadUserCredentials(userId);
-                            userInst.onAirSleep();
-                        } else {
-                            this.initializeUserSession(userId);
+                    
+                    masterInstance.on('oauth_force_disconnect', (userId) => {
+                        const userMap = this.userPlatforms.get(userId);
+                        if (userMap && userMap.has(name)) {
+                            userMap.get(name).destroy(); 
+                            userMap.delete(name);
                         }
                     });
-                    masterInstance.on('oauth_force_disconnect', (userId) => {
-                        const userInst = this.getPlatformInstance(userId, name);
-                        if (userInst) userInst.destroy(); // ⚡ Destruction propre
+
+                    masterInstance.on('oauth_success', async (userId) => {
+                        const userMap = this.userPlatforms.get(userId);
+                        if (userMap && userMap.has(name)) {
+                            // Si la plateforme tournait déjà, on la redémarre activement
+                            const userInst = userMap.get(name);
+                            await userInst.loadUserCredentials(userId);
+                            userInst.disconnect();
+                            userInst.connect();
+                        } else {
+                            // Si elle avait été purgée, on refait une initialisation propre
+                            this.initializeUserSession(userId);
+                        }
                     });
                 }
                 this.masterInstances.set(name, masterInstance);
