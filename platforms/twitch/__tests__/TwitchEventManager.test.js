@@ -39,7 +39,9 @@ describe('TwitchEventManager - Écoute IRC et Décodage', () => {
         mockAuth = { tokens: { access_token: 'fake_token' } };
         mockEmitToPlatform = jest.fn(); // Espion pour intercepter ce que le manager renvoie à la plateforme
         
-        manager = new TwitchEventManager(mockConfig, mockAuth, mockEmitToPlatform);
+        const mockApiClient = {}; 
+        
+        manager = new TwitchEventManager(mockConfig, mockAuth, mockApiClient, mockEmitToPlatform);
     });
 
     afterEach(() => {
