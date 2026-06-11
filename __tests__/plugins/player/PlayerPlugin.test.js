@@ -1,17 +1,10 @@
 const express = require('express');
 const request = require('supertest');
 const axios = require('axios');
-const { google } = require('googleapis');
 const PlayerPlugin = require('../../../plugins/player/PlayerPlugin');
 
 // 🛑 MOCKS EXTERNES
-jest.mock('axios');
-jest.mock('googleapis', () => ({
-    google: {
-        auth: { OAuth2: jest.fn().mockImplementation(() => ({ setCredentials: jest.fn() })) },
-        youtube: jest.fn()
-    }
-}));
+jest.mock('axios'); // On garde axios pour simuler l'appel GQL (non-officiel)
 
 // 🤫 Mock du Logger
 jest.mock('../../../core/utils/Logger', () => ({
@@ -27,17 +20,20 @@ describe('PlayerPlugin - Gestion de la Régie et des Médias', () => {
     beforeEach(() => {
         jest.clearAllMocks();
 
-        // 1. Préparation du Contexte Factice
+        // 1. Préparation du Contexte Factice (Mis à jour pour la nouvelle architecture)
         mockContext = {
             db: {
                 getPlayerConfigsByUser: jest.fn(),
                 createPlayerConfig: jest.fn(),
                 deletePlayerConfig: jest.fn(),
-                getPlayerConfigByUuid: jest.fn(),
-                getTokens: jest.fn()
+                getPlayerConfigByUuid: jest.fn()
             },
             platforms: {
-                masterInstances: new Map() // Pour tester le rafraîchissement Twitch
+                initializeUserSession: jest.fn().mockResolvedValue(true), // ⚡ Ajouté
+                getPlatformInstance: jest.fn() // ⚡ Ajouté
+            },
+            eventBus: {
+                emit: jest.fn()
             }
         };
 
@@ -78,16 +74,14 @@ describe('PlayerPlugin - Gestion de la Régie et des Médias', () => {
         });
 
         it('POST /api/players devrait créer une config et gérer les doublons', async () => {
-            // Succès
             mockContext.db.createPlayerConfig.mockResolvedValue({ id: 2, uuid: 'fake-uuid' });
             const res1 = await request(app).post('/api/players').send({ name: 'Intro' });
             expect(res1.status).toBe(200);
             expect(res1.body).toEqual({ success: true, id: 2, uuid: 'fake-uuid' });
 
-            // Échec (Doublon)
             mockContext.db.createPlayerConfig.mockRejectedValue(new Error('UNIQUE constraint failed'));
             const res2 = await request(app).post('/api/players').send({ name: 'Intro' });
-            expect(res2.status).toBe(400); // 400 Bad Request attendu grâce à ta logique
+            expect(res2.status).toBe(400); 
         });
 
         it('DELETE /api/players/:id devrait supprimer une config', async () => {
@@ -107,43 +101,55 @@ describe('PlayerPlugin - Gestion de la Régie et des Médias', () => {
             twitch_channel: 'almeris'
         };
 
+        let mockTwitchInst;
+        let mockYoutubeInst;
+
         beforeEach(() => {
-            // On simule la présence de jetons d'accès pour les deux plateformes
-            mockContext.db.getTokens.mockImplementation((userId, platform) => {
-                if (platform === 'youtube') return { access_token: 'yt_token' };
-                if (platform === 'twitch') return { access_token: 'tw_token', refresh_token: 'tw_refresh' };
+            // ⚡ Création des faux ApiClients unifiés
+            mockTwitchInst = {
+                apiClient: { get: jest.fn() }
+            };
+            
+            mockYoutubeInst = {
+                apiClient: { getClient: jest.fn() }
+            };
+
+            // Le PlatformManager renvoie nos faux clients
+            mockContext.platforms.getPlatformInstance.mockImplementation((id, platform) => {
+                if (platform === 'twitch') return mockTwitchInst;
+                if (platform === 'youtube') return mockYoutubeInst;
                 return null;
             });
         });
 
         it('devrait extraire les vidéos YouTube de la playlist', async () => {
-            // Simulation de l'API Google
-            const mockList = jest.fn().mockResolvedValue({
-                data: { items: [{ contentDetails: { videoId: 'dQw4w9WgXcQ' } }] }
-            });
-            google.youtube.mockReturnValue({ playlistItems: { list: mockList } });
+            // Simulation de la réponse du nouveau YouTubeApiClient
+            const mockYoutubeClient = {
+                playlistItems: {
+                    list: jest.fn().mockResolvedValue({
+                        data: { items: [{ contentDetails: { videoId: 'dQw4w9WgXcQ' } }] }
+                    })
+                }
+            };
+            mockYoutubeInst.apiClient.getClient.mockResolvedValue(mockYoutubeClient);
 
             // On désactive Twitch pour ce test
             const result = await plugin._fetchMedia({ ...mockConfig, twitch_channel: null });
 
             expect(result.youtubeVideos).toEqual([{ type: 'youtube', id: 'dQw4w9WgXcQ' }]);
-            expect(mockList).toHaveBeenCalledWith(expect.objectContaining({
+            expect(mockYoutubeClient.playlistItems.list).toHaveBeenCalledWith(expect.objectContaining({
                 playlistId: 'PL_YOUTUBE',
                 maxResults: 50
             }));
         });
 
         it('devrait extraire les MP4 Twitch via requêtes Helix et GQL (VAP/Legacy)', async () => {
-            // Désactivation de YouTube pour isoler Twitch
-            google.youtube.mockReturnValue({ playlistItems: { list: jest.fn().mockResolvedValue({}) } });
-
-            // 1. Mock Helix (Récupération ID Broadcaster)
-            axios.get.mockResolvedValueOnce({ data: { data: [{ id: '9999' }] } });
+            // 1. Mock du nouveau TwitchApiClient (Méthode get unifiée)
+            mockTwitchInst.apiClient.get
+                .mockResolvedValueOnce({ data: { data: [{ id: '9999' }] } }) // Appel 1 : /users
+                .mockResolvedValueOnce({ data: { data: [{ id: 'clip1', thumbnail_url: 'https://clips.twitch.tv/old-preview-480.jpg', duration: 15 }] } }); // Appel 2 : /clips
             
-            // 2. Mock Helix (Récupération de la liste des clips)
-            axios.get.mockResolvedValueOnce({ data: { data: [{ id: 'clip1', thumbnail_url: 'https://clips.twitch.tv/old-preview-480.jpg', duration: 15 }] } });
-            
-            // 3. Mock GQL (Récupération de la signature VAP)
+            // 2. Mock GQL (Celui-ci utilise toujours axios en direct car non-officiel)
             axios.post.mockResolvedValueOnce({
                 data: [{
                     data: {
@@ -157,6 +163,7 @@ describe('PlayerPlugin - Gestion de la Régie et des Médias', () => {
                 }]
             });
 
+            // On désactive YouTube pour ce test
             const result = await plugin._fetchMedia({ ...mockConfig, youtube_playlist_id: null });
 
             expect(result.twitchClips).toHaveLength(1);
@@ -166,26 +173,6 @@ describe('PlayerPlugin - Gestion de la Régie et des Médias', () => {
                 fallback_id: 'https://production.twitch.tv/720/index.mp4?sig=sig123&token=%7B%22clip_uri%22%3A%22https%3A%2F%2Fproduction.twitch.tv%2F1080%2Findex.mp4%22%7D',
                 duration: 15
             });
-        });
-
-        it('devrait tenter un rafraîchissement OAuth si l\'API Twitch renvoie 401', async () => {
-            // Création d'un faux manager Twitch pour simuler le refresh
-            const mockTwitchManager = {
-                oauthManager: { refreshAccessToken: jest.fn().mockResolvedValue(true) }
-            };
-            mockContext.platforms.masterInstances.set('twitch', mockTwitchManager);
-
-            // Simulation : L'API Twitch rejette la requête avec une 401
-            axios.get.mockRejectedValueOnce({ response: { status: 401 } });
-            
-            // Simulation : La seconde tentative (après refresh) fonctionne
-            axios.get.mockResolvedValueOnce({ data: { data: [{ id: '9999' }] } }); // User ID
-            axios.get.mockResolvedValueOnce({ data: { data: [] } }); // Liste vide de clips pour abréger
-
-            await plugin._fetchMedia({ user_id: testUserId, twitch_channel: 'almeris' });
-
-            // On vérifie que la mécanique de survie s'est bien déclenchée
-            expect(mockTwitchManager.oauthManager.refreshAccessToken).toHaveBeenCalledWith(testUserId, 'tw_refresh');
         });
     });
 });

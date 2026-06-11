@@ -16,6 +16,7 @@ describe('YouTubeEventManager - Polling API et Décodage', () => {
     let manager;
     let mockAuth;
     let mockEmitToPlatform;
+    let mockYoutubeApi;
 
     beforeEach(() => {
         jest.clearAllMocks();
@@ -26,7 +27,17 @@ describe('YouTubeEventManager - Polling API et Décodage', () => {
         };
         mockEmitToPlatform = jest.fn();
 
-        manager = new YouTubeEventManager({ enabled: true }, mockAuth, mockEmitToPlatform);
+        mockYoutubeApi = {
+            liveBroadcasts: { list: jest.fn() },
+            videos: { list: jest.fn() },
+            liveChatMessages: { list: jest.fn() }
+        };
+        const mockApiClient = {
+            getClient: jest.fn().mockResolvedValue(mockYoutubeApi)
+        };
+
+        // ⚡ CORRECTION : Ajout de mockApiClient en 3ème argument
+        manager = new YouTubeEventManager({ enabled: true }, mockAuth, mockApiClient, mockEmitToPlatform);
     });
     
     afterEach(() => {
@@ -35,16 +46,7 @@ describe('YouTubeEventManager - Polling API et Décodage', () => {
     });
 
     describe('Mécanique de démarrage', () => {
-        it('devrait refuser de démarrer si les jetons d\'accès sont absents', () => {
-            manager.auth.tokens = null;
-            const result = manager.start();
-            
-            expect(result).toBe(false);
-            expect(manager.isPollingActive).toBe(false);
-        });
-
-        it('devrait activer le polling si les jetons sont présents', () => {
-            // On empêche _checkLiveStatus de s'exécuter vraiment pour ce test
+        it('devrait activer le polling (la vérification des jetons est désormais gérée par l\'ApiClient)', () => {
             jest.spyOn(manager, '_checkLiveStatus').mockImplementation(() => {});
             
             const result = manager.start();
@@ -87,7 +89,8 @@ describe('YouTubeEventManager - Polling API et Décodage', () => {
             };
             mockYoutubeApi.liveChatMessages.list.mockResolvedValue(fakeApiResponse);
 
-            manager.lastMessageTimestamp = 0; 
+            manager.lastMessageTimestamp = 0;
+            manager.isPollingActive = true;
             
             // ⚡ ASTUCE : Au lieu d'essayer de dompter le setInterval de _startChatPolling,
             // on appelle _startChatPolling pour l'initialiser, et on intercepte la fermeture (callback interne).
