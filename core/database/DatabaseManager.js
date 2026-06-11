@@ -7,107 +7,88 @@ class DatabaseManager {
      * @param {string} [customDbPath] - Chemin optionnel vers un fichier SQLite personnalisé
      */
     constructor(customDbPath) {
-        // 🛠️ INJECTION : Si un chemin est fourni, on l'utilise. Sinon, on prend le chemin par défaut.
         this.dbPath = customDbPath || path.join(__dirname, '../../data/multichat.db');
-        
         Logger.info(`[DB] Connexion à la base de données : ${this.dbPath}`);
         
         this.db = new sqlite3.Database(this.dbPath, (err) => {
             if (err) {
                 Logger.error(`[DB] Erreur critique d'ouverture SQLite :`, err.message);
+            } else {
+                // Configuration avancée du moteur SQLite
+                this.db.serialize(() => {
+                    // 1. Activation du Write-Ahead Logging (Performances concurrentes)
+                    this.db.run('PRAGMA journal_mode = WAL;');
+                    
+                    // 2. Synchronisation optimisée (Fait confiance à l'OS pour les écritures disques)
+                    this.db.run('PRAGMA synchronous = NORMAL;');
+                    
+                    // 3. File d'attente intelligente (Évite l'erreur SQLITE_BUSY en attendant jusqu'à 5s)
+                    this.db.run('PRAGMA busy_timeout = 5000;');
+                    
+                    // 4. Sécurité : Activation stricte des clés étrangères (Cascades)
+                    this.db.run('PRAGMA foreign_keys = ON;');
+                });
+                Logger.info(`[DB] Mode WAL et optimisations de concurrence activés.`);
             }
         });
-
-        // Initialisation automatique des structures de tables
-        this._initTables();
     }
 
     /**
-     * Crée l'ossature des tables si elles n'existent pas
+     * Moteur de Migration Séquentielle Automatique
      * @private
      */
-    _initTables() {
-        this.db.serialize(() => {
-            // 👤 TABLE UTILISATEURS : Correction des "NOT EXISTS" en "NOT NULL"
-            this.db.run(`
-                CREATE TABLE IF NOT EXISTS users (
+    async _runMigrations() {
+        const fs = require('fs');
+
+        // Utilitaires pour transformer sqlite3 (callbacks) en Promesses (async/await)
+        const runAsync = (query, params = []) => new Promise((resolve, reject) => this.db.run(query, params, err => err ? reject(err) : resolve()));
+        const getAsync = (query, params = []) => new Promise((resolve, reject) => this.db.get(query, params, (err, row) => err ? reject(err) : resolve(row)));
+
+        try {
+            // 1. Création de la table de suivi des migrations (si elle n'existe pas)
+            await runAsync(`
+                CREATE TABLE IF NOT EXISTS _migrations (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    username TEXT UNIQUE NOT NULL,
-                    password_hash TEXT NOT NULL,
-                    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+                    name TEXT UNIQUE NOT NULL,
+                    executed_at DATETIME DEFAULT CURRENT_TIMESTAMP
                 )
             `);
 
-            // 🔄 TABLE TOKENS : Correction des "NOT EXISTS" en "NOT NULL"
-            this.db.run(`
-                CREATE TABLE IF NOT EXISTS oauth_tokens (
-                    user_id INTEGER,
-                    platform TEXT,
-                    tokens_json TEXT,
-                    is_enabled INTEGER DEFAULT 1, -- 0 = désactivé, 1 = activé
-                    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-                    PRIMARY KEY (user_id, platform),
-                    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
-                )
-            `);
+            // 2. Lecture du dossier des migrations
+            const migrationsDir = path.join(__dirname, 'migrations');
+            if (!fs.existsSync(migrationsDir)) fs.mkdirSync(migrationsDir);
 
-            // 🔔 TABLE EVENTS : Structure déjà saine
-            this.db.run(`
-                CREATE TABLE IF NOT EXISTS stream_events (
-                    id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    user_id INTEGER,
-                    platform TEXT,
-                    type TEXT,
-                    username TEXT,
-                    detail_text TEXT,
-                    timestamp INTEGER,
-                    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
-                )
-            `);
+            // On récupère les fichiers triés par ordre alphabétique (001, 002, 003...)
+            const files = fs.readdirSync(migrationsDir).filter(f => f.endsWith('.js')).sort();
 
-            // 🎬 TABLE PLAYER CONFIGS (Widgets OBS Découplés)
-            this.db.run(`
-                CREATE TABLE IF NOT EXISTS player_configs (
-                    id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    user_id INTEGER,
-                    uuid TEXT UNIQUE NOT NULL,
-                    name TEXT NOT NULL,
-                    twitch_channel TEXT,
-                    youtube_playlist_id TEXT,
-                    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-                    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
-                    UNIQUE(user_id, name) -- 🔒 Empêche les doublons de noms pour un même utilisateur
-                )
-            `);
-
-            // 📊 TABLE SESSIONS ANALYTICS : Registre des directs (Métriques Premium)
-            this.db.run(`
-                CREATE TABLE IF NOT EXISTS stream_sessions (
-                    id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    user_id INTEGER,
-                    start_time DATETIME DEFAULT CURRENT_TIMESTAMP,
-                    end_time DATETIME,
-                    is_premium_analysis INTEGER DEFAULT 0,
-                    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
-                )
-            `);
-
-            // 📈 TABLE METRICS LOG : Séries temporelles (Enregistrement par ticks)
-            this.db.run(`
-                CREATE TABLE IF NOT EXISTS stream_metrics_log (
-                    id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    session_id INTEGER,
-                    timestamp DATETIME DEFAULT CURRENT_TIMESTAMP,
-                    platform TEXT,
-                    game_name TEXT,
-                    true_viewer_count INTEGER DEFAULT 0,
-                    active_chatters_count INTEGER DEFAULT 0,
-                    messages_count INTEGER DEFAULT 0,
-                    media_played_count INTEGER DEFAULT 0,
-                    FOREIGN KEY (session_id) REFERENCES stream_sessions(id) ON DELETE CASCADE
-                )
-            `);
-        });
+            // 3. Exécution chronologique
+            for (const file of files) {
+                const row = await getAsync(`SELECT name FROM _migrations WHERE name = ?`, [file]);
+                
+                // Si la migration n'a pas encore été jouée sur cette base de données
+                if (!row) {
+                    Logger.info(`[DB-MIGRATION] ⏳ Exécution de la migration : ${file}...`);
+                    
+                    const migration = require(path.join(migrationsDir, file));
+                    
+                    // On encapsule la migration dans une transaction SQL sécurisée
+                    await runAsync('BEGIN TRANSACTION');
+                    try {
+                        await migration.up(runAsync); // On passe notre utilitaire asynchrone au script
+                        await runAsync(`INSERT INTO _migrations (name) VALUES (?)`, [file]);
+                        await runAsync('COMMIT');
+                        Logger.info(`[DB-MIGRATION] ✅ Migration ${file} appliquée avec succès.`);
+                    } catch (migrationError) {
+                        await runAsync('ROLLBACK');
+                        throw migrationError;
+                    }
+                }
+            }
+            Logger.info(`[DB] Base de données synchronisée et à jour.`);
+        } catch (error) {
+            Logger.error(`[DB-CRITICAL] Échec du moteur de migration :`, error.message);
+            process.exit(1); // On coupe le serveur si la base de données est corrompue
+        }
     }
 
     // ==========================================================================

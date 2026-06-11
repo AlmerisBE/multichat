@@ -29,6 +29,9 @@ class FocalApp {
     async start() {
         Logger.info("[FocalApp] 🚀 Séquence d'amorçage initiée...");
 
+        // On exige que la base de données soit migrée et à jour AVANT de lancer les managers
+        await db._runMigrations();
+
         this._initializeManagers();
         this._setupMiddlewares();
         this._setupRoutes();
