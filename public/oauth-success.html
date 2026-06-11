@@ -71,19 +71,18 @@
         document.getElementById('platform-title').textContent = `🔑 Liaison ${platformName.toUpperCase()} Réussie !`;
     }
 
-    // On laisse 1,5 seconde à SQLite pour respirer et figer les données
-    setTimeout(() => {
-        if (window.opener && !window.opener.closed) {
-            // 🧠 AU LIEU DE RELOAD() : On appelle la fonction JS de mise à jour de la ligne !
-            if (typeof window.opener.refreshPlatformRow === 'function') {
-                window.opener.refreshPlatformRow(platformName);
-            } else {
-                // Repli de secours au cas où
-                window.opener.location.reload();
-            }
+    // Le backend de Focal a déjà fini son travail, on donne l'ordre à la page parente de s'actualiser et on se suicide.
+    if (window.opener && !window.opener.closed) {
+        if (typeof window.opener.refreshPlatformRow === 'function') {
+            window.opener.refreshPlatformRow(platformName);
+            window.opener.appCore.showToast(`Liaison ${platformName.toUpperCase()} actualisée avec succès !`);
+        } else {
+            window.opener.location.reload();
         }
-        window.close();
-    }, 1500);
+    }
+    
+    // Fermeture automatique instantanée (seul un onglet ouvert via window.open() a le droit d'exécuter cette commande)
+    window.close();
 </script>
 </body>
 </html>

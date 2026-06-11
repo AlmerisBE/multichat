@@ -77,7 +77,13 @@
         }
 
         /* Boutons d'action */
-        .action-link-btn {
+        .platform-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .action-btn {
+            flex: 1;
             display: block;
             text-align: center;
             text-decoration: none;
@@ -87,26 +93,27 @@
             border-radius: 6px;
             transition: all 0.2s ease;
             cursor: pointer;
+            border: none;
+            font-size: 0.95rem;
         }
 
-        .btn-link-connect {
+        .btn-connect {
             background: var(--almeris-bright);
             color: #fff;
-            border: 1px solid var(--almeris-bright);
         }
 
-        .btn-link-connect:hover {
+        .btn-connect:hover {
             background: #af2fd0;
             box-shadow: 0 0 12px rgba(154, 34, 184, 0.4);
         }
 
-        .btn-link-purge {
+        .btn-disconnect {
             background: rgba(230, 33, 23, 0.1);
             color: #ff4d4d;
             border: 1px solid rgba(230, 33, 23, 0.3);
         }
 
-        .btn-link-purge:hover {
+        .btn-disconnect:hover {
             background: rgba(230, 33, 23, 0.2);
             border-color: var(--youtube-color);
         }
@@ -199,7 +206,10 @@
                             </label>
                         </div>
                     </div>
-                    <a id="auth-btn-twitch" class="action-link-btn btn-link-connect">Associer mon compte</a>
+                    <div class="platform-actions">
+                        <button id="auth-btn-twitch" class="action-btn btn-connect">Associer mon compte</button>
+                        <button id="disconnect-btn-twitch" class="action-btn btn-disconnect hidden">Retirer</button>
+                    </div>
                 </div>
 
                 <div class="platform-manage-card" id="card-youtube">
@@ -221,7 +231,10 @@
                             </label>
                         </div>
                     </div>
-                    <a id="auth-btn-youtube" class="action-link-btn btn-link-connect">Associer mon compte</a>
+                    <div class="platform-actions">
+                        <button id="auth-btn-youtube" class="action-btn btn-connect">Associer mon compte</button>
+                        <button id="disconnect-btn-youtube" class="action-btn btn-disconnect hidden">Retirer</button>
+                    </div>
                 </div>
 
             </div>

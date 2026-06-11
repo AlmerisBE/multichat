@@ -7,44 +7,43 @@ document.addEventListener("DOMContentLoaded", async () => {
 });
 
 /**
- * Interroge l'état matériel et OAuth pour mettre à jour l'UI d'une ligne
+ * ⚡ Fonction globale utilisée par la Pop-up (oauth-success.html) pour actualiser la page parente
  */
-async function refreshPlatformRow(platform) {
+window.refreshPlatformRow = async function (platform) {
     const statusBadge = document.getElementById(`status-${platform}`);
     const toggleInput = document.getElementById(`toggle-${platform}`);
-    const actionBtn = document.getElementById(`auth-btn-${platform}`);
+    const authBtn = document.getElementById(`auth-btn-${platform}`);
+    const disconnectBtn = document.getElementById(`disconnect-btn-${platform}`);
 
     try {
-        // 1. Appel d'une API d'état que nous allons ajouter à RouterManager
         const response = await fetch(`/api/platforms/status/${platform}`);
         const data = await response.json();
 
         if (data.hasTokens) {
-            // ÉTAT : Connecté
             statusBadge.textContent = "Associé";
             statusBadge.className = "status-indicator-badge status-connected";
             
             toggleInput.disabled = false;
             toggleInput.checked = data.isEnabled;
 
-            actionBtn.textContent = "Réinitialiser / Dissocier";
-            actionBtn.className = "action-link-btn btn-link-purge";
-            actionBtn.href = `/auth/${platform}/force`; // Route de purge du BaseOAuthPlatform
+            authBtn.textContent = "Actualiser la liaison";
+            authBtn.onclick = () => openOAuthPopup(platform);
+            
+            disconnectBtn.classList.remove('hidden');
+            disconnectBtn.onclick = () => disconnectPlatform(platform);
         } else {
-            // ÉTAT : Déconnecté
             statusBadge.textContent = "Inactif";
             statusBadge.className = "status-indicator-badge status-disconnected";
             
             toggleInput.disabled = true;
             toggleInput.checked = false;
 
-            actionBtn.textContent = "Associer mon compte";
-            actionBtn.className = "action-link-btn btn-link-connect";
-            actionBtn.href = `/api/platforms/auth-url/${platform}`; // Route d'obtention de l'URL OAuth
-            actionBtn.setAttribute('target', '_blank');
+            authBtn.textContent = "Associer mon compte";
+            authBtn.onclick = () => openOAuthPopup(platform);
+            
+            disconnectBtn.classList.add('hidden');
         }
 
-        // Câblage de l'interrupteur RGPD (uniquement au premier chargement ou si actif)
         if (!toggleInput.dataset.wired) {
             toggleInput.dataset.wired = "true";
             toggleInput.addEventListener('change', async (e) => {
@@ -57,12 +56,44 @@ async function refreshPlatformRow(platform) {
                     if (!toggleResponse.ok) throw new Error("Impossible de changer le statut");
                 } catch (err) {
                     console.error(err);
-                    e.target.checked = !e.target.checked; // Rollback visuel en cas d'erreur
+                    e.target.checked = !e.target.checked; 
                 }
             });
         }
-
     } catch (err) {
         console.error(`[UI-Platforms] Erreur d'analyse sur ${platform} :`, err.message);
+    }
+}
+
+/**
+ * ⚡ Ouvre le flux OAuth dans une pop-up élégante centrée
+ */
+function openOAuthPopup(platform) {
+    const width = 500;
+    const height = 700;
+    const left = (window.innerWidth / 2) - (width / 2) + window.screenX;
+    const top = (window.innerHeight / 2) - (height / 2) + window.screenY;
+    
+    window.open(
+        `/api/platforms/auth-url/${platform}`, 
+        'OAuth', 
+        `width=${width},height=${height},top=${top},left=${left},toolbar=no,menubar=no,scrollbars=yes,resizable=yes`
+    );
+}
+
+/**
+ * ⚡ Supprime purement les identifiants via l'API REST
+ */
+async function disconnectPlatform(platform) {
+    if (!confirm(`Êtes-vous sûr de vouloir déconnecter et oublier Focal sur ${platform.toUpperCase()} ?`)) return;
+    
+    try {
+        const response = await fetch(`/api/platforms/${platform}`, { method: 'DELETE' });
+        if (response.ok) {
+            appCore.showToast(`Liaison ${platform.toUpperCase()} supprimée.`);
+            refreshPlatformRow(platform); // Rafraîchissement visuel instantané
+        }
+    } catch (e) {
+        console.error("Erreur de déconnexion", e);
     }
 }

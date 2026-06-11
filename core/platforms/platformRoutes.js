@@ -27,4 +27,22 @@ module.exports = (router, context, isAuthenticated) => {
         if (inst) res.redirect(inst.oauthManager.getAuthUrl()); 
         else res.status(404).json({ error: "Invalide" });
     });
+
+    router.delete('/api/platforms/:platform', isAuthenticated, async (req, res) => {
+        try {
+            const platform = req.params.platform;
+            const userId = req.session.userId;
+            
+            // 1. Suppression en base de données
+            await db.deleteTokens(userId, platform);
+            
+            // 2. Extinction de la machine en RAM
+            const inst = context.platforms.masterInstances.get(platform);
+            if (inst) inst.emit('oauth_force_disconnect', userId);
+            
+            res.json({ success: true });
+        } catch (err) {
+            res.status(500).json({ error: err.message });
+        }
+    });
 };
