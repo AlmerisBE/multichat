@@ -6,11 +6,35 @@ on:
       - dev
 
 jobs:
-  deploy:
+  test:
+    name: 🧪 Tests Unitaires (Informatif)
     runs-on: ubuntu-latest
-
     steps:
-      - name: Connexion SSH et mise à jour du conteneur
+      - name: 📥 Récupération du code
+        uses: actions/checkout@v4
+
+      - name: ⚙️ Configuration de Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: 📦 Installation des dépendances
+        run: npm ci
+
+      - name: 🕵️ Exécution de la suite de tests
+        # Si un test échoue, GitHub l'affiche en rouge mais continue le job !
+        continue-on-error: true 
+        run: npm test
+
+  deploy:
+    name: 🚀 Déploiement sur le NAS (Dev)
+    needs: test
+    # Force le déploiement même si le job 'test' a rencontré des erreurs
+    if: always() 
+    runs-on: ubuntu-latest
+    steps:
+      - name: 🔌 Connexion SSH et déploiement
         uses: appleboy/ssh-action@v1.0.3
         with:
           host: ${{ secrets.NAS_HOST }}
@@ -18,15 +42,18 @@ jobs:
           key: ${{ secrets.NAS_SSH_KEY }}
           port: ${{ secrets.NAS_PORT }}
           script: |
-            # 1. Déplacement et récupération du code
+            # 1. On se place dans le dossier de travail
             cd /volume1/docker/multichat/dev
+            
+            # 2. Récupération du nouveau code
             /usr/local/bin/git pull origin dev
             
-            # 2. Installation des nouvelles dépendances (si package.json a changé)
-            /usr/local/bin/docker exec -w /usr/src/app multichat-dev npm install
-            
-            # 3. La magie de Docker Compose : on recrée le conteneur à la volée.
-            # 'up -d' va détecter si le code ou le docker-compose a changé, 
-            # redémarrer le conteneur proprement en arrière-plan et actualiser les flux.
+            # 3. On coupe l'application actuelle proprement pour libérer la RAM et les fichiers
             /usr/local/bin/docker-compose down
+            
+            # 4. On crée un conteneur éphémère basé sur ton image Alpine juste pour l'installation.
+            # L'option '--rm' détruira ce conteneur silencieux une fois l'installation terminée.
+            /usr/local/bin/docker-compose run --rm multichat-dev npm install
+            
+            # 5. On rallume l'application finale avec les dépendances toutes neuves
             /usr/local/bin/docker-compose up -d
