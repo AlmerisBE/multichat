@@ -12,69 +12,93 @@ const settingsPanel = document.getElementById('chat-settings-panel');
 const closeSettingsBtn = document.getElementById('close-settings-btn');
 const fontSizeSlider = document.getElementById('font-size-slider');
 const fontSizeDisplay = document.getElementById('font-size-display');
-const toggleTwitch = document.getElementById('toggle-twitch');
-const toggleYoutube = document.getElementById('toggle-youtube');
 const toggleTimestamps = document.getElementById('toggle-timestamps');
+const dynamicTogglesContainer = document.getElementById('dynamic-platform-toggles');
 
 // Chargement des paramètres sauvegardés (ou valeurs par défaut)
 let chatSettings = JSON.parse(localStorage.getItem('focal_chat_settings')) || {
     fontSize: 16,
-    showTwitch: true,
-    showYoutube: true,
-    showTimestamps: false
+    showTimestamps: false,
+    platforms: {} // ⚡ Stockage dynamique (ex: { twitch: true, youtube: true })
 };
 
-// ⚡ Rétrocompatibilité : Si l'utilisateur avait une ancienne sauvegarde, on injecte les nouvelles clés
-if (chatSettings.showTwitch === undefined) {
-    chatSettings.showTwitch = true;
-    chatSettings.showYoutube = true;
+// 🔄 Rétrocompatibilité : Migration silencieuse de l'ancienne sauvegarde vers le nouveau format
+if (chatSettings.showTwitch !== undefined) {
+    chatSettings.platforms = { twitch: chatSettings.showTwitch, youtube: chatSettings.showYoutube };
+    delete chatSettings.showTwitch;
+    delete chatSettings.showYoutube;
 }
 
+/**
+ * Applique visuellement les paramètres sur le DOM (CSS)
+ */
 function applySettings() {
     // Application de la taille de police
     messagesUl.style.setProperty('--chat-font-size', `${chatSettings.fontSize}px`);
     fontSizeDisplay.textContent = `${chatSettings.fontSize}px`;
     fontSizeSlider.value = chatSettings.fontSize;
 
-    // Filtrage Twitch
-    toggleTwitch.checked = chatSettings.showTwitch;
-    if (chatSettings.showTwitch) messagesUl.classList.remove('hide-twitch');
-    else messagesUl.classList.add('hide-twitch');
-
-    // Filtrage YouTube
-    toggleYoutube.checked = chatSettings.showYoutube;
-    if (chatSettings.showYoutube) messagesUl.classList.remove('hide-youtube');
-    else messagesUl.classList.add('hide-youtube');
-
     // Horodatage
     toggleTimestamps.checked = chatSettings.showTimestamps;
     if (chatSettings.showTimestamps) messagesUl.classList.add('show-timestamps');
     else messagesUl.classList.remove('show-timestamps');
 
-    // Sauvegarde
+    // ⚡ Filtrage dynamique des plateformes
+    for (const platformId in chatSettings.platforms) {
+        if (chatSettings.platforms[platformId]) {
+            messagesUl.classList.remove(`hide-${platformId}`);
+        } else {
+            messagesUl.classList.add(`hide-${platformId}`);
+        }
+    }
+
+    // Sauvegarde en base locale
     localStorage.setItem('focal_chat_settings', JSON.stringify(chatSettings));
-    
-    // Force un défilement vers le bas en cas de masquage massif de messages
     messagesUl.scrollTop = messagesUl.scrollHeight;
 }
 
-// Initialisation au démarrage
-applySettings();
+/**
+ * Initialisation Asynchrone (Génération du menu)
+ */
+async function initSettingsPanel() {
+    await appCore.isReady; // On attend le Manifeste du serveur
 
-// Écouteurs du panneau
+    // Création des cases à cocher
+    for (const [platformId, config] of Object.entries(appCore.platforms)) {
+        // Par défaut, toute nouvelle plateforme est affichée
+        if (chatSettings.platforms[platformId] === undefined) {
+            chatSettings.platforms[platformId] = true;
+        }
+
+        const row = document.createElement('div');
+        row.className = 'setting-checkbox-row';
+        row.innerHTML = `
+            <input type="checkbox" id="toggle-${platformId}" ${chatSettings.platforms[platformId] ? 'checked' : ''}>
+            <label for="toggle-${platformId}">
+                <i class="bi ${config.icon}" style="color: ${config.color}; margin-right: 5px;"></i> Afficher ${config.displayName}
+            </label>
+        `;
+        dynamicTogglesContainer.appendChild(row);
+
+        // Écouteur d'événement sur cette nouvelle case
+        document.getElementById(`toggle-${platformId}`).addEventListener('change', (e) => {
+            chatSettings.platforms[platformId] = e.target.checked;
+            applySettings();
+        });
+    }
+
+    applySettings();
+}
+
+// Initialisation au démarrage
+initSettingsPanel();
+
+// Écouteurs de base du panneau
 settingsBtn.addEventListener('click', () => settingsPanel.classList.toggle('hidden'));
 closeSettingsBtn.addEventListener('click', () => settingsPanel.classList.add('hidden'));
 
 fontSizeSlider.addEventListener('input', (e) => {
     chatSettings.fontSize = e.target.value;
-    applySettings();
-});
-toggleTwitch.addEventListener('change', (e) => {
-    chatSettings.showTwitch = e.target.checked;
-    applySettings();
-});
-toggleYoutube.addEventListener('change', (e) => {
-    chatSettings.showYoutube = e.target.checked;
     applySettings();
 });
 toggleTimestamps.addEventListener('change', (e) => {
