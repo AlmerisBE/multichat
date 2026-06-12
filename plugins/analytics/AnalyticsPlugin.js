@@ -1,5 +1,7 @@
 const BasePlugin = require('../../core/plugins/BasePlugin');
 const Logger = require('../../core/utils/Logger');
+const express = require('express');
+const path = require('path');
 
 class AnalyticsPlugin extends BasePlugin {
     constructor(context) {
@@ -133,6 +135,49 @@ class AnalyticsPlugin extends BasePlugin {
             totalViewers: totalLiveViewers,
             gameName: combinedGameName
         });
+    }
+
+    /**
+     * ⚡ EXPOSITION API & MICRO-FRONTEND
+     */
+    registerRoutes(router, isAuthenticated) {
+        // Montage du dossier public
+        router.use('/assets/analytics', express.static(path.join(__dirname, 'public')));
+        
+        // Route de la page HTML
+        router.get('/analytics', isAuthenticated, (req, res) => res.sendFile(path.join(__dirname, 'public/analytics.html')));
+        
+        // API : Liste des sessions
+        router.get('/api/analytics/sessions', isAuthenticated, async (req, res) => {
+            try { res.json(await this.context.db.getStreamSessions(req.session.userId)); }
+            catch (e) { res.status(500).json({ error: e.message }); }
+        });
+
+        // API : Détail des métriques d'une session
+        router.get('/api/analytics/sessions/:id', isAuthenticated, async (req, res) => {
+            try {
+                // Sécurité : On vérifie que la session appartient bien à cet utilisateur
+                const sessions = await this.context.db.getStreamSessions(req.session.userId, 100);
+                if (!sessions.find(s => s.id == req.params.id)) return res.status(403).json({ error: "Accès refusé" });
+                
+                res.json(await this.context.db.getSessionMetrics(req.params.id));
+            }
+            catch (e) { res.status(500).json({ error: e.message }); }
+        });
+    }
+
+    /**
+     * ⚡ MANIFESTE AGNOSTIQUE
+     */
+    getManifest() {
+        return {
+            id: 'analytics',
+            name: 'Statistiques',
+            icon: '📊',
+            path: '/analytics',
+            description: 'Analysez les performances de vos diffusions passées (spectateurs, rétention, vélocité du chat).',
+            actionText: 'Voir les rapports'
+        };
     }
 }
 

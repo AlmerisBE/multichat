@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Focal - Statistiques</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="/assets/analytics/css/analytics.css">
+</head>
+<body>
+
+    <div id="navbar-placeholder"></div>
+
+    <main class="main-content">
+        <div class="content-wrapper">
+            <div class="stats-bar">
+                <span class="stats-text">Rapports & Statistiques des Diffusions</span>
+                <button id="onair-toggle" class="onair-btn" aria-label="Statut du stream">
+                    <span class="onair-indicator"></span><span class="onair-label">HORS LIGNE</span>
+                </button>
+            </div>
+
+            <div class="analytics-controls">
+                <select id="session-selector" class="session-selector">
+                    <option value="">Chargement des sessions...</option>
+                </select>
+            </div>
+
+            <div class="kpi-grid">
+                <div class="kpi-card">
+                    <div class="kpi-title">Pic d'audience cumulé</div>
+                    <div class="kpi-value" id="kpi-viewers">0</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-title">Messages échangés</div>
+                    <div class="kpi-value" id="kpi-messages">0</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-title">Moyenne d'Engagement</div>
+                    <div class="kpi-value" id="kpi-engagement">0%</div>
+                </div>
+            </div>
+
+            <div class="chart-container">
+                <canvas id="viewersChart"></canvas>
+            </div>
+        </div>
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="/js/AppCore.js"></script>
+    <script src="/assets/analytics/analytics.js"></script>
+</body>
+</html>

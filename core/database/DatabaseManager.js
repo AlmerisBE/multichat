@@ -361,6 +361,26 @@ class DatabaseManager {
         });
     }
 
+    getStreamSessions(userId, limit = 20) {
+        return new Promise((resolve, reject) => {
+            const query = `SELECT * FROM stream_sessions WHERE user_id = ? ORDER BY start_time DESC LIMIT ?`;
+            this.db.all(query, [userId, limit], (err, rows) => {
+                if (err) reject(err);
+                else resolve(rows || []);
+            });
+        });
+    }
+
+    getSessionMetrics(sessionId) {
+        return new Promise((resolve, reject) => {
+            const query = `SELECT * FROM stream_metrics_log WHERE session_id = ? ORDER BY timestamp ASC`;
+            this.db.all(query, [sessionId], (err, rows) => {
+                if (err) reject(err);
+                else resolve(rows || []);
+            });
+        });
+    }
+
     // ==========================================================================
     // 🔌 PROTOCOLES DE NETTOYAGE
     // ==========================================================================
