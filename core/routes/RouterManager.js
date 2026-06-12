@@ -74,6 +74,7 @@ class RouterManager {
         require('./profileRoutes')(this.router, this.context, this._isAuthenticated);
         require('../platforms/platformRoutes')(this.router, this.context, this._isAuthenticated);
         require('./superAdminRoutes')(this.router, this.context, this._isAuthenticated);
+        require('./adminRoutes')(this.router, this.context, this._isAuthenticated);
     }
 }
 module.exports = RouterManager;
