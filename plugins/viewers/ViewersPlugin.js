@@ -49,5 +49,16 @@ class ViewersPlugin extends BasePlugin {
     onUserInactive(userId) {
         this.activeViewersDB.delete(userId);
     }
+
+    getManifest() {
+        return {
+            id: 'viewers',
+            name: 'Spectateurs Actifs',
+            icon: '👥',
+            path: '/viewers',
+            description: 'Consultez la liste centralisée des spectateurs connectés sur vos différents chats avec option de recherche instantanée.',
+            actionText: 'Consulter la liste'
+        };
+    }
 }
 module.exports = ViewersPlugin;

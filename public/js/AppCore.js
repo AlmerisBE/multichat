@@ -98,16 +98,31 @@ class AppCore {
             const html = await response.text();
             placeholder.innerHTML = html;
 
-            // Détection dynamique de la page active
-            const currentPath = window.location.pathname;
-            const links = placeholder.querySelectorAll('.nav-link');
-            
-            links.forEach(link => {
-                if (link.getAttribute('data-path') === currentPath) {
-                    link.style.borderColor = 'var(--almeris-bright)';
-                    link.style.color = '#fff';
-                }
-            });
+            // ⚡ NOUVEAU : Récupération du Manifeste UI
+            const uiRes = await fetch('/api/app/manifest');
+            if (uiRes.ok) {
+                this.uiManifest = await uiRes.json();
+                
+                const navContainer = placeholder.querySelector('nav');
+                const logoutBtn = document.getElementById('logout-btn');
+                const currentPath = window.location.pathname;
+
+                // Génération des liens du menu
+                this.uiManifest.forEach(item => {
+                    const a = document.createElement('a');
+                    a.href = item.path;
+                    a.className = 'nav-link';
+                    a.setAttribute('data-path', item.path);
+                    a.innerHTML = `${item.icon} ${item.name}`;
+                    
+                    if (item.path === currentPath) {
+                        a.style.borderColor = 'var(--almeris-bright)';
+                        a.style.color = '#fff';
+                    }
+                    
+                    navContainer.insertBefore(a, logoutBtn);
+                });
+            }
 
             // Câblage du bouton de déconnexion injecté
             this.logoutBtn = document.getElementById('logout-btn');

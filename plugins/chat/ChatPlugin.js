@@ -22,5 +22,16 @@ class ChatPlugin extends BasePlugin {
             message: (userId, msg) => this.context.sockets.broadcastMessage(userId, msg)
         };
     }
+
+    getManifest() {
+        return {
+            id: 'chat',
+            name: 'Chat Combiné',
+            icon: '💬',
+            path: '/chat',
+            description: 'Visualisez en temps réel les discussions fusionnées de Twitch et YouTube live avec distinction visuelle des plateformes.',
+            actionText: 'Ouvrir le flux'
+        };
+    }
 }
 module.exports = ChatPlugin;

@@ -19,6 +19,30 @@ class RouterManager {
     getRouter() { return this.router; }
 
     _setupCoreRoutes() {
+        // Fournit le manifeste UI global (Core + Plugins) au Front-end
+        this.router.get('/api/app/manifest', this._isAuthenticated, (req, res) => {
+            const uiManifest = [
+                { id: 'home', name: 'Accueil', icon: '🏠', path: '/', hideCard: true } // Ne génère pas de carte sur l'accueil
+            ];
+
+            // On boucle sur tous les plugins allumés pour récupérer leurs interfaces
+            this.context.pluginManager.plugins.forEach(p => {
+                if (typeof p.getManifest === 'function') {
+                    const manifest = p.getManifest();
+                    if (manifest) uiManifest.push(manifest);
+                }
+            });
+
+            // On ajoute le module natif des plateformes à la fin
+            uiManifest.push({
+                id: 'platforms', name: 'Intégrations API', icon: '🔑', path: '/platforms',
+                description: 'Associez ou déconnectez vos comptes de streaming Twitch et YouTube et activez la conformité RGPD de collecte.',
+                actionText: 'Gérer les clés'
+            });
+
+            res.json(uiManifest);
+        });
+
         // ⚡ Interception du favicon pour éviter l'erreur 404 polluante en console
         this.router.get('/favicon.ico', (req, res) => res.status(204).end());
 

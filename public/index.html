@@ -20,66 +20,22 @@
                 </button>
             </div>
 
-            <div class="hub-grid">
-                <a href="/chat" class="hub-card">
-                    <div>
-                        <h2>💬 Chat Combiné</h2>
-                        <p>
-                            Visualisez en temps réel les discussions fusionnées de Twitch et
-                            YouTube live avec distinction visuelle des plateformes.
-                        </p>
-                    </div>
-                    <span class="hub-btn">Ouvrir le flux</span>
-                </a>
-
-                <a href="/viewers" class="hub-card">
-                    <div>
-                        <h2>👥 Spectateurs Actifs</h2>
-                        <p>
-                            Consultez la liste centralisée des spectateurs connectés sur
-                            vos différents chats avec option de recherche instantanée.
-                        </p>
-                    </div>
-                    <span class="hub-btn">Consulter la liste</span>
-                </a>
-
-                <a href="/activity" class="hub-card">
-                    <div>
-                        <h2>🔔 Flux d'Activité</h2>
-                        <p>
-                            Suivez l'historique persistant des abonnements, dons, Cheers et
-                            récompenses de points de chaîne de vos streams.
-                        </p>
-                    </div>
-                    <span class="hub-btn">Ouvrir le flux</span>
-                </a>
-
-                <a href="/player-admin" class="hub-card">
-                    <div>
-                        <h2>🎬 Régie OBS</h2>
-                        <p>
-                            Configurez vos sources médias (Twitch, YouTube) et générez les liens de vos widgets automatiques pour OBS Studio.
-                        </p>
-                    </div>
-                    <span class="hub-btn">Gérer la régie</span>
-                </a>
-
-                <a href="/platforms" class="hub-card">
-                    <div>
-                        <h2>🔑 Intégrations API</h2>
-                        <p>
-                            Associez ou déconnectez vos comptes de streaming Twitch et
-                            YouTube et activez la conformité RGPD de collecte.
-                        </p>
-                    </div>
-                    <span class="hub-btn">Gérer les clés</span>
-                </a>
-            </div>
+            <div class="hub-grid" id="hub-grid">
+                </div>
         </div>
     </main>
 
+    <template id="hub-card-template">
+        <a href="" class="hub-card">
+            <div>
+                <h2 class="card-title"></h2>
+                <p class="card-desc"></p>
+            </div>
+            <span class="hub-btn card-action"></span>
+        </a>
+    </template>
+
     <script src="/socket.io/socket.io.js"></script>
     <script src="/js/AppCore.js"></script>
-</body>
-
+    <script src="/js/home.js"></script> </body>
 </html>

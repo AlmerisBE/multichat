@@ -73,5 +73,16 @@ class PlayerPlugin extends BasePlugin {
 
         return { twitchClips, youtubeVideos };
     }
+
+    getManifest() {
+        return {
+            id: 'player-admin',
+            name: 'Régie OBS',
+            icon: '🎬',
+            path: '/player-admin',
+            description: 'Configurez vos sources médias (Twitch, YouTube) et générez les liens de vos widgets automatiques pour OBS Studio.',
+            actionText: 'Gérer la régie'
+        };
+    }
 }
 module.exports = PlayerPlugin;

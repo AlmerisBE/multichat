@@ -23,6 +23,14 @@ class BasePlugin {
     // Gestion du cycle de vie mémoire
     onUserActive(userId) {}
     onUserInactive(userId) {}
+
+    /**
+     * ⚡ AGNOSTIQUE : Expose l'identité visuelle et le routage du plugin pour l'interface
+     * @returns {Object|null}
+     */
+    getManifest() {
+        return null; // Par défaut, un plugin fonctionne en arrière-plan (ex: Analytics)
+    }
 }
 
 module.exports = BasePlugin;
