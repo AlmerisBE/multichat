@@ -67,9 +67,11 @@ class RouterManager {
         this.router.get('/login', (req, res) => res.sendFile(path.join(__dirname, '../../public/login.html')));
         this.router.get('/', this._isAuthenticated, (req, res) => res.sendFile(path.join(__dirname, '../../public/index.html')));
         this.router.get('/platforms', this._isAuthenticated, (req, res) => res.sendFile(path.join(__dirname, '../../public/platforms.html')));
+        this.router.get('/profile', this._isAuthenticated, (req, res) => res.sendFile(path.join(__dirname, '../../public/profile.html')));
 
         // Injection des modules de domaine isolés
         require('../auth/authRoutes')(this.router, this.context, this._isAuthenticated);
+        require('./profileRoutes')(this.router, this.context, this._isAuthenticated);
         require('../platforms/platformRoutes')(this.router, this.context, this._isAuthenticated);
     }
 }

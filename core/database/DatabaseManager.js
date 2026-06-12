@@ -123,6 +123,63 @@ class DatabaseManager {
         });
     }
 
+    /**
+     * Récupère le profil public d'un utilisateur (sans le mot de passe)
+     */
+    getUserProfile(userId) {
+        return new Promise((resolve, reject) => {
+            const query = `SELECT id, username, first_name, last_name, email, phone, avatar, created_at FROM users WHERE id = ?`;
+            this.db.get(query, [userId], (err, row) => {
+                if (err) reject(err);
+                else resolve(row || null);
+            });
+        });
+    }
+
+    /**
+     * Récupère un utilisateur complet par son ID (utilisé pour vérifier l'ancien mot de passe)
+     */
+    getUserByIdForAuth(userId) {
+        return new Promise((resolve, reject) => {
+            this.db.get(`SELECT * FROM users WHERE id = ?`, [userId], (err, row) => {
+                if (err) reject(err);
+                else resolve(row || null);
+            });
+        });
+    }
+
+    /**
+     * Met à jour les données personnelles
+     */
+    updateUserProfile(userId, profile) {
+        return new Promise((resolve, reject) => {
+            const query = `UPDATE users SET first_name = ?, last_name = ?, email = ?, phone = ?, avatar = ? WHERE id = ?`;
+            this.db.run(query, [
+                profile.first_name || '', 
+                profile.last_name || '', 
+                profile.email || '', 
+                profile.phone || '', 
+                profile.avatar || '', 
+                userId
+            ], (err) => {
+                if (err) reject(err);
+                else resolve(true);
+            });
+        });
+    }
+
+    /**
+     * Change le mot de passe
+     */
+    updateUserPassword(userId, newPasswordHash) {
+        return new Promise((resolve, reject) => {
+            this.db.run(`UPDATE users SET password_hash = ? WHERE id = ?`, [newPasswordHash, userId], (err) => {
+                if (err) reject(err);
+                else resolve(true);
+            });
+        });
+    }
+
     // ==========================================================================
     // 🔏 GESTION DES JETONS OAUTH ET COUCHE D'ACTIVATION DES MODULES
     // ==========================================================================
