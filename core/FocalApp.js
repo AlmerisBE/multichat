@@ -83,8 +83,9 @@ class FocalApp {
      * @private
      */
     _setupMiddlewares() {
-        this.expressApp.use(express.json());
-        this.expressApp.use(express.urlencoded({ extended: true }));
+        // On augmente la limite à 5MB pour tolérer les images Base64
+        this.expressApp.use(express.json({ limit: '5mb' }));
+        this.expressApp.use(express.urlencoded({ extended: true, limit: '5mb' }));
 
         this.sessionMiddleware = this.sessionManager.createMiddleware();
         this.expressApp.use(this.sessionMiddleware);
