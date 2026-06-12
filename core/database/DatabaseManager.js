@@ -150,19 +150,24 @@ class DatabaseManager {
     }
 
     /**
-     * Met à jour les données personnelles
+     * Met à jour les données personnelles (Gère l'email en attente)
      */
-    updateUserProfile(userId, profile) {
+    updateUserProfile(userId, profile, pendingEmailConfig = null) {
         return new Promise((resolve, reject) => {
-            const query = `UPDATE users SET first_name = ?, last_name = ?, email = ?, phone = ?, avatar = ? WHERE id = ?`;
-            this.db.run(query, [
-                profile.first_name || '', 
-                profile.last_name || '', 
-                profile.email || '', 
-                profile.phone || '', 
-                profile.avatar || '', 
-                userId
-            ], (err) => {
+            let query = `UPDATE users SET first_name = ?, last_name = ?, phone = ?, avatar = ?`;
+            let params = [profile.first_name || '', profile.last_name || '', profile.phone || '', profile.avatar || ''];
+
+            // ⚡ Si l'email change, on ne touche PAS à `email` ni à `is_verified`. 
+            // On stocke la demande dans `pending_email` avec un délai d'expiration.
+            if (pendingEmailConfig) {
+                query += `, pending_email = ?, verification_token = ?, verification_expires = ?`;
+                params.push(pendingEmailConfig.email, pendingEmailConfig.token, pendingEmailConfig.expires);
+            }
+
+            query += ` WHERE id = ?`;
+            params.push(userId);
+
+            this.db.run(query, params, (err) => {
                 if (err) reject(err);
                 else resolve(true);
             });
@@ -233,25 +238,38 @@ class DatabaseManager {
     }
 
     /**
-     * Sauvegarde le jeton d'activation d'un utilisateur
+     * Sauvegarde le jeton d'activation d'un utilisateur (avec expiration optionnelle)
      */
-    setVerificationToken(userId, token) {
+    setVerificationToken(userId, token, expiry = null) {
         return new Promise((resolve, reject) => {
-            this.db.run(`UPDATE users SET verification_token = ? WHERE id = ?`, [token, userId], err => err ? reject(err) : resolve(true));
+            this.db.run(`UPDATE users SET verification_token = ?, verification_expires = ? WHERE id = ?`, [token, expiry, userId], err => err ? reject(err) : resolve(true));
         });
     }
 
     /**
-     * Valide l'adresse email si le jeton correspond
+     * Valide l'adresse email si le jeton correspond et n'est pas expiré
      */
     verifyUserEmail(token) {
         return new Promise((resolve, reject) => {
-            this.db.get(`SELECT id FROM users WHERE verification_token = ?`, [token], (err, row) => {
+            const now = Date.now();
+            // On cherche un jeton valide, dont l'expiration est soit nulle (anciens comptes), soit dans le futur
+            this.db.get(`SELECT id, pending_email FROM users WHERE verification_token = ? AND (verification_expires IS NULL OR verification_expires > ?)`, [token, now], (err, row) => {
                 if (err) return reject(err);
-                if (!row) return resolve(null);
+                if (!row) return resolve(null); // Jeton introuvable ou expiré
                 
-                // On passe is_verified à 1 et on nettoie le jeton
-                this.db.run(`UPDATE users SET is_verified = 1, verification_token = NULL WHERE id = ?`, [row.id], err => err ? reject(err) : resolve(row.id));
+                // Si une adresse est en attente, elle remplace l'ancienne. Sinon, c'est juste une validation classique.
+                let updateQuery = `UPDATE users SET is_verified = 1, verification_token = NULL, verification_expires = NULL`;
+                let updateParams = [];
+
+                if (row.pending_email) {
+                    updateQuery += `, email = ?, pending_email = NULL`;
+                    updateParams.push(row.pending_email);
+                }
+                
+                updateQuery += ` WHERE id = ?`;
+                updateParams.push(row.id);
+
+                this.db.run(updateQuery, updateParams, err => err ? reject(err) : resolve(row.id));
             });
         });
     }

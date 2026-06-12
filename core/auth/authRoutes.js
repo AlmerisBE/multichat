@@ -30,14 +30,13 @@ module.exports = (router, context, isAuthenticated) => {
         }
 
         try { 
-            // 1. Création de l'utilisateur (is_verified sera à 0 par défaut via la migration)
             const id = await db.createUser(req.body.username, req.body.email, await bcrypt.hash(req.body.password, 12));
             
-            // 2. Forger le token d'activation
+            // ⚡ NOUVEAU : On ajoute une expiration d'une heure au jeton
             const verificationToken = crypto.randomBytes(32).toString('hex');
-            await db.setVerificationToken(id, verificationToken);
+            const expiry = Date.now() + 3600000; // 1 heure
+            await db.setVerificationToken(id, verificationToken, expiry);
 
-            // 3. Fabriquer le lien et envoyer l'email
             const protocol = req.secure || req.headers['x-forwarded-proto'] === 'https' ? 'https' : 'http';
             const verificationLink = `${protocol}://${req.headers.host}/api/auth/verify-email?token=${verificationToken}`;
             

@@ -13,8 +13,40 @@ module.exports = (router, context, isAuthenticated) => {
     // 2. Mettre à jour les infos
     router.put('/api/profile', isAuthenticated, async (req, res) => {
         try {
-            await db.updateUserProfile(req.session.userId, req.body);
-            res.json({ success: true });
+            const currentUser = await db.getUserProfile(req.session.userId);
+            const newEmail = req.body.email ? req.body.email.toLowerCase().trim() : '';
+            
+            let emailChanged = (newEmail !== '' && newEmail !== currentUser.email);
+            let pendingEmailConfig = null;
+
+            if (emailChanged) {
+                // On vérifie que la nouvelle adresse n'appartient pas déjà à quelqu'un d'autre
+                const existingUser = await db.getUserByEmail(newEmail);
+                if (existingUser && existingUser.id !== req.session.userId) {
+                    return res.status(400).json({ error: "Cette adresse email est déjà utilisée par un autre compte." });
+                }
+                
+                // Préparation de l'email en attente et du jeton
+                pendingEmailConfig = {
+                    email: newEmail,
+                    token: crypto.randomBytes(32).toString('hex'),
+                    expires: Date.now() + 3600000 // Expire dans 1 heure
+                };
+            }
+
+            // Exécution de la mise à jour
+            await db.updateUserProfile(req.session.userId, req.body, pendingEmailConfig);
+
+            if (emailChanged) {
+                const protocol = req.secure || req.headers['x-forwarded-proto'] === 'https' ? 'https' : 'http';
+                const verificationLink = `${protocol}://${req.headers.host}/api/auth/verify-email?token=${pendingEmailConfig.token}`;
+                await mailer.sendEmailVerification(newEmail, verificationLink);
+                
+                // Message expliquant le statut "en attente"
+                return res.json({ success: true, message: "Profil mis à jour ! Un email de validation a été envoyé à votre nouvelle adresse (valable 1 heure). Votre ancienne adresse reste active d'ici là." });
+            }
+
+            res.json({ success: true, message: "Profil mis à jour avec succès !" });
         } catch (e) { res.status(500).json({ error: e.message }); }
     });
 
