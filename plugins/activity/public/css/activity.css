@@ -1,0 +1,58 @@
+/* plugins/activity/public/css/activity.css */
+
+.activity-feed {
+    list-style: none;
+    padding: 0;
+    margin: 20px 0 0 0;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.event-card {
+    background: var(--almeris-medium);
+    border: 1px solid var(--border-subtle);
+    border-radius: 8px;
+    padding: 14px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    animation: slideIn 0.3s ease;
+    border-left: 4px solid var(--almeris-bright);
+}
+
+.event-info {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+}
+
+.event-type-badge {
+    font-family: 'Exo', sans-serif;
+    font-size: 0.8rem;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 4px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    background: rgba(255, 255, 255, 0.08);
+    color: var(--text-pure);
+}
+
+.event-user { font-weight: 700; color: var(--text-pure); }
+.event-detail { color: var(--text-muted); font-style: italic; font-size: 0.95rem; }
+.event-time {
+    font-size: 0.8rem;
+    color: rgba(255, 255, 255, 0.4);
+    cursor: help;
+    border-bottom: 1px dotted rgba(255, 255, 255, 0.2);
+}
+
+/* COMPORTEMENT OBS STUDIO */
+body.obs-mode.page-activity .activity-feed { margin-top: 5px; gap: 6px; }
+body.obs-mode.page-activity .event-card { padding: 8px 14px; border-radius: 5px; }
+body.obs-mode.page-activity .event-info { gap: 10px; }
+body.obs-mode.page-activity .event-type-badge { font-size: 0.7rem; padding: 2px 6px; }
+body.obs-mode.page-activity .event-user { font-size: 0.85rem; }
+body.obs-mode.page-activity .event-detail { font-size: 0.8rem; }
+body.obs-mode.page-activity .event-time { font-size: 0.75rem; }
