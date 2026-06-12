@@ -1,6 +1,10 @@
 /* platforms/youtube/public/css/youtube.css */
 /* Styles exclusifs YouTube chargés dynamiquement */
 
+/* --- Couleurs de Base --- */
+.platform-badge.youtube, .platform-icon.youtube { background-color: #FF0000 !important; }
+.message-item.youtube { border-left-color: #FF0000 !important; }
+
 .highlight-superchat, .highlight-supersticker {
     background: linear-gradient(135deg, rgba(230, 33, 23, 0.18) 0%, rgba(46, 10, 55, 0.4) 100%) !important;
     border-color: rgba(230, 33, 23, 0.4) !important;
@@ -18,3 +22,9 @@
 .highlight-member_milestone .highlight-status-badge, .highlight-membership_gift .highlight-status-badge {
     background: #00b893;
 }
+
+/* Liserés d'activité spécifiques à YouTube */
+.type-superchat { border-left-color: #FF0000 !important; } /* var(--youtube-color) */
+.type-supersticker { border-left-color: #FF0000 !important; }
+.type-member_milestone { border-left-color: #00b893 !important; }
+.type-membership_gift { border-left-color: #00b893 !important; }

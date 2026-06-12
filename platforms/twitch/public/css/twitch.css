@@ -1,6 +1,10 @@
 /* platforms/twitch/public/css/twitch.css */
 /* Styles exclusifs Twitch chargés dynamiquement */
 
+/* --- Couleurs de Base --- */
+.platform-badge.twitch, .platform-icon.twitch { background-color: #6441A5 !important; }
+.message-item.twitch { border-left-color: #6441A5 !important; }
+
 .highlight-twitch_cheer {
     background: linear-gradient(135deg, rgba(154, 34, 184, 0.25) 0%, rgba(46, 10, 55, 0.4) 100%) !important;
     border-color: rgba(154, 34, 184, 0.5) !important;
@@ -18,3 +22,9 @@
 .highlight-twitch_redeem .highlight-status-badge {
     background: #00ca9d;
 }
+
+/* Liserés d'activité spécifiques à Twitch */
+.type-redeem { border-left-color: #00ffcc !important; }
+.type-cheer { border-left-color: #9a22b8 !important; } /* var(--almeris-bright) */
+.type-sub { border-left-color: #ffd700 !important; }
+.type-sub_gift { border-left-color: #ffd700 !important; }
