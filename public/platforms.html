@@ -186,64 +186,40 @@
                 </button>
             </div>
 
-            <div class="platform-grid">
-
-                <div class="platform-manage-card" id="card-twitch">
-                    <div>
-                        <div class="platform-header">
-                            <h2 class="platform-title"><i class="bi bi-twitch platform-icon twitch"></i> Twitch</h2>
-                            <span class="status-indicator-badge status-disconnected"
-                                id="status-twitch">Vérification...</span>
-                        </div>
-                        <p>Permet la connexion automatique au tchat IRC et l'écoute continue des alertes (Sub, Gifts,
-                            Cheers) via EventSub.</p>
-
-                        <div class="toggle-container">
-                            <span class="toggle-label">Activer la scrutation</span>
-                            <label class="switch">
-                                <input type="checkbox" id="toggle-twitch" disabled>
-                                <span class="slider"></span>
-                            </label>
-                        </div>
-                    </div>
-                    <div class="platform-actions">
-                        <button id="auth-btn-twitch" class="action-btn btn-connect">Associer mon compte</button>
-                        <button id="disconnect-btn-twitch" class="action-btn btn-disconnect hidden">Retirer</button>
-                    </div>
-                </div>
-
-                <div class="platform-manage-card" id="card-youtube">
-                    <div>
-                        <div class="platform-header">
-                            <h2 class="platform-title"><i class="bi bi-youtube platform-icon youtube"></i> YouTube Live
-                            </h2>
-                            <span class="status-indicator-badge status-disconnected"
-                                id="status-youtube">Vérification...</span>
-                        </div>
-                        <p>Permet l'analyse automatique des lives actifs et la capture des Super Chats, Stickers et
-                            Milestone Events.</p>
-
-                        <div class="toggle-container">
-                            <span class="toggle-label">Activer la scrutation</span>
-                            <label class="switch">
-                                <input type="checkbox" id="toggle-youtube" disabled>
-                                <span class="slider"></span>
-                            </label>
-                        </div>
-                    </div>
-                    <div class="platform-actions">
-                        <button id="auth-btn-youtube" class="action-btn btn-connect">Associer mon compte</button>
-                        <button id="disconnect-btn-youtube" class="action-btn btn-disconnect hidden">Retirer</button>
-                    </div>
-                </div>
-
+            <div class="platform-grid" id="platform-grid">
             </div>
         </div>
     </main>
+
+    <template id="platform-card-template">
+        <div class="platform-manage-card">
+            <div>
+                <div class="platform-header">
+                    <h2 class="platform-title">
+                        <i class="platform-icon bi" style="color: white; padding: 4px; border-radius: 4px;"></i> 
+                        <span class="platform-name"></span>
+                    </h2>
+                    <span class="status-indicator-badge status-disconnected platform-status">Vérification...</span>
+                </div>
+                <p>Activez la connexion à l'API pour autoriser Focal à récupérer les alertes et les messages du tchat en direct de cette plateforme.</p>
+
+                <div class="toggle-container">
+                    <span class="toggle-label">Activer la scrutation</span>
+                    <label class="switch">
+                        <input type="checkbox" class="platform-toggle" disabled>
+                        <span class="slider"></span>
+                    </label>
+                </div>
+            </div>
+            <div class="platform-actions">
+                <button class="action-btn btn-connect platform-auth-btn">Associer mon compte</button>
+                <button class="action-btn btn-disconnect platform-disconnect-btn hidden">Retirer</button>
+            </div>
+        </div>
+    </template>
 
     <script src="/socket.io/socket.io.js"></script>
     <script src="/js/AppCore.js"></script>
     <script src="/js/platforms.js"></script>
 </body>
-
 </html>

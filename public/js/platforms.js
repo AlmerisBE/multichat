@@ -1,8 +1,36 @@
 document.addEventListener("DOMContentLoaded", async () => {
-    const platforms = ['twitch', 'youtube'];
+    // ⚡ On attend que AppCore ait fini de télécharger le Manifeste depuis le serveur
+    await appCore.isReady;
 
-    for (const p of platforms) {
-        await refreshPlatformRow(p);
+    const grid = document.getElementById('platform-grid');
+    const template = document.getElementById('platform-card-template');
+
+    // ⚡ BOUCLE AGNOSTIQUE : On itère sur le dictionnaire fourni par le backend
+    for (const [platformId, config] of Object.entries(appCore.platforms)) {
+        
+        // 1. Clonage du squelette HTML
+        const clone = document.importNode(template.content, true);
+        const card = clone.querySelector('.platform-manage-card');
+        
+        // 2. Injection de la charte graphique et des textes
+        card.id = `card-${platformId}`;
+        card.querySelector('.platform-name').textContent = config.displayName;
+        
+        const icon = card.querySelector('.platform-icon');
+        icon.classList.add(config.icon);
+        icon.style.backgroundColor = config.color;
+
+        // 3. Assignation des IDs uniques vitaux pour la mécanique de rafraîchissement
+        card.querySelector('.platform-status').id = `status-${platformId}`;
+        card.querySelector('.platform-toggle').id = `toggle-${platformId}`;
+        card.querySelector('.platform-auth-btn').id = `auth-btn-${platformId}`;
+        card.querySelector('.platform-disconnect-btn').id = `disconnect-btn-${platformId}`;
+
+        // 4. Ajout au DOM
+        grid.appendChild(clone);
+
+        // 5. Lancement de la vérification OAuth pour cette plateforme spécifique
+        await refreshPlatformRow(platformId);
     }
 });
 
