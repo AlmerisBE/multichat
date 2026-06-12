@@ -9,17 +9,38 @@ class AppCore {
         this.onAirBtn = document.getElementById('onair-toggle');
         this.onAirLabel = this.onAirBtn?.querySelector('.onair-label');
 
-        this.platforms = {
-            twitch: { icon: 'bi-twitch', color: '#6441A5' },
-            youtube: { icon: 'bi-youtube', color: '#FF0000' }
-        };
+        // ⚡ AGNOSTIQUE : Dictionnaire vide, il sera rempli par le serveur
+        this.platforms = {}; 
 
+        // ⚡ Initialisation asynchrone absolue
+        this.isReady = this._initializeCore();
+    }
+
+    async _initializeCore() {
+        await this._loadPlatformManifest();
+        
         if (this.onAirBtn) {
             this._setupOnAirManager();
         }
+        await this._loadNavbar();
+        return true;
+    }
 
-        // Lancement de l'injection dynamique au boot
-        this._loadNavbar();
+    /**
+     * ⚡ Télécharge la liste dynamique des plateformes actives sur le backend
+     */
+    async _loadPlatformManifest() {
+        try {
+            // Mode OBS : On ignore cette sécurité d'authentification ou on gère autrement si besoin
+            if (document.body.classList.contains('obs-mode')) return;
+
+            const response = await fetch('/api/platforms/manifest');
+            if (response.ok) {
+                this.platforms = await response.json();
+            }
+        } catch (err) {
+            console.error("[AppCore] Échec du téléchargement du Manifeste :", err);
+        }
     }
 
     /**

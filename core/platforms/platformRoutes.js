@@ -1,6 +1,15 @@
 const db = require('../database/DatabaseManager');
 
 module.exports = (router, context, isAuthenticated) => {
+    // Fournit le dictionnaire dynamique des plateformes au Front-end
+    router.get('/api/platforms/manifest', isAuthenticated, (req, res) => {
+        const manifest = {};
+        for (const [name, instance] of context.platforms.masterInstances.entries()) {
+            manifest[name] = instance.getManifest();
+        }
+        res.json(manifest);
+    });
+
     router.post('/api/onair/toggle', isAuthenticated, (req, res) => { 
         const state = context.onAirManager.getState(req.session.userId);
         

@@ -69,6 +69,18 @@ class BasePlatform extends EventEmitter {
     async getMedia(playerConfig) { return []; }
 
     /**
+     * ⚡ AGNOSTIQUE : Renvoie l'identité visuelle de la plateforme pour générer l'interface
+     */
+    getManifest() {
+        return {
+            id: this.name,
+            displayName: this.name.charAt(0).toUpperCase() + this.name.slice(1),
+            icon: 'bi-box',
+            color: '#ffffff'
+        };
+    }
+
+    /**
      * 🧹 GARBAGE COLLECTOR : Détruit les écouteurs pour éviter les fuites de mémoire
      */
     destroy() {

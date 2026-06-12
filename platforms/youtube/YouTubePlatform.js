@@ -107,6 +107,15 @@ class YouTubePlatform extends BasePlatform {
         }
         return [];
     }
+
+    getManifest() {
+        return {
+            id: this.name,
+            displayName: 'YouTube Live',
+            icon: 'bi-youtube',
+            color: '#FF0000'
+        };
+    }
 }
 
 module.exports = YouTubePlatform;

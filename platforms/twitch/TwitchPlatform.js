@@ -173,6 +173,15 @@ class TwitchPlatform extends BasePlatform {
         
         return twitchClips;
     }
+
+    getManifest() {
+        return {
+            id: this.name,
+            displayName: 'Twitch',
+            icon: 'bi-twitch',
+            color: '#6441A5'
+        };
+    }
 }
 
 module.exports = TwitchPlatform;
