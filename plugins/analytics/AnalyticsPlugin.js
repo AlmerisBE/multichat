@@ -2,6 +2,7 @@ const BasePlugin = require('../../core/plugins/BasePlugin');
 const Logger = require('../../core/utils/Logger');
 const express = require('express');
 const path = require('path');
+const requirePermission = require('../../core/auth/rbac');
 
 class AnalyticsPlugin extends BasePlugin {
     constructor(context) {
@@ -182,7 +183,8 @@ class AnalyticsPlugin extends BasePlugin {
             icon: '📊',
             path: '/analytics',
             description: 'Analysez les performances de vos diffusions passées (spectateurs, rétention, vélocité du chat).',
-            actionText: 'Voir les rapports'
+            actionText: 'Voir les rapports',
+            requiredPermission: 'view_analytics'
         };
     }
 }

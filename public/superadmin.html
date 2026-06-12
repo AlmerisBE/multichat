@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Focal - Matrice Super-Admin</title>
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+    <div id="navbar-placeholder"></div>
+
+    <main class="main-content">
+        <div class="content-wrapper">
+            <div class="stats-bar">
+                <span class="stats-text">Console Super-Administrateur — Contrôle d'accès RBAC</span>
+            </div>
+
+            <div class="hub-card" style="width: 100%; margin-top: 20px; justify-content: flex-start; max-width: none;">
+                <h2>🛡️ Matrice des Rôles et Autorisations</h2>
+                <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 25px;">
+                    Cochez les cases pour modifier en temps réel les privilèges des utilisateurs. Le rôle système "super-admin" ne peut être altéré.
+                </p>
+
+                <div class="table-container" style="overflow-x: auto; width: 100%;">
+                    <table class="analytics-table" id="matrix-table" style="width: 100%; border-collapse: collapse; text-align: left;">
+                        <thead>
+                            <tr style="border-bottom: 2px solid rgba(255,255,255,0.1);">
+                                <th style="padding: 12px; color: var(--almeris-bright);">Rôle</th>
+                                <th style="padding: 12px; text-align: center;">👁️ Voir Utilisateurs<br><small style="color:var(--text-muted)">view_users</small></th>
+                                <th style="padding: 12px; text-align: center;">🚫 Bannir<br><small style="color:var(--text-muted)">ban_users</small></th>
+                                <th style="padding: 12px; text-align: center;">📊 Analytics<br><small style="color:var(--text-muted)">view_analytics</small></th>
+                                <th style="padding: 12px; text-align: center;">✨ Premium Features<br><small style="color:var(--text-muted)">premium_features</small></th>
+                                <th style="padding: 12px; text-align: center;">⚙️ Basic Features<br><small style="color:var(--text-muted)">basic_features</small></th>
+                                <th style="padding: 12px; text-align: center;">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="matrix-tbody">
+                            </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="/js/AppCore.js"></script>
+    <script src="/js/superadmin.js"></script>
+</body>
+</html>

@@ -1,6 +1,7 @@
 const BasePlugin = require('../../core/plugins/BasePlugin');
 const express = require('express');
 const path = require('path');
+const requirePermission = require('../../core/auth/rbac'); // ⚡ NOUVEAU
 
 class ChatPlugin extends BasePlugin {
     constructor(context) {
@@ -11,10 +12,9 @@ class ChatPlugin extends BasePlugin {
     }
     
     registerRoutes(router, isAuthenticated) {
-        // ⚡ Montage du sous-dossier public du plugin
         router.use('/assets/chat', express.static(path.join(__dirname, 'public')));
-        
-        router.get('/chat', isAuthenticated, (req, res) => res.sendFile(path.join(__dirname, 'public/chat.html')));
+        // Protection de la route
+        router.get('/chat', isAuthenticated, requirePermission('basic_features'), (req, res) => res.sendFile(path.join(__dirname, 'public/chat.html')));
     }
 
     getDispatchers() {
@@ -30,7 +30,8 @@ class ChatPlugin extends BasePlugin {
             icon: '💬',
             path: '/chat',
             description: 'Visualisez en temps réel les discussions fusionnées de Twitch et YouTube live avec distinction visuelle des plateformes.',
-            actionText: 'Ouvrir le flux'
+            actionText: 'Ouvrir le flux',
+            requiredPermission: 'basic_features'
         };
     }
 }

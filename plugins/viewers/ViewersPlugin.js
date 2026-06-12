@@ -1,6 +1,7 @@
 const BasePlugin = require('../../core/plugins/BasePlugin');
 const express = require('express');
 const path = require('path');
+const requirePermission = require('../../core/auth/rbac'); // ⚡ NOUVEAU
 
 class ViewersPlugin extends BasePlugin {
     constructor(context) {
@@ -22,9 +23,9 @@ class ViewersPlugin extends BasePlugin {
     }
 
     registerRoutes(router, isAuthenticated) {
-        // ⚡ Montage du sous-dossier public du plugin "viewers"
         router.use('/assets/viewers', express.static(path.join(__dirname, 'public')));
-        router.get('/viewers', isAuthenticated, (req, res) => res.sendFile(path.join(__dirname, 'public/viewers.html')));
+        // Protection de la route
+        router.get('/viewers', isAuthenticated, requirePermission('basic_features'), (req, res) => res.sendFile(path.join(__dirname, 'public/viewers.html')));
     }
 
     getDispatchers() {
@@ -57,7 +58,8 @@ class ViewersPlugin extends BasePlugin {
             icon: '👥',
             path: '/viewers',
             description: 'Consultez la liste centralisée des spectateurs connectés sur vos différents chats avec option de recherche instantanée.',
-            actionText: 'Consulter la liste'
+            actionText: 'Consulter la liste',
+            requiredPermission: 'basic_features'
         };
     }
 }

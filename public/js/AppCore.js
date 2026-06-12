@@ -82,13 +82,13 @@ class AppCore {
     }
 
     /**
-     * Charge la barre de navigation et applique les états dynamiques
+     * Charge la barre de navigation et applique les états dynamiques et filtres RBAC
      * @private
      */
     async _loadNavbar() {
         const placeholder = document.getElementById('navbar-placeholder');
         
-        // Si aucun emplacement n'est prévu ou si on est dans OBS (optimisation réseau), on annule
+        // Si aucun emplacement n'est prévu ou si on est dans OBS, on annule
         if (!placeholder || document.body.classList.contains('obs-mode')) return;
 
         try {
@@ -98,8 +98,31 @@ class AppCore {
             const html = await response.text();
             placeholder.innerHTML = html;
 
-            // ⚡ NOUVEAU : Récupération du Manifeste UI
-            const uiRes = await fetch('/api/app/manifest');
+            // 1. Récupération simultanée du Manifeste UI et des permissions de l'utilisateur
+            const [uiRes, permRes] = await Promise.all([
+                fetch('/api/app/manifest'),
+                fetch('/api/auth/permissions').catch(() => null)
+            ]);
+
+            // Extraction des permissions
+            let userPermissions = [];
+            if (permRes && permRes.ok) {
+                const rbacData = await permRes.json();
+                userPermissions = rbacData.permissions || [];
+            }
+            const isSuperAdmin = userPermissions.includes('*');
+
+            // 2. Traitement des liens "statiques" injectés en dur dans navbar.html (ex: Sécurité RBAC)
+            document.querySelectorAll('[data-permission]').forEach(el => {
+                const requiredPermission = el.getAttribute('data-permission');
+                if (isSuperAdmin || userPermissions.includes(requiredPermission)) {
+                    el.style.display = ''; 
+                } else {
+                    el.remove(); 
+                }
+            });
+
+            // 3. Génération dynamique des liens des modules/plugins
             if (uiRes.ok) {
                 this.uiManifest = await uiRes.json();
                 
@@ -107,8 +130,12 @@ class AppCore {
                 const logoutBtn = document.getElementById('logout-btn');
                 const currentPath = window.location.pathname;
 
-                // Génération des liens du menu
                 this.uiManifest.forEach(item => {
+                    // ⚡ VÉRIFICATION RBAC : Si le manifeste du module exige une permission que l'utilisateur n'a pas, on passe au module suivant
+                    if (item.requiredPermission && !isSuperAdmin && !userPermissions.includes(item.requiredPermission)) {
+                        return; // Ignore l'injection de cet élément HTML
+                    }
+
                     const a = document.createElement('a');
                     a.href = item.path;
                     a.className = 'nav-link';

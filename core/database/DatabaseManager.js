@@ -274,6 +274,79 @@ class DatabaseManager {
         });
     }
 
+    /**
+     * 🛡️ RBAC : Récupère les permissions d'un utilisateur
+     */
+    getUserPermissions(userId) {
+        return new Promise((resolve, reject) => {
+            const query = `
+                SELECT r.name as role_name, r.permissions 
+                FROM users u 
+                JOIN roles r ON u.role_id = r.id 
+                WHERE u.id = ?
+            `;
+            this.db.get(query, [userId], (err, row) => {
+                if (err) return reject(err);
+                if (!row) return resolve({ role_name: 'freemium', permissions: [] });
+                
+                try {
+                    row.permissions = JSON.parse(row.permissions);
+                } catch (e) {
+                    row.permissions = [];
+                }
+                resolve(row);
+            });
+        });
+    }
+
+    /**
+     * 🛡️ ADMIN : Liste les utilisateurs avec masquage des données sensibles
+     */
+    getUsersListForAdmin() {
+        return new Promise((resolve, reject) => {
+            const query = `
+                SELECT u.id, u.username, u.email, u.phone, u.is_banned, u.created_at, r.name as role_name 
+                FROM users u
+                JOIN roles r ON u.role_id = r.id
+                ORDER BY u.created_at DESC
+            `;
+            this.db.all(query, [], (err, rows) => {
+                if (err) return reject(err);
+                
+                // Application du masquage des données
+                const maskedUsers = rows.map(user => {
+                    // Masquage Email (ex: fr***@gmail.com)
+                    if (user.email) {
+                        const [name, domain] = user.email.split('@');
+                        user.email = name.length > 2 ? `${name.substring(0, 2)}***@${domain}` : `***@${domain}`;
+                    }
+                    // Masquage Téléphone (ex: +33 6 ** ** ** 12)
+                    if (user.phone) {
+                        user.phone = user.phone.length > 4 ? `${user.phone.substring(0, 4)} *** *** ${user.phone.slice(-2)}` : '***';
+                    }
+                    return user;
+                });
+                
+                resolve(maskedUsers);
+            });
+        });
+    }
+
+    /**
+     * 🛡️ ADMIN : Bannir ou débannir un utilisateur
+     */
+    toggleUserBan(targetUserId, banStatus) {
+        return new Promise((resolve, reject) => {
+            // On empêche de bannir le Super-Admin (id = 1) par sécurité vitale
+            if (targetUserId === 1 || targetUserId === '1') return reject(new Error("Impossible de bannir le Super-Administrateur système."));
+            
+            this.db.run(`UPDATE users SET is_banned = ? WHERE id = ?`, [banStatus ? 1 : 0, targetUserId], (err) => {
+                if (err) reject(err);
+                else resolve(true);
+            });
+        });
+    }
+
     // ==========================================================================
     // 🔏 GESTION DES JETONS OAUTH ET COUCHE D'ACTIVATION DES MODULES
     // ==========================================================================

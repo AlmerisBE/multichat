@@ -1,6 +1,7 @@
 const BasePlugin = require('../../core/plugins/BasePlugin');
 const express = require('express');
 const path = require('path');
+const requirePermission = require('../../core/auth/rbac'); // ⚡ NOUVEAU
 
 class ActivityPlugin extends BasePlugin {
     constructor(context) {
@@ -9,7 +10,6 @@ class ActivityPlugin extends BasePlugin {
             await this.context.db.logStreamEvent(userId, event);
             this.context.sockets.broadcastEvent(userId, event);
 
-            // Le Plugin d'Activité remonte l'info au Bus
             if (event.type === 'live_online') this.context.onAirManager.toggleState(userId, true);
             else if (event.type === 'live_offline') this.context.onAirManager.toggleState(userId, false);
         });
@@ -17,7 +17,8 @@ class ActivityPlugin extends BasePlugin {
     
     registerRoutes(router, isAuthenticated) {
         router.use('/assets/activity', express.static(path.join(__dirname, 'public')));
-        router.get('/activity', isAuthenticated, (req, res) => res.sendFile(path.join(__dirname, 'public/activity.html')));
+        // Protection de la route par la permission 'basic_features'
+        router.get('/activity', isAuthenticated, requirePermission('basic_features'), (req, res) => res.sendFile(path.join(__dirname, 'public/activity.html')));
     }
 
     registerSocket(socket, userId) {
@@ -43,7 +44,8 @@ class ActivityPlugin extends BasePlugin {
             icon: '🔔',
             path: '/activity',
             description: "Suivez l'historique persistant des abonnements, dons, Cheers et récompenses de points de chaîne de vos streams.",
-            actionText: 'Ouvrir le flux'
+            actionText: 'Ouvrir le flux',
+            requiredPermission: 'basic_features' // Masquage Front-end
         };
     }
 }

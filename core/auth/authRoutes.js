@@ -157,6 +157,14 @@ module.exports = (router, context, isAuthenticated) => {
         } catch (e) { res.status(500).json({ error: e.message }); }
     });
 
+    // --- RBAC : Obtenir les permissions de l'utilisateur actif ---
+    router.get('/api/auth/permissions', isAuthenticated, async (req, res) => {
+        try {
+            const rbacData = await db.getUserPermissions(req.session.userId);
+            res.json(rbacData);
+        } catch (e) { res.status(500).json({ error: e.message }); }
+    });
+
     router.post('/api/auth/logout', (req, res) => {
         req.session.destroy(() => { res.clearCookie('connect.sid'); res.json({ success: true }); });
     });

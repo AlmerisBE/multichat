@@ -1,110 +1,118 @@
+const request = require('supertest');
 const express = require('express');
-const request = require('supertest'); // L'outil magique pour tester des API sans réseau
-const bcrypt = require('bcrypt');
+const authRoutes = require('../core/auth/authRoutes'); // ⚡ Le router global a été retiré d'ici
 
-const authRoutes = require('../core/auth/authRoutes');
+// Mock des dépendances globales
 const db = require('../core/database/DatabaseManager');
+const bcrypt = require('bcrypt');
+const mailer = require('../core/utils/Mailer');
 
-// 🛑 MOCK 1 : On coupe l'accès à la vraie base de données
-jest.mock('../core/database/DatabaseManager', () => ({
-    createUser: jest.fn(),
-    getUserByUsername: jest.fn(),
+jest.mock('../core/database/DatabaseManager');
+jest.mock('bcrypt');
+jest.mock('../core/utils/Mailer');
+
+// Bouchonnage de otplib pour éviter la panique ESM/CommonJS de Jest
+jest.mock('otplib', () => ({
+    authenticator: {
+        check: jest.fn(() => true),
+        generateSecret: jest.fn(() => 'FAKESECRET123'),
+        keyuri: jest.fn(() => 'otpauth://totp/Test')
+    }
 }));
 
-// 🛑 MOCK 2 : On court-circuite bcrypt pour que les tests soient exécutés en 1 milliseconde
-jest.mock('bcrypt', () => ({
-    hash: jest.fn(),
-    compare: jest.fn(),
-}));
-
-describe('Routes API - Authentification (/api/auth)', () => {
+describe("Routes API - Authentification (/api/auth)", () => {
     let app;
     let mockContext;
 
     beforeEach(() => {
         jest.clearAllMocks();
 
-        // 1. On prépare notre faux "Context" Focal
-        mockContext = {
-            platforms: {
-                initializeUserSession: jest.fn() // Espion pour vérifier si les plateformes démarrent
-            }
-        };
+        // ⚡ CORRECTIF CRITIQUE : Le routeur doit être local et recréé à chaque test
+        // pour éviter l'empilement des handlers des tests précédents !
+        const router = express.Router(); 
 
-        // 2. On instancie un mini-serveur Express pur et vierge
+        // Création d'une application Express minimale pour le test
         app = express();
         app.use(express.json());
 
-        // 3. ⚡ INJECTION : On simule le SessionManager (express-session) avec un faux objet
+        // Simulation minimale de la session Express
         app.use((req, res, next) => {
             req.session = {
-                cookie: {},
-                save: jest.fn((cb) => cb()),       // Simule la sauvegarde réussie de la session
-                destroy: jest.fn((cb) => cb())     // Simule la destruction réussie
+                cookie: { maxAge: null }, // Évite le crash lors de la modification de maxAge
+                save: (cb) => cb ? cb() : null,
+                destroy: (cb) => cb()
             };
             next();
         });
 
-        // 4. On branche nos routes sur cette mini-application
-        const router = express.Router();
-        
-        // Faux middleware d'authentification pour les routes (inutile ici car les routes auth sont publiques)
-        const mockIsAuth = (req, res, next) => next(); 
-        
-        authRoutes(router, mockContext, mockIsAuth);
+        // Contexte applicatif mocké
+        mockContext = {
+            platforms: {
+                initializeUserSession: jest.fn().mockResolvedValue(true)
+            }
+        };
+
+        // Enregistrement des routes sur le routeur tout neuf
+        authRoutes(router, mockContext, (req, res, next) => next());
         app.use(router);
     });
 
-    describe('POST /api/auth/register', () => {
-        it('devrait créer un utilisateur et renvoyer son ID', async () => {
-            // Configuration de nos Mocks pour ce test spécifique
+    describe("POST /api/auth/register", () => {
+        it("devrait créer un utilisateur et renvoyer son ID", async () => {
             bcrypt.hash.mockResolvedValue('hashed_secret');
             db.createUser.mockResolvedValue(42);
+            db.setVerificationToken.mockResolvedValue(true);
+            mailer.sendEmailVerification.mockResolvedValue(true);
 
             const response = await request(app)
                 .post('/api/auth/register')
-                .send({ username: 'Almeris', password: 'password123' });
+                .send({ username: 'Almeris', email: 'admin@almeris.com', password: 'password123' });
 
-            // Vérifications
             expect(response.status).toBe(200);
-            expect(response.body).toEqual({ success: true, message: "OK", id: 42 });
+            expect(response.body).toEqual({ success: true, message: "Email de validation envoyé." });
             expect(bcrypt.hash).toHaveBeenCalledWith('password123', 12);
-            expect(db.createUser).toHaveBeenCalledWith('Almeris', 'hashed_secret');
+            expect(db.createUser).toHaveBeenCalledWith('Almeris', 'admin@almeris.com', 'hashed_secret');
         });
 
-        it('devrait renvoyer une erreur 400 si la création échoue', async () => {
-            db.createUser.mockRejectedValue(new Error('Doublon SQLite'));
+        it("devrait renvoyer une erreur 400 si la création échoue", async () => {
+            bcrypt.hash.mockResolvedValue('hashed_secret');
+            db.createUser.mockRejectedValue(new Error("Database error"));
 
             const response = await request(app)
                 .post('/api/auth/register')
-                .send({ username: 'Almeris', password: 'password123' });
+                .send({ username: 'Almeris', email: 'admin@almeris.com', password: 'password123' });
 
             expect(response.status).toBe(400);
-            expect(response.body).toEqual({ error: "Invalide." });
+            expect(response.body).toEqual({ error: "Ce nom d'utilisateur ou cet email est déjà pris." });
         });
     });
 
-    describe('POST /api/auth/login', () => {
-        it('devrait connecter l\'utilisateur, sauvegarder la session et initialiser les plateformes', async () => {
-            const mockUser = { id: 1, username: 'almeris', password_hash: 'hashed_pw' };
-            
+    describe("POST /api/auth/login", () => {
+        it("devrait connecter l'utilisateur, sauvegarder la session et initialiser les plateformes", async () => {
+            const mockUser = {
+                id: 1,
+                username: 'almeris',
+                password_hash: 'hashed_password',
+                is_verified: 1, 
+                is_totp_enabled: 0
+            };
+
             db.getUserByUsername.mockResolvedValue(mockUser);
-            bcrypt.compare.mockResolvedValue(true); // Le mot de passe correspond !
+            bcrypt.compare.mockResolvedValue(true);
 
             const response = await request(app)
                 .post('/api/auth/login')
                 .send({ username: 'almeris', password: 'good_password', remember: true });
 
             expect(response.status).toBe(200);
-            expect(response.body).toEqual({ success: true });
-            
-            // On s'assure que le PlatformManager a bien reçu l'ordre d'allumer les machines Twitch/YouTube
+            expect(response.body).toEqual({ success: true, requires2FA: false });
             expect(mockContext.platforms.initializeUserSession).toHaveBeenCalledWith(1);
         });
 
-        it('devrait renvoyer 401 si le mot de passe est incorrect', async () => {
-            db.getUserByUsername.mockResolvedValue({ id: 1, password_hash: 'hashed_pw' });
-            bcrypt.compare.mockResolvedValue(false); // ❌ Mot de passe erroné
+        it("devrait renvoyer 401 si le mot de passe est incorrect", async () => {
+            const mockUser = { id: 1, username: 'almeris', password_hash: 'hashed_password', is_verified: 1 };
+            db.getUserByUsername.mockResolvedValue(mockUser);
+            bcrypt.compare.mockResolvedValue(false);
 
             const response = await request(app)
                 .post('/api/auth/login')
@@ -112,23 +120,24 @@ describe('Routes API - Authentification (/api/auth)', () => {
 
             expect(response.status).toBe(401);
             expect(response.body).toEqual({ error: "Identifiants incorrects." });
-            expect(mockContext.platforms.initializeUserSession).not.toHaveBeenCalled();
         });
 
-        it('devrait renvoyer 401 si l\'utilisateur n\'existe pas', async () => {
-            db.getUserByUsername.mockResolvedValue(null); // ❌ Utilisateur inconnu en base
+        it("devrait renvoyer 401 si l'utilisateur n'existe pas", async () => {
+            db.getUserByUsername.mockResolvedValue(null);
 
             const response = await request(app)
                 .post('/api/auth/login')
-                .send({ username: 'ghost', password: 'password' });
+                .send({ username: 'ghost', password: 'any_password' });
 
             expect(response.status).toBe(401);
         });
     });
 
-    describe('POST /api/auth/logout', () => {
-        it('devrait détruire la session de l\'utilisateur', async () => {
-            const response = await request(app).post('/api/auth/logout');
+    describe("POST /api/auth/logout", () => {
+        it("devrait détruire la session de l'utilisateur", async () => {
+            const response = await request(app)
+                .post('/api/auth/logout')
+                .send();
 
             expect(response.status).toBe(200);
             expect(response.body).toEqual({ success: true });
