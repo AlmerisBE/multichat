@@ -102,15 +102,15 @@ class AnalyticsPlugin extends BasePlugin {
         const allPlatforms = new Set([...Object.keys(messagesCount), ...Object.keys(mediaPlayedCount), ...Object.keys(externalMetrics)]);
 
         for (const platformName of allPlatforms) {
-            const ext = externalMetrics[platformName] || { viewers: 0, gameName: 'Just Chatting' };
+            const ext = externalMetrics[platformName] || { viewers: 0, gameName: null };
             const msgs = messagesCount[platformName] || 0;
             const media = mediaPlayedCount[platformName] || 0;
             const chatters = activeUsers[platformName] || 0;
 
             totalLiveViewers += ext.viewers;
             
-            // On conserve le jeu le plus précis (On ignore YouTube Live)
-            if (ext.gameName && ext.gameName !== "YouTube Live" && ext.gameName !== "Just Chatting") {
+            // ⚡ AGNOSTIQUE : On prend le nom du jeu que si la plateforme juge pertinent de l'envoyer
+            if (ext.gameName) {
                 combinedGameName = ext.gameName; 
             }
 
@@ -119,7 +119,7 @@ class AnalyticsPlugin extends BasePlugin {
                 await this.context.db.logStreamMetric(
                     sessionId, 
                     platformName, 
-                    ext.gameName || 'Just Chatting', 
+                    ext.gameName || 'Just Chatting', // Fallback standard en BDD
                     ext.viewers, 
                     chatters, 
                     msgs, 

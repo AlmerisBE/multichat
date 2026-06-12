@@ -19,7 +19,7 @@ class YouTubeAnalyticsManager {
                 if (videoRes.data.items && videoRes.data.items.length > 0) {
                     return {
                         viewers: parseInt(videoRes.data.items[0].liveStreamingDetails?.concurrentViewers || 0, 10),
-                        gameName: "YouTube Live" 
+                        gameName: null
                     };
                 }
             }

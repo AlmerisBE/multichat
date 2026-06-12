@@ -17,7 +17,8 @@ class TwitchAnalyticsManager {
             
             if (streamRes.data.data.length > 0) {
                 const stream = streamRes.data.data[0];
-                return { viewers: stream.viewer_count || 0, gameName: stream.game_name || "Just Chatting" };
+                const actualGame = (stream.game_name && stream.game_name !== "Just Chatting") ? stream.game_name : null;
+                return { viewers: stream.viewer_count || 0, gameName: actualGame };
             }
         } catch (e) {
             Logger.warn("[TWITCH-ANALYTICS] Échec API :", e.message);
