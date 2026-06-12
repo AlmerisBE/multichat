@@ -100,11 +100,12 @@ h1 {
     font-size: 1.6rem;
     color: var(--text-pure);
     text-align: center;
-    margin-bottom: 30px;
+    margin-top: 20px;       /* ⚡ Respiration au-dessus du titre */
+    margin-bottom: 25px;    /* ⚡ Symétrie (sous le trait) */
     letter-spacing: 1px;
     text-transform: uppercase;
     border-bottom: 2px solid var(--almeris-bright);
-    padding-bottom: 15px;
+    padding-bottom: 25px;   /* ⚡ Symétrie (au-dessus du trait) */
 }
 
 /* Boutons verticaux de navigation */
@@ -133,7 +134,7 @@ h1 {
 
 /* Bouton de déconnexion à la suite du menu avec séparateur */
 #logout-btn {
-    margin-top: 25px;
+    margin-top: 40px;       /* ⚡ Espace total de 40px pour aérer la fin de liste */
     position: relative;
     border: 1px solid rgba(255, 77, 77, 0.2);
     color: #ff4d4d;
@@ -144,7 +145,7 @@ h1 {
 #logout-btn::before {
     content: '';
     position: absolute;
-    top: -13px;
+    top: -20px;             /* ⚡ Centré géométriquement dans l'espace de 40px */
     left: 5%;
     right: 5%;
     height: 1px;
