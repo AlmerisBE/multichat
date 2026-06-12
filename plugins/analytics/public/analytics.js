@@ -23,39 +23,34 @@ document.addEventListener('DOMContentLoaded', async () => {
             }
 
             sessions.forEach(s => {
+                // ⚡ On s'assure d'instancier un objet Date valide (le navigateur l'interprétera sur son fuseau local)
                 const startObj = new Date(s.start_time);
                 
-                // Formatage de la date de base
-                const weekday = startObj.toLocaleDateString('fr-FR', { weekday: 'long' });
+                // Formatage de la date de base (S'adaptera automatiquement au fuseau du client)
+                const weekday = startObj.toLocaleDateString(navigator.language, { weekday: 'long' });
                 const capitalizedWeekday = weekday.charAt(0).toUpperCase() + weekday.slice(1);
-                const dateStr = startObj.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' });
-                const startTimeStr = startObj.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+                const dateStr = startObj.toLocaleDateString(navigator.language, { day: '2-digit', month: '2-digit', year: 'numeric' });
+                const startTimeStr = startObj.toLocaleTimeString(navigator.language, { hour: '2-digit', minute: '2-digit' });
                 
                 let timingInfo = `${startTimeStr} (En cours...)`;
 
-                // S'il y a une heure de fin, on calcule la durée
                 if (s.end_time) {
                     const endObj = new Date(s.end_time);
-                    const endTimeStr = endObj.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+                    const endTimeStr = endObj.toLocaleTimeString(navigator.language, { hour: '2-digit', minute: '2-digit' });
                     
-                    // Calcul de la différence en millisecondes
                     const diffMs = Math.max(0, endObj - startObj);
                     const totalMins = Math.floor(diffMs / 60000);
                     const h = Math.floor(totalMins / 60);
                     const m = totalMins % 60;
                     
-                    // Formatage propre (ex: 2h30, 2h00, ou 45min)
                     const durationStr = h > 0 ? `${h}h${m > 0 ? m.toString().padStart(2, '0') : '00'}` : `${m}min`;
-                    
                     timingInfo = `${startTimeStr} - ${endTimeStr} (${durationStr})`;
                 }
 
-                // Ajout du ou des jeux si disponibles
                 const games = s.games ? ` [${s.games}]` : '';
                 
                 const option = document.createElement('option');
                 option.value = s.id;
-                // Le texte affiché : "Vendredi 12/06/2026 : 14:00 - 17:30 (3h30) [Cyberpunk 2077]"
                 option.textContent = `${capitalizedWeekday} ${dateStr} : ${timingInfo}${games}`;
                 selector.appendChild(option);
             });
@@ -90,7 +85,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         const datasetsByPlatform = {};
 
         metrics.forEach(m => {
-            const timeLabel = new Date(m.timestamp).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+            // ⚡ Le timestamp de la BDD est converti à la volée selon l'horloge locale du PC client
+            const timeLabel = new Date(m.timestamp).toLocaleTimeString(navigator.language, { hour: '2-digit', minute: '2-digit' });
             timestampsSet.add(timeLabel);
 
             totalMessages += m.messages_count;

@@ -22,8 +22,14 @@ document.addEventListener('DOMContentLoaded', async () => {
                     tr.style.backgroundColor = 'rgba(230, 33, 23, 0.05)';
                 }
 
-                // Formatage des dates
-                const date = new Date(user.created_at).toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+                // Formatage des dates. Utilisation de navigator.language pour s'adapter localement
+                const date = new Date(user.created_at).toLocaleDateString(navigator.language, { 
+                    day: '2-digit', 
+                    month: '2-digit', 
+                    year: 'numeric',
+                    hour: '2-digit',
+                    minute: '2-digit'
+                });
 
                 // Formatage du contact masqué
                 const emailHtml = user.email ? `<div>✉️ ${user.email}</div>` : '';

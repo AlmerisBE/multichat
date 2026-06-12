@@ -127,11 +127,12 @@ appCore.socket.on('chat-message', (msg) => {
     li.classList.add(msg.platform);
     appCore.applyPlatformStyle(li, msg.platform);
 
-    // 🕒 Formatage de l'horodatage
+    // 🕒 Formatage de l'horodatage du chat
     const timeSpan = li.querySelector('.msg-time');
     if (msg.timestamp) {
         const date = new Date(msg.timestamp);
-        timeSpan.textContent = date.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+        // ⚡ Forçage automatique sur l'heure locale du navigateur
+        timeSpan.textContent = date.toLocaleTimeString(navigator.language, { hour: '2-digit', minute: '2-digit', second: '2-digit' });
     }
 
     const authorSpan = li.querySelector('.msg-author');
