@@ -1,5 +1,7 @@
 const bcrypt = require('bcrypt');
 const db = require('../database/DatabaseManager');
+const { authenticator } = require('otplib');
+const qrcode = require('qrcode');
 
 module.exports = (router, context, isAuthenticated) => {
     // 1. Lire le profil
@@ -27,6 +29,48 @@ module.exports = (router, context, isAuthenticated) => {
             // Hachage et sauvegarde du nouveau
             const newHash = await bcrypt.hash(req.body.newPassword, 12);
             await db.updateUserPassword(req.session.userId, newHash);
+            res.json({ success: true });
+        } catch (e) { res.status(500).json({ error: e.message }); }
+    });
+
+    // 4. Générer le secret et le QR Code pour l'A2F
+    router.post('/api/profile/2fa/generate', isAuthenticated, async (req, res) => {
+        try {
+            const user = await db.getUserByIdForAuth(req.session.userId);
+            const secret = authenticator.generateSecret();
+            
+            // On sauvegarde le secret, mais l'A2F n'est PAS ENCORE ACTIVÉ (is_totp_enabled = 0)
+            await db.updateTOTP(req.session.userId, secret, 0);
+
+            // Génération de l'URL pour Google Authenticator
+            const otpauth = authenticator.keyuri(user.username, 'Focal Almeris', secret);
+            const qrCodeImage = await qrcode.toDataURL(otpauth); // Image Base64
+
+            res.json({ secret, qrCodeImage });
+        } catch (e) { res.status(500).json({ error: e.message }); }
+    });
+
+    // 5. Valider et activer définitivement l'A2F
+    router.post('/api/profile/2fa/enable', isAuthenticated, async (req, res) => {
+        try {
+            const user = await db.getUserByIdForAuth(req.session.userId);
+            if (!user.totp_secret) return res.status(400).json({ error: "Aucun secret généré." });
+
+            const isValid = authenticator.check(req.body.token, user.totp_secret);
+            
+            if (isValid) {
+                await db.updateTOTP(req.session.userId, user.totp_secret, 1);
+                res.json({ success: true });
+            } else {
+                res.status(400).json({ error: "Code invalide. Vérifiez l'heure de votre téléphone." });
+            }
+        } catch (e) { res.status(500).json({ error: e.message }); }
+    });
+
+    // 6. Désactiver l'A2F
+    router.delete('/api/profile/2fa', isAuthenticated, async (req, res) => {
+        try {
+            await db.updateTOTP(req.session.userId, null, 0);
             res.json({ success: true });
         } catch (e) { res.status(500).json({ error: e.message }); }
     });

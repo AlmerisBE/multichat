@@ -98,11 +98,12 @@ class DatabaseManager {
     /**
      * Crée un nouvel utilisateur avec son mot de passe haché (username stocké en minuscules)
      */
-    createUser(username, passwordHash) {
+    createUser(username, email, passwordHash) {
         return new Promise((resolve, reject) => {
             const cleanUsername = username.toLowerCase().trim();
-            const query = `INSERT INTO users (username, password_hash) VALUES (?, ?)`;
-            this.db.run(query, [cleanUsername, passwordHash], function(err) {
+            const cleanEmail = email.toLowerCase().trim();
+            const query = `INSERT INTO users (username, email, password_hash) VALUES (?, ?, ?)`;
+            this.db.run(query, [cleanUsername, cleanEmail, passwordHash], function(err) {
                 if (err) reject(err);
                 else resolve(this.lastID);
             });
@@ -176,6 +177,81 @@ class DatabaseManager {
             this.db.run(`UPDATE users SET password_hash = ? WHERE id = ?`, [newPasswordHash, userId], (err) => {
                 if (err) reject(err);
                 else resolve(true);
+            });
+        });
+    }
+
+    /**
+     * Récupère un utilisateur complet par son ID
+     */
+    getUserById(userId) {
+        return new Promise((resolve, reject) => {
+            this.db.get(`SELECT * FROM users WHERE id = ?`, [userId], (err, row) => {
+                if (err) reject(err);
+                else resolve(row || null);
+            });
+        });
+    }
+
+    /**
+     * Active, désactive ou met à jour le secret TOTP
+     */
+    updateTOTP(userId, secret, isEnabled) {
+        return new Promise((resolve, reject) => {
+            this.db.run(
+                `UPDATE users SET totp_secret = ?, is_totp_enabled = ? WHERE id = ?`, 
+                [secret, isEnabled, userId], 
+                (err) => err ? reject(err) : resolve(true)
+            );
+        });
+    }
+
+    getUserByEmail(email) {
+        return new Promise((resolve, reject) => {
+            const cleanEmail = email.toLowerCase().trim();
+            this.db.get(`SELECT * FROM users WHERE email = ?`, [cleanEmail], (err, row) => err ? reject(err) : resolve(row || null));
+        });
+    }
+
+    getUserByResetToken(token) {
+        return new Promise((resolve, reject) => {
+            const now = Date.now();
+            this.db.get(`SELECT * FROM users WHERE reset_token = ? AND reset_expires > ?`, [token, now], (err, row) => err ? reject(err) : resolve(row || null));
+        });
+    }
+
+    setResetToken(userId, token, expiry) {
+        return new Promise((resolve, reject) => {
+            this.db.run(`UPDATE users SET reset_token = ?, reset_expires = ? WHERE id = ?`, [token, expiry, userId], err => err ? reject(err) : resolve(true));
+        });
+    }
+
+    clearResetToken(userId) {
+        return new Promise((resolve, reject) => {
+            this.db.run(`UPDATE users SET reset_token = NULL, reset_expires = NULL WHERE id = ?`, [userId], err => err ? reject(err) : resolve(true));
+        });
+    }
+
+    /**
+     * Sauvegarde le jeton d'activation d'un utilisateur
+     */
+    setVerificationToken(userId, token) {
+        return new Promise((resolve, reject) => {
+            this.db.run(`UPDATE users SET verification_token = ? WHERE id = ?`, [token, userId], err => err ? reject(err) : resolve(true));
+        });
+    }
+
+    /**
+     * Valide l'adresse email si le jeton correspond
+     */
+    verifyUserEmail(token) {
+        return new Promise((resolve, reject) => {
+            this.db.get(`SELECT id FROM users WHERE verification_token = ?`, [token], (err, row) => {
+                if (err) return reject(err);
+                if (!row) return resolve(null);
+                
+                // On passe is_verified à 1 et on nettoie le jeton
+                this.db.run(`UPDATE users SET is_verified = 1, verification_token = NULL WHERE id = ?`, [row.id], err => err ? reject(err) : resolve(row.id));
             });
         });
     }

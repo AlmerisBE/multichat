@@ -16,18 +16,35 @@
     <div id="success-box" class="success-banner"></div>
 
     <form id="login-form">
-        <div class="form-group">
-            <label for="username">Identifiant</label>
-            <input type="text" id="username" class="login-input" required autocomplete="username" placeholder="Votre nom d'utilisateur">
-        </div>
-        <div class="form-group">
-            <label for="password">Mot de passe</label>
-            <input type="password" id="password" class="login-input" required autocomplete="current-password" placeholder="••••••••">
-        </div>
+        <input type="text" name="website_url" id="website_url" style="display:none" tabindex="-1" autocomplete="off">
         
-        <div class="form-group checkbox-group">
-            <input type="checkbox" id="remember" class="login-checkbox">
-            <label for="remember" class="checkbox-label">Se souvenir de moi sur cet appareil</label>
+        <div id="credentials-step">
+            <div class="form-group" id="email-group" style="display: none;">
+                <label for="email">Adresse Email</label>
+                <input type="email" id="email" class="login-input" placeholder="vous@exemple.com">
+            </div>
+            <div class="form-group" id="username-group">
+                <label for="username">Identifiant</label>
+                <input type="text" id="username" class="login-input" autocomplete="username" placeholder="Votre nom d'utilisateur">
+            </div>
+            <div class="form-group" id="password-group">
+                <label for="password">Mot de passe</label>
+                <input type="password" id="password" class="login-input" autocomplete="current-password" placeholder="••••••••">
+                <div style="text-align: right; margin-top: 5px;">
+                    <a href="#" id="forgot-pwd-link" class="toggle-mode-link" style="font-size: 0.8rem; font-weight: normal;">Mot de passe oublié ?</a>
+                </div>
+            </div>
+            <div class="form-group checkbox-group" id="remember-group">
+                <input type="checkbox" id="remember" class="login-checkbox">
+                <label for="remember" class="checkbox-label">Se souvenir de moi</label>
+            </div>
+        </div>
+
+        <div id="2fa-step" class="hidden">
+            <div class="form-group">
+                <label for="totp-token" style="color: #00ffcc;">🔒 Code Authenticator (A2F)</label>
+                <input type="text" id="totp-token" class="login-input" placeholder="000000" maxlength="6" autocomplete="one-time-code" style="text-align: center; letter-spacing: 5px; font-size: 1.2rem;">
+            </div>
         </div>
 
         <button type="submit" id="btn-submit" class="submit-btn">Entrer dans le HUB</button>
