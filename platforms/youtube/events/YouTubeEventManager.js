@@ -65,49 +65,20 @@ class YouTubeEventManager {
         if (!this.isPollingActive) return;
 
         try {
-            Logger.info("[YOUTUBE-EVENTS] Requête API : Analyse des diffusions en cours...");
+            // ⚡ Le client API gère désormais toute la complexité et le cache de manière transparente
+            const liveChatId = await this.api.getActiveLiveChatId();
             const youtube = await this.api.getClient();
 
-            const response = await youtube.liveBroadcasts.list({
-                part: 'id,snippet',
-                broadcastStatus: 'active',
-                broadcastType: 'all'
-            });
-
-            if (response.data.items && response.data.items.length > 0) {
-                const videoId = response.data.items[0].id;
-                Logger.info(`[YOUTUBE-EVENTS] Flux en cours d'émission détecté (ID Vidéo: ${videoId})`);
-
-                const videoResponse = await youtube.videos.list({
-                    part: 'liveStreamingDetails',
-                    id: videoId
-                });
-
-                const liveChatId = videoResponse.data.items[0]?.liveStreamingDetails?.activeLiveChatId;
-
-                if (liveChatId) {
-                    Logger.info(`[YOUTUBE-EVENTS] Transition : Connexion au Live Chat ID [${liveChatId}]`);
-                    this._startChatPolling(liveChatId, youtube);
-                } else {
-                    Logger.info("[YOUTUBE-EVENTS] Tchat indisponible ou désactivé sur ce direct.");
-                    this._planNextLiveCheck();
-                }
+            if (liveChatId) {
+                Logger.info(`[YOUTUBE-EVENTS] Connexion au Live Chat ID [${liveChatId}]`);
+                this._startChatPolling(liveChatId, youtube);
             } else {
-                // 🔄 RÉSILIENCE : Aucun live trouvé pour le moment (YouTube digère le flux OBS).
-                // On planifie une nouvelle vérification dans 30 secondes pour ne pas abandonner la session.
-                Logger.info("[YOUTUBE-EVENTS] Aucun live actif détecté. Nouvelle tentative planifiée dans 30s...");
+                Logger.info("[YOUTUBE-EVENTS] Aucun live actif trouvé. Nouvelle tentative dans 30s...");
                 this._planNextLiveCheck();
             }
         } catch (error) {
-            Logger.error("[YOUTUBE-EVENTS] Échec de la vérification de statut en arrière-plan :", error.message);
-
-            if (error.code === 403 || error.code === 401 || error.message.includes('quota')) {
-                Logger.error("🚨 [YOUTUBE-EVENTS] Limite de quota ou auth expirée. Ordre de repli...");
-                this.emitToPlatform('rollback', null);
-            } else {
-                // Sur simple erreur réseau volatile, on réessaie sagement plus tard
-                this._planNextLiveCheck();
-            }
+            Logger.error("[YOUTUBE-EVENTS] Exception sur la boucle passive :", error.message);
+            this._planNextLiveCheck();
         }
     }
 
@@ -127,11 +98,11 @@ class YouTubeEventManager {
     }
 
     /**
-     * Scrutation récursive des lignes de texte du tchat YouTube
+     * Scrutation récursive des lignes de texte du tchat YouTube avec Polling Adaptatif
      * @private
      */
     _startChatPolling(liveChatId, youtubeInstance) {
-        this._clearAllTimers(); // Sécurité : On nettoie les boucles en cours
+        this._clearAllTimers();
 
         this.lastMessageTimestamp = Date.now();
         this.lastPageToken = null;
@@ -139,12 +110,13 @@ class YouTubeEventManager {
         const fetchMessages = async () => {
             if (!this.isPollingActive) return;
 
-            let nextPollDelay = 5000;
+            // ⚡ DELAI DE BASE RÉÉVALUÉ (10s = 1800 pts/h)
+            let nextPollDelay = 10000;
 
             try {
                 const params = {
                     liveChatId: liveChatId,
-                    part: 'snippet,authorDetails',
+                    part: 'snippet,authorDetails', 
                     maxResults: 200
                 };
                 if (this.lastPageToken) params.pageToken = this.lastPageToken;
@@ -152,6 +124,8 @@ class YouTubeEventManager {
                 const response = await youtubeInstance.liveChatMessages.list(params);
                 const data = response.data;
                 this.lastPageToken = data.nextPageToken;
+
+                let hasNewMessages = false;
 
                 if (data.items && data.items.length > 0) {
                     const currentMembers = [];
@@ -165,7 +139,10 @@ class YouTubeEventManager {
                             currentMembers.push(author);
                         }
 
+                        // ⚡ Détection d'une VRAIE nouvelle activité
                         if (messageTime > this.lastMessageTimestamp) {
+                            hasNewMessages = true;
+                            
                             const isOwner = item.authorDetails.isChatOwner;
                             const defaultColor = isOwner ? '#FF0000' : '#FF4500';
 
@@ -173,11 +150,10 @@ class YouTubeEventManager {
                                 case 'superChatEvent':
                                     const scDetails = item.snippet.superChatDetails;
                                     if (scDetails) {
-                                        this.emitToPlatform('event', { type: 'superchat', username: author, detail_text: `A envoyé un Super Chat de ${scDetails.amountDisplayString} ! ${scDetails.userCommentary ? `"${scDetails.userCommentary}"` : ''}` });
+                                        this.emitToPlatform('event', { type: 'superchat', username: author, detail_text: `A envoyé un Super Chat de ${scDetails.amountDisplayString} !` });
                                         this.emitToPlatform('message', { author, text: scDetails.userCommentary || "", color: '#FFD700', isHighlight: true, meta: { type: 'superchat', amount: scDetails.amountDisplayString } });
                                     }
                                     break;
-
                                 case 'superStickerEvent':
                                     const ssDetails = item.snippet.superStickerDetails;
                                     if (ssDetails) {
@@ -185,41 +161,35 @@ class YouTubeEventManager {
                                         this.emitToPlatform('message', { author, text: "A envoyé un Super Sticker !", color: '#FFD700', isHighlight: true, meta: { type: 'supersticker', amount: ssDetails.amountDisplayString } });
                                     }
                                     break;
-
                                 case 'memberMilestoneChatEvent':
                                     const memberDetails = item.snippet.memberMilestoneChatEventDetails;
-                                    const months = memberDetails?.memberLevelName || 'Soutien';
-                                    this.emitToPlatform('event', { type: 'sub', username: author, detail_text: `S'est abonné à la chaîne ! (Niveau: ${months})` });
-                                    this.emitToPlatform('message', { author, text: memberDetails?.userCommentary || "Devient membre de la chaîne !", color: '#00FFCC', isHighlight: true, meta: { type: 'member_milestone', detail: months } });
+                                    this.emitToPlatform('event', { type: 'sub', username: author, detail_text: `S'est abonné !` });
+                                    this.emitToPlatform('message', { author, text: memberDetails?.userCommentary || "Devient membre !", color: '#00FFCC', isHighlight: true, meta: { type: 'member_milestone', detail: memberDetails?.memberLevelName || 'Soutien' } });
                                     break;
-
-                                case 'membershipGiftingEvent':
-                                    const giftDetails = item.snippet.membershipGiftingEventDetails;
-                                    if (giftDetails) {
-                                        const count = giftDetails.giftMembershipsCount || 1;
-                                        this.emitToPlatform('event', { type: 'sub_gift', username: author, detail_text: `A offert ${count} abonnements de membre à la communauté !` });
-                                        this.emitToPlatform('message', { author, text: `A offert ${count} abonnements de membre à la communauté ! 🎁`, color: '#00FFCC', isHighlight: true, meta: { type: 'membership_gift', count: count } });
-                                    }
-                                    break;
-
                                 case 'textMessageEvent':
                                 default:
                                     this.emitToPlatform('message', { author, text: item.snippet.displayMessage, color: defaultColor });
                                     break;
-                            } // 🧠 L'accolade de fermeture du switch est ici
+                            }
                         }
                     });
 
                     this.emitToPlatform('members', currentMembers);
-
                     const latestItem = data.items[data.items.length - 1];
                     this.lastMessageTimestamp = new Date(latestItem.snippet.publishedAt).getTime();
                 }
 
-                const youtubeRecommendedDelay = data.pollingIntervalMillis || 6000;
-                nextPollDelay = Math.max(youtubeRecommendedDelay, 6000);
-                
-                // 🔒 SÉCURITÉ : On ne replanifie la boucle que si AUCUNE erreur n'est survenue
+                // 🧠 ALGORITHME D'ÉCONOMIE DE QUOTAS (10 000 Pts / Jour max)
+                if (hasNewMessages) {
+                    // Tchat actif : On suit les recommandations de Google mais sans JAMAIS descendre sous 8s
+                    // (8s = 450 requêtes/heure = 2250 pts/heure)
+                    nextPollDelay = Math.max(data.pollingIntervalMillis || 8000, 8000);
+                } else {
+                    // Tchat inactif : On écrase la recommandation Google pour passer en "Slow Mode" à 20s
+                    // (20s = 180 requêtes/heure = 900 pts/heure)
+                    nextPollDelay = 20000;
+                }
+
                 this.scanIntervalId = setTimeout(fetchMessages, nextPollDelay);
 
             } catch (error) {
@@ -228,10 +198,8 @@ class YouTubeEventManager {
                     this.stop();
                     return;
                 }
-                
-                // 🔄 RÉSILIENCE RÉSEAU : Cooldown de sécurité de 15 secondes protégeant les quotas
-                Logger.warn("[YOUTUBE-EVENTS] Erreur temporaire détectée. Application d'un cooldown de sécurité de 15s...");
-                this.scanIntervalId = setTimeout(fetchMessages, 15000);
+                // Cooldown lourd pour punir les erreurs réseaux et soulager l'API
+                this.scanIntervalId = setTimeout(fetchMessages, 25000);
             }
         };
 
