@@ -164,6 +164,12 @@ class AnalyticsPlugin extends BasePlugin {
             }
             catch (e) { res.status(500).json({ error: e.message }); }
         });
+
+        // API : Statistiques globales pour la cartographie
+        router.get('/api/analytics/global', isAuthenticated, async (req, res) => {
+            try { res.json(await this.context.db.getGlobalSessionStats(req.session.userId)); }
+            catch (e) { res.status(500).json({ error: e.message }); }
+        });
     }
 
     /**

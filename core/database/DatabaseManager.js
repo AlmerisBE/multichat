@@ -363,7 +363,13 @@ class DatabaseManager {
 
     getStreamSessions(userId, limit = 20) {
         return new Promise((resolve, reject) => {
-            const query = `SELECT * FROM stream_sessions WHERE user_id = ? ORDER BY start_time DESC LIMIT ?`;
+            // ⚡ Le sous-sélecteur permet de récupérer tous les jeux uniques joués pendant la session
+            const query = `
+                SELECT s.*, 
+                (SELECT GROUP_CONCAT(game, ' / ') FROM (SELECT DISTINCT game_name as game FROM stream_metrics_log WHERE session_id = s.id AND game_name IS NOT NULL)) as games
+                FROM stream_sessions s 
+                WHERE s.user_id = ? ORDER BY s.start_time DESC LIMIT ?
+            `;
             this.db.all(query, [userId, limit], (err, rows) => {
                 if (err) reject(err);
                 else resolve(rows || []);
@@ -375,6 +381,29 @@ class DatabaseManager {
         return new Promise((resolve, reject) => {
             const query = `SELECT * FROM stream_metrics_log WHERE session_id = ? ORDER BY timestamp ASC`;
             this.db.all(query, [sessionId], (err, rows) => {
+                if (err) reject(err);
+                else resolve(rows || []);
+            });
+        });
+    }
+
+    // Récupère les agrégats de toutes les sessions pour le graphique à bulles
+    getGlobalSessionStats(userId) {
+        return new Promise((resolve, reject) => {
+            const query = `
+                SELECT 
+                    s.id,
+                    s.start_time,
+                    (SELECT GROUP_CONCAT(game, ' / ') FROM (SELECT DISTINCT game_name as game FROM stream_metrics_log WHERE session_id = s.id AND game_name IS NOT NULL)) as games,
+                    MAX(m.true_viewer_count) as max_viewers,
+                    SUM(m.messages_count) as total_messages,
+                    AVG(m.active_chatters_count) as avg_chatters
+                FROM stream_sessions s
+                LEFT JOIN stream_metrics_log m ON m.session_id = s.id
+                WHERE s.user_id = ?
+                GROUP BY s.id
+            `;
+            this.db.all(query, [userId], (err, rows) => {
                 if (err) reject(err);
                 else resolve(rows || []);
             });

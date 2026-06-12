@@ -44,6 +44,23 @@
             <div class="chart-container">
                 <canvas id="viewersChart"></canvas>
             </div>
+
+            <div class="stats-bar" style="margin-top: 40px;">
+                <span class="stats-text">Cartographie Globale (Jour / Heure / Jeu)</span>
+            </div>
+            
+            <div class="analytics-controls">
+                <select id="metric-selector" class="session-selector">
+                    <option value="viewers">Taille des bulles : Pic de Spectateurs</option>
+                    <option value="messages">Taille des bulles : Quantité de Messages</option>
+                    <option value="engagement">Taille des bulles : Taux d'Engagement Moyen</option>
+                </select>
+            </div>
+            
+            <div class="chart-container" style="height: 450px;">
+                <canvas id="globalBubbleChart"></canvas>
+            </div>
+
         </div>
     </main>
 
