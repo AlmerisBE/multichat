@@ -27,6 +27,18 @@ class RouterManager {
         this.router.use('/js', express.static(path.join(__dirname, '../../public/js')));
         this.router.use('/components', express.static(path.join(__dirname, '../../public/components')));
 
+        // Montage dynamique des dossiers publics des plateformes
+        const fs = require('fs');
+        const platformsDir = path.join(__dirname, '../../platforms');
+        if (fs.existsSync(platformsDir)) {
+            fs.readdirSync(platformsDir).forEach(folder => {
+                const publicPath = path.join(platformsDir, folder, 'public');
+                if (fs.existsSync(publicPath)) {
+                    this.router.use(`/assets/${folder}`, express.static(publicPath));
+                }
+            });
+        }
+
         // Pages HTML "Core"
         this.router.get('/login', (req, res) => res.sendFile(path.join(__dirname, '../../public/login.html')));
         this.router.get('/', this._isAuthenticated, (req, res) => res.sendFile(path.join(__dirname, '../../public/index.html')));

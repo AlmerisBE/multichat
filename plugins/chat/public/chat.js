@@ -85,6 +85,14 @@ async function initSettingsPanel() {
             chatSettings.platforms[platformId] = e.target.checked;
             applySettings();
         });
+
+        const styleId = `style-hide-${platformId}`;
+        if (!document.getElementById(styleId)) {
+            const styleDef = document.createElement('style');
+            styleDef.id = styleId;
+            styleDef.textContent = `.chat-messages.hide-${platformId} .message-item.${platformId} { display: none !important; }`;
+            document.head.appendChild(styleDef);
+        }
     }
 
     applySettings();

@@ -1,0 +1,20 @@
+/* platforms/youtube/public/css/youtube.css */
+/* Styles exclusifs YouTube chargés dynamiquement */
+
+.highlight-superchat, .highlight-supersticker {
+    background: linear-gradient(135deg, rgba(230, 33, 23, 0.18) 0%, rgba(46, 10, 55, 0.4) 100%) !important;
+    border-color: rgba(230, 33, 23, 0.4) !important;
+    border-left: 5px solid #FF0000 !important; /* var(--youtube-color) */
+}
+.highlight-superchat .highlight-status-badge, .highlight-supersticker .highlight-status-badge {
+    background: #e62117;
+}
+
+.highlight-member_milestone, .highlight-membership_gift {
+    background: linear-gradient(135deg, rgba(0, 184, 147, 0.18) 0%, rgba(46, 10, 55, 0.4) 100%) !important;
+    border-color: rgba(0, 184, 147, 0.4) !important;
+    border-left: 5px solid #00b893 !important;
+}
+.highlight-member_milestone .highlight-status-badge, .highlight-membership_gift .highlight-status-badge {
+    background: #00b893;
+}

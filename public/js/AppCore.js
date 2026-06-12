@@ -37,6 +37,19 @@ class AppCore {
             const response = await fetch('/api/platforms/manifest');
             if (response.ok) {
                 this.platforms = await response.json();
+
+                // Injection des styles externes liés aux plateformes (Ex: Twitch.css)
+                for (const [platformId, config] of Object.entries(this.platforms)) {
+                    if (config.stylesheetUrl) {
+                        // Empêcher l'injection en double si AppCore est rechargé
+                        if (!document.querySelector(`link[href="${config.stylesheetUrl}"]`)) {
+                            const link = document.createElement('link');
+                            link.rel = 'stylesheet';
+                            link.href = config.stylesheetUrl;
+                            document.head.appendChild(link);
+                        }
+                    }
+                }
             }
         } catch (err) {
             console.error("[AppCore] Échec du téléchargement du Manifeste :", err);

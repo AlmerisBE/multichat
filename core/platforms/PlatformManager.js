@@ -16,7 +16,7 @@ class PlatformManager {
                 const masterInstance = new PlatformClass(platformConfig, this.context, null);
 
                 if (masterInstance.router) {
-                    router.use(`/auth/${name}`, masterInstance.router);
+                    router.use(`/api/platforms/${name}`, masterInstance.router);
                     
                     masterInstance.on('oauth_force_disconnect', (userId) => {
                         const userMap = this.userPlatforms.get(userId);

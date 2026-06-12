@@ -469,43 +469,6 @@ h1 {
     margin-top: 4px;
 }
 
-/* Variations thématiques par types de sub/interaction */
-.highlight-superchat, .highlight-supersticker {
-    background: linear-gradient(135deg, rgba(230, 33, 23, 0.18) 0%, rgba(46, 10, 55, 0.4) 100%) !important;
-    border-color: rgba(230, 33, 23, 0.4) !important;
-    border-left: 5px solid var(--youtube-color) !important;
-}
-.highlight-superchat .highlight-status-badge, .highlight-supersticker .highlight-status-badge {
-    background: #e62117;
-}
-
-.highlight-member_milestone, .highlight-membership_gift {
-    background: linear-gradient(135deg, rgba(0, 184, 147, 0.18) 0%, rgba(46, 10, 55, 0.4) 100%) !important;
-    border-color: rgba(0, 184, 147, 0.4) !important;
-    border-left: 5px solid #00b893 !important;
-}
-.highlight-member_milestone .highlight-status-badge, .highlight-membership_gift .highlight-status-badge {
-    background: #00b893;
-}
-
-.highlight-twitch_cheer {
-    background: linear-gradient(135deg, rgba(154, 34, 184, 0.25) 0%, rgba(46, 10, 55, 0.4) 100%) !important;
-    border-color: rgba(154, 34, 184, 0.5) !important;
-    border-left: 5px solid var(--almeris-bright) !important;
-}
-.highlight-twitch_cheer .highlight-status-badge {
-    background: var(--almeris-bright);
-}
-
-.highlight-twitch_redeem {
-    background: linear-gradient(135deg, rgba(0, 255, 204, 0.15) 0%, rgba(46, 10, 55, 0.4) 100%) !important;
-    border-color: rgba(0, 255, 204, 0.3) !important;
-    border-left: 5px solid #00ffcc !important;
-}
-.highlight-twitch_redeem .highlight-status-badge {
-    background: #00ca9d;
-}
-
 /* ==========================================================================
    🔔 8. MODULE : HISTORIQUE ET FLUX D'ACTIVITÉ PERSISTANT (/activity)
    ========================================================================== */
@@ -1061,7 +1024,3 @@ body.obs-mode.page-activity .event-time { font-size: 0.75rem; }
 
 /* Classes de bascule gérées par le JS */
 .chat-messages.show-timestamps .msg-time { display: inline-block; }
-
-/* ⚡ NOUVEAU : Filtrage complet des messages par plateforme */
-.chat-messages.hide-twitch .message-item.twitch { display: none !important; }
-.chat-messages.hide-youtube .message-item.youtube { display: none !important; }

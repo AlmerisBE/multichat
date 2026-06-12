@@ -113,7 +113,8 @@ class YouTubePlatform extends BasePlatform {
             id: this.name,
             displayName: 'YouTube Live',
             icon: 'bi-youtube',
-            color: '#FF0000'
+            color: '#FF0000',
+            stylesheetUrl: `/assets/youtube/css/youtube.css`
         };
     }
 }

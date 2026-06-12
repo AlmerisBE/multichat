@@ -179,7 +179,8 @@ class TwitchPlatform extends BasePlatform {
             id: this.name,
             displayName: 'Twitch',
             icon: 'bi-twitch',
-            color: '#6441A5'
+            color: '#6441A5',
+            stylesheetUrl: `/assets/twitch/css/twitch.css`
         };
     }
 }

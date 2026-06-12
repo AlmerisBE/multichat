@@ -1,0 +1,20 @@
+/* platforms/twitch/public/css/twitch.css */
+/* Styles exclusifs Twitch chargés dynamiquement */
+
+.highlight-twitch_cheer {
+    background: linear-gradient(135deg, rgba(154, 34, 184, 0.25) 0%, rgba(46, 10, 55, 0.4) 100%) !important;
+    border-color: rgba(154, 34, 184, 0.5) !important;
+    border-left: 5px solid #9a22b8 !important; /* var(--almeris-bright) */
+}
+.highlight-twitch_cheer .highlight-status-badge {
+    background: #9a22b8;
+}
+
+.highlight-twitch_redeem {
+    background: linear-gradient(135deg, rgba(0, 255, 204, 0.15) 0%, rgba(46, 10, 55, 0.4) 100%) !important;
+    border-color: rgba(0, 255, 204, 0.3) !important;
+    border-left: 5px solid #00ffcc !important;
+}
+.highlight-twitch_redeem .highlight-status-badge {
+    background: #00ca9d;
+}

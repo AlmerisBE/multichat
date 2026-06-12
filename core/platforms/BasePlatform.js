@@ -21,6 +21,18 @@ class BasePlatform extends EventEmitter {
             };
             this.context.eventBus.on('onAirStatusChanged', this._onAirListener);
         }
+
+        // Auto-montage d'un dossier statique si la plateforme possède des assets
+        this.router = require('express').Router();
+        const fs = require('fs');
+        const path = require('path');
+        
+        // On vérifie si un dossier 'public' existe dans le dossier de la plateforme
+        const publicPath = path.join(__dirname, '../../platforms', this.name, 'public');
+        if (fs.existsSync(publicPath)) {
+            // S'il existe, on l'expose sous le chemin /assets/{platformName}/
+            this.router.use(`/assets/${this.name}`, require('express').static(publicPath));
+        }
     }
 
     async init() { throw new Error(`[${this.name}] init() non implémentée.`); }
