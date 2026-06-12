@@ -85,6 +85,28 @@ class YouTubePlatform extends BasePlatform {
     async getMetrics() {
         return await this.analyticsManager.getMetrics();
     }
+
+    /**
+     * ⚡ DÉLÉGATION : Extraction des vidéos YouTube depuis la configuration
+     */
+    async getMedia(playerConfig) {
+        // Le plugin lit ce qui l'intéresse dans la configuration globale
+        const playlistId = playerConfig.youtube_playlist_id;
+        if (!playlistId) return [];
+
+        try {
+            const youtube = await this.apiClient.getClient();
+            const ytRes = await youtube.playlistItems.list({
+                part: 'contentDetails', playlistId: playlistId, maxResults: 50
+            });
+            if (ytRes.data.items) {
+                return ytRes.data.items.map(i => ({ type: 'youtube', id: i.contentDetails.videoId }));
+            }
+        } catch (e) {
+            Logger.error("[YOUTUBE] Erreur d'extraction média :", e.message);
+        }
+        return [];
+    }
 }
 
 module.exports = YouTubePlatform;

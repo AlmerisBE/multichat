@@ -65,6 +65,9 @@ class BasePlatform extends EventEmitter {
 
     async getMetrics() { return null; }
 
+    // Extraction agnostique de médias
+    async getMedia(playerConfig) { return []; }
+
     /**
      * 🧹 GARBAGE COLLECTOR : Détruit les écouteurs pour éviter les fuites de mémoire
      */

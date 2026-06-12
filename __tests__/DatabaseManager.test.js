@@ -43,9 +43,12 @@ jest.mock('sqlite3', () => {
 
     return {
         verbose: jest.fn(() => ({
-            // Quand le DatabaseManager fera "new sqlite3.Database(...)", on renvoie notre faux objet
             Database: jest.fn(function(path, cb) {
-                if (cb) cb(null);
+                // On retarde légèrement l'exécution du callback pour simuler l'I/O disque 
+                // et laisser le temps à this.db d'être assigné dans la classe.
+                if (cb) {
+                    process.nextTick(() => cb(null)); 
+                }
                 return mDb;
             })
         }))

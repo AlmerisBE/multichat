@@ -1,7 +1,6 @@
 const BasePlugin = require('../../core/plugins/BasePlugin');
 const express = require('express');
 const path = require('path');
-const axios = require('axios'); // Conservé uniquement pour la requête GQL spécifique (non-API)
 
 class PlayerPlugin extends BasePlugin {
     registerRoutes(router, isAuthenticated) {
@@ -53,100 +52,25 @@ class PlayerPlugin extends BasePlugin {
         // ⚡ On s'assure que les plateformes de l'utilisateur sont allumées en RAM
         await this.context.platforms.initializeUserSession(userId);
 
-        let twitchClips = [], youtubeVideos = [];
+        let twitchClips = [];
+        let youtubeVideos = [];
 
-        // --- YOUTUBE ---
-        if (config.youtube_playlist_id) {
-            try {
-                const ytInst = this.context.platforms.getPlatformInstance(userId, 'youtube');
-                if (ytInst && ytInst.apiClient) {
-                    const youtube = await ytInst.apiClient.getClient();
-                    const ytRes = await youtube.playlistItems.list({
-                        part: 'contentDetails', playlistId: config.youtube_playlist_id, maxResults: 50
-                    });
-                    if (ytRes.data.items) youtubeVideos = ytRes.data.items.map(i => ({ type: 'youtube', id: i.contentDetails.videoId }));
-                }
-            } catch (e) { console.error("[PlayerFeature] Erreur YouTube:", e.message); }
-        }
-
-        // --- TWITCH ---
-        if (config.twitch_channel) {
-            try {
-                const twInst = this.context.platforms.getPlatformInstance(userId, 'twitch');
-                if (twInst && twInst.apiClient) {
-                    // 1. Appel via le client unifié (Gère auto-refresh)
-                    const userRes = await twInst.apiClient.get('/users', { login: config.twitch_channel.trim() });
-                    const broadcasterId = userRes.data.data[0]?.id;
+        // ⚡ BOUCLE AGNOSTIQUE : Le plugin interroge aveuglément les plateformes connectées
+        const userPlatforms = this.context.platforms.userPlatforms.get(userId);
+        if (userPlatforms) {
+            for (const [platformName, instance] of userPlatforms.entries()) {
+                try {
+                    const media = await instance.getMedia(config);
                     
-                    if (broadcasterId) {
-                        const clipsRes = await twInst.apiClient.get('/clips', { broadcaster_id: broadcasterId, first: 30 });
-                        
-                        if (clipsRes.data.data) {
-                            let gqlRes = null;
-                            try {
-                                // ⚡ Le GQL reste un appel axios pur car il utilise une API non-officielle sans OAuth (Client ID Web)
-                                const gqlPayload = clipsRes.data.data.map(c => ({
-                                    operationName: "VideoAccessToken_Clip", variables: { slug: c.id },
-                                    extensions: { persistedQuery: { version: 1, sha256Hash: "36b89d2507fce29e5ca551df756d27c1cfe079e2609642b4390aa4c35796eb11" } }
-                                }));
-                                gqlRes = await axios.post('https://gql.twitch.tv/gql', gqlPayload, {
-                                    headers: { 
-                                        'Client-ID': 'kimne78kx3ncx6brgo4mv6wki5h1ko',
-                                        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
-                                        'Origin': 'https://www.twitch.tv',
-                                        'Referer': 'https://www.twitch.tv/',
-                                        'Device-ID': 'focal-almeris-player'
-                                    } 
-                                });
-                            } catch (e) { console.warn("[PlayerFeature] Avertissement GQL :", e.message); }
-                        
-                            // ⚡ 2. Construction propre de la liste pour le Front-end
-                            twitchClips = clipsRes.data.data.map((c, i) => {
-                                let mp4Url = "";
-                                let fallbackUrl = "";
-
-                                const tk = gqlRes && gqlRes.data[i]?.data?.clip?.playbackAccessToken;
-
-                                if (tk && tk.signature && tk.value) {
-                                    try {
-                                        // ⚡ LA RÉVÉLATION : Le token cache la véritable URL du serveur vidéo CloudFront !
-                                        const tokenData = JSON.parse(tk.value);
-                                        
-                                        if (tokenData.clip_uri) {
-                                            // 🟢 Nouveau format (VAP) : L'URL est directement fournie par Twitch
-                                            const baseUrl = tokenData.clip_uri;
-                                            mp4Url = `${baseUrl}?sig=${tk.signature}&token=${encodeURIComponent(tk.value)}`;
-                                            
-                                            // Préparation du fallback 720p (au cas où le 1080p n'est pas dispo)
-                                            fallbackUrl = mp4Url.replace('1080/index.mp4', '720/index.mp4');
-                                        } else {
-                                            // 🟠 Ancien format classique (Legacy)
-                                            const baseUrl = c.thumbnail_url.split('-preview-')[0] + '.mp4';
-                                            mp4Url = `${baseUrl}?sig=${tk.signature}&token=${encodeURIComponent(tk.value)}`;
-                                            fallbackUrl = mp4Url;
-                                        }
-                                    } catch (err) {
-                                        console.error("[PlayerFeature] Erreur de parsing du token Twitch :", err.message);
-                                    }
-                                } else {
-                                    // 🔴 En cas d'échec GQL, on tente une ancienne méthode en désespoir de cause
-                                    mp4Url = c.thumbnail_url.split('-preview-')[0] + '.mp4';
-                                    fallbackUrl = mp4Url;
-                                }
-
-                                return {
-                                    type: 'twitch',
-                                    id: mp4Url,
-                                    fallback_id: fallbackUrl,
-                                    duration: c.duration
-                                };
-                            });
-                        }
-                    }
+                    // On trie grossièrement pour la rétrocompatibilité Front-end
+                    if (platformName === 'twitch') twitchClips = media;
+                    if (platformName === 'youtube') youtubeVideos = media;
+                } catch (e) {
+                    console.error(`[PlayerPlugin] Erreur média sur ${platformName}:`, e.message);
                 }
-            } catch (e) { console.error("[PlayerFeature] Erreur Twitch:", e.message); }
+            }
         }
-        
+
         return { twitchClips, youtubeVideos };
     }
 }

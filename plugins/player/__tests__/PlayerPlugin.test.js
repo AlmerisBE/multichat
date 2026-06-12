@@ -1,12 +1,8 @@
 const express = require('express');
 const request = require('supertest');
-const axios = require('axios');
 const PlayerPlugin = require('../PlayerPlugin');
 
-// 🛑 MOCKS EXTERNES
-jest.mock('axios'); // On garde axios pour simuler l'appel GQL (non-officiel)
-
-// 🤫 Mock du Logger
+// 🤫 Mock du Logger pour garder la console propre pendant l'exécution de Jest
 jest.mock('../../../core/utils/Logger', () => ({
     info: jest.fn(), warn: jest.fn(), error: jest.fn()
 }));
@@ -20,7 +16,7 @@ describe('PlayerPlugin - Gestion de la Régie et des Médias', () => {
     beforeEach(() => {
         jest.clearAllMocks();
 
-        // 1. Préparation du Contexte Factice (Mis à jour pour la nouvelle architecture)
+        // 1. Préparation du Contexte Factice Aligneur avec la Boucle Agnostique
         mockContext = {
             db: {
                 getPlayerConfigsByUser: jest.fn(),
@@ -29,15 +25,19 @@ describe('PlayerPlugin - Gestion de la Régie et des Médias', () => {
                 getPlayerConfigByUuid: jest.fn()
             },
             platforms: {
-                initializeUserSession: jest.fn().mockResolvedValue(true), // ⚡ Ajouté
-                getPlatformInstance: jest.fn() // ⚡ Ajouté
+                initializeUserSession: jest.fn().mockResolvedValue(true),
+                getPlatformInstance: jest.fn(),
+                // ⚡ NOUVEAU : Mock du stockage des sessions de plateformes en RAM
+                userPlatforms: {
+                    get: jest.fn()
+                }
             },
             eventBus: {
                 emit: jest.fn()
             }
         };
 
-        // 2. Préparation d'une mini-app Express
+        // 2. Préparation d'une mini-app Express isolée
         app = express();
         app.use(express.json());
         
@@ -47,20 +47,23 @@ describe('PlayerPlugin - Gestion de la Régie et des Médias', () => {
             next();
         });
 
-        // Faux middleware d'authentification
+        // Faux middleware d'authentification (laissé passant)
         const mockIsAuth = (req, res, next) => next();
 
-        // 3. Injection du routeur
+        // 3. Injection du routeur et instanciation du Plugin
         const router = express.Router();
         plugin = new PlayerPlugin(mockContext);
         
-        // On intercepte express.static pour ne pas planter sur les chemins de fichiers dans Jest
+        // On court-circuite express.static pour éviter les erreurs de chemins sous Jest
         jest.spyOn(express, 'static').mockImplementation(() => (req, res, next) => next());
         
         plugin.registerRoutes(router, mockIsAuth);
         app.use(router);
     });
 
+    // ==========================================================================
+    // 🧪 BLOC A : LE CRUD DE L'API REST (Inchangé et toujours valide)
+    // ==========================================================================
     describe('API CRUD - Gestion des Configurations', () => {
         it('GET /api/players devrait lister les configurations', async () => {
             const mockConfigs = [{ id: 1, name: 'Scene BRB' }];
@@ -94,6 +97,9 @@ describe('PlayerPlugin - Gestion de la Régie et des Médias', () => {
         });
     });
 
+    // ==========================================================================
+    // 🧪 BLOC B : LE MOTEUR D'EXTRACTION AGNOSTIQUE (_fetchMedia)
+    // ==========================================================================
     describe('API Widget - Moteur d\'Extraction des Médias (_fetchMedia)', () => {
         const mockConfig = {
             user_id: testUserId,
@@ -103,76 +109,47 @@ describe('PlayerPlugin - Gestion de la Régie et des Médias', () => {
 
         let mockTwitchInst;
         let mockYoutubeInst;
+        let mockUserPlatformsMap;
 
         beforeEach(() => {
-            // ⚡ Création des faux ApiClients unifiés
+            // On prépare des faux modules de plateformes possédant la nouvelle méthode contractuelle
             mockTwitchInst = {
-                apiClient: { get: jest.fn() }
+                getMedia: jest.fn().mockResolvedValue([{ type: 'twitch', id: 'https://twitch.tv/clip1.mp4', duration: 15 }])
             };
             
             mockYoutubeInst = {
-                apiClient: { getClient: jest.fn() }
+                getMedia: jest.fn().mockResolvedValue([{ type: 'youtube', id: 'dQw4w9WgXcQ' }])
             };
 
-            // Le PlatformManager renvoie nos faux clients
-            mockContext.platforms.getPlatformInstance.mockImplementation((id, platform) => {
-                if (platform === 'twitch') return mockTwitchInst;
-                if (platform === 'youtube') return mockYoutubeInst;
-                return null;
-            });
+            // On simule la Map retournée par le PlatformManager
+            mockUserPlatformsMap = new Map([
+                ['twitch', mockTwitchInst],
+                ['youtube', mockYoutubeInst]
+            ]);
+
+            mockContext.platforms.userPlatforms.get.mockReturnValue(mockUserPlatformsMap);
         });
 
-        it('devrait extraire les vidéos YouTube de la playlist', async () => {
-            // Simulation de la réponse du nouveau YouTubeApiClient
-            const mockYoutubeClient = {
-                playlistItems: {
-                    list: jest.fn().mockResolvedValue({
-                        data: { items: [{ contentDetails: { videoId: 'dQw4w9WgXcQ' } }] }
-                    })
-                }
-            };
-            mockYoutubeInst.apiClient.getClient.mockResolvedValue(mockYoutubeClient);
+        it('devrait extraire les vidéos YouTube via la délégation agnostique', async () => {
+            // On simule que seul le module YouTube est actif pour cet utilisateur
+            mockUserPlatformsMap.delete('twitch');
 
-            // On désactive Twitch pour ce test
-            const result = await plugin._fetchMedia({ ...mockConfig, twitch_channel: null });
+            const result = await plugin._fetchMedia(mockConfig);
 
+            expect(mockYoutubeInst.getMedia).toHaveBeenCalledWith(mockConfig);
             expect(result.youtubeVideos).toEqual([{ type: 'youtube', id: 'dQw4w9WgXcQ' }]);
-            expect(mockYoutubeClient.playlistItems.list).toHaveBeenCalledWith(expect.objectContaining({
-                playlistId: 'PL_YOUTUBE',
-                maxResults: 50
-            }));
+            expect(result.twitchClips).toEqual([]);
         });
 
-        it('devrait extraire les MP4 Twitch via requêtes Helix et GQL (VAP/Legacy)', async () => {
-            // 1. Mock du nouveau TwitchApiClient (Méthode get unifiée)
-            mockTwitchInst.apiClient.get
-                .mockResolvedValueOnce({ data: { data: [{ id: '9999' }] } }) // Appel 1 : /users
-                .mockResolvedValueOnce({ data: { data: [{ id: 'clip1', thumbnail_url: 'https://clips.twitch.tv/old-preview-480.jpg', duration: 15 }] } }); // Appel 2 : /clips
-            
-            // 2. Mock GQL (Celui-ci utilise toujours axios en direct car non-officiel)
-            axios.post.mockResolvedValueOnce({
-                data: [{
-                    data: {
-                        clip: {
-                            playbackAccessToken: {
-                                signature: 'sig123',
-                                value: JSON.stringify({ clip_uri: 'https://production.twitch.tv/1080/index.mp4' })
-                            }
-                        }
-                    }
-                }]
-            });
+        it('devrait extraire les clips Twitch via la délégation agnostique', async () => {
+            // On simule que seul le module Twitch est actif pour cet utilisateur
+            mockUserPlatformsMap.delete('youtube');
 
-            // On désactive YouTube pour ce test
-            const result = await plugin._fetchMedia({ ...mockConfig, youtube_playlist_id: null });
+            const result = await plugin._fetchMedia(mockConfig);
 
-            expect(result.twitchClips).toHaveLength(1);
-            expect(result.twitchClips[0]).toEqual({
-                type: 'twitch',
-                id: 'https://production.twitch.tv/1080/index.mp4?sig=sig123&token=%7B%22clip_uri%22%3A%22https%3A%2F%2Fproduction.twitch.tv%2F1080%2Findex.mp4%22%7D',
-                fallback_id: 'https://production.twitch.tv/720/index.mp4?sig=sig123&token=%7B%22clip_uri%22%3A%22https%3A%2F%2Fproduction.twitch.tv%2F1080%2Findex.mp4%22%7D',
-                duration: 15
-            });
+            expect(mockTwitchInst.getMedia).toHaveBeenCalledWith(mockConfig);
+            expect(result.twitchClips).toEqual([{ type: 'twitch', id: 'https://twitch.tv/clip1.mp4', duration: 15 }]);
+            expect(result.youtubeVideos).toEqual([]);
         });
     });
 });
