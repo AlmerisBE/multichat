@@ -7,16 +7,12 @@ class YouTubeApiClient {
         this.oauthManager = oauthManager;
         this.youtube = null;
 
-        // ⚡ CACHE INTERNE : Évite la double scrutation et protège le quota de 10 000 points
         this.cachedVideoId = null;
         this.cachedLiveChatId = null;
         this.cacheTimestamp = 0;
         this.CACHE_DURATION = 5 * 60 * 1000; // Valable 5 minutes
     }
 
-    /**
-     * Fournit une instance google.youtube toujours authentifiée
-     */
     async getClient() {
         if (!this.oauthManager.oauth2Client || !this.oauthManager.tokens) {
             await this.oauthManager.loadUserCredentials(this.userId);
@@ -30,22 +26,19 @@ class YouTubeApiClient {
         return this.youtube;
     }
 
-    /**
-     * ⚡ AGNOSTIQUE & OPTIMISÉ : Récupère l'ID du Live Chat actif (avec mise en cache)
-     * Coût de la première détection : 2 points. Appels suivants : 0 point.
-     */
     async getActiveLiveChatId() {
         const now = Date.now();
-        // Si le cache est encore valide, on le sert immédiatement
-        if (this.cachedLiveChatId && (now - this.cacheTimestamp) < this.CACHE_DURATION) {
+        
+        // On vérifie UNIQUEMENT le timestamp. 
+        // Ainsi, même si le résultat précédent était "null" (hors ligne), on respecte le délai de 5 minutes de silence radio !
+        if ((now - this.cacheTimestamp) < this.CACHE_DURATION) {
             return this.cachedLiveChatId;
         }
 
         try {
             const youtube = await this.getClient();
-            Logger.info("[YOUTUBE-API] Cache expiré ou vide. Résolution de la diffusion active...");
+            Logger.info("[YOUTUBE-API] Cache expiré. Résolution de la diffusion active...");
 
-            // 1. Recherche du broadcast actif (Coût : 1 point)
             const broadcastRes = await youtube.liveBroadcasts.list({
                 part: 'id',
                 broadcastStatus: 'active',
@@ -53,13 +46,15 @@ class YouTubeApiClient {
             });
 
             if (!broadcastRes.data.items || broadcastRes.data.items.length === 0) {
-                this._clearCache();
+                // On enregistre l'heure de la vérification pour mettre en cache l'état "HORS LIGNE"
+                this.cachedVideoId = null;
+                this.cachedLiveChatId = null;
+                this.cacheTimestamp = Date.now(); 
                 return null;
             }
 
             this.cachedVideoId = broadcastRes.data.items[0].id;
 
-            // 2. Extraction du Live Chat ID (Coût : 1 point)
             const videoRes = await youtube.videos.list({
                 part: 'liveStreamingDetails',
                 id: this.cachedVideoId
@@ -71,24 +66,19 @@ class YouTubeApiClient {
             return this.cachedLiveChatId;
         } catch (e) {
             Logger.error("[YOUTUBE-API] Erreur lors de la résolution du LiveChat ID :", e.message);
-            this._clearCache();
+            // ⚡ RÉSILIENCE : En cas d'erreur (ex: quota dépassé), on bloque aussi les requêtes pendant 5 minutes
+            this.cacheTimestamp = Date.now(); 
             return null;
         }
     }
 
-    /**
-     * ⚡ AGNOSTIQUE & OPTIMISÉ : Récupère l'ID de la vidéo du live sans refaire de requête
-     */
     async getActiveVideoId() {
         if (!this.cachedVideoId) {
-            await this.getActiveLiveChatId(); // Force la résolution globale
+            await this.getActiveLiveChatId();
         }
         return this.cachedVideoId;
     }
 
-    /**
-     * Force la purge du cache (Invoqué lors du passage hors ligne)
-     */
     _clearCache() {
         this.cachedVideoId = null;
         this.cachedLiveChatId = null;

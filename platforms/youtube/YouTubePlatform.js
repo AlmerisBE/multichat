@@ -15,6 +15,9 @@ class YouTubePlatform extends BasePlatform {
         this.analyticsManager = new YouTubeAnalyticsManager(this.userId, this.apiClient);
         
         this.router = this.oauthManager.router;
+
+        // Cache mémoire pour éviter le spam OBS Studio
+        this.mediaCache = new Map();
     }
 
     async init() {
@@ -90,9 +93,17 @@ class YouTubePlatform extends BasePlatform {
      * ⚡ DÉLÉGATION : Extraction des vidéos YouTube depuis la configuration
      */
     async getMedia(playerConfig) {
-        // Le plugin lit ce qui l'intéresse dans la configuration globale
         const playlistId = playerConfig.youtube_playlist_id;
         if (!playlistId) return [];
+
+        // ⚡ OPTIMISATION QUOTA : Cache de 15 minutes pour éviter de requêter YouTube à chaque changement de scène OBS
+        const now = Date.now();
+        if (this.mediaCache.has(playlistId)) {
+            const cached = this.mediaCache.get(playlistId);
+            if (now - cached.timestamp < 15 * 60 * 1000) {
+                return cached.data;
+            }
+        }
 
         try {
             const youtube = await this.apiClient.getClient();
@@ -100,7 +111,11 @@ class YouTubePlatform extends BasePlatform {
                 part: 'contentDetails', playlistId: playlistId, maxResults: 50
             });
             if (ytRes.data.items) {
-                return ytRes.data.items.map(i => ({ type: 'youtube', id: i.contentDetails.videoId }));
+                const result = ytRes.data.items.map(i => ({ type: 'youtube', id: i.contentDetails.videoId }));
+                
+                // Sauvegarde dans le cache
+                this.mediaCache.set(playlistId, { timestamp: now, data: result });
+                return result;
             }
         } catch (e) {
             Logger.error("[YOUTUBE] Erreur d'extraction média :", e.message);
