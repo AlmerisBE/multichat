@@ -9,24 +9,20 @@ class AnalyticsPlugin extends BasePlugin {
         super(context);
         this.sessions = new Map();
 
-        // 🟢 ÉCOUTEUR 1 : Cycle de vie du Stream
         this.context.eventBus.on('onAirStatusChanged', async ({ userId, online }) => {
             if (online) this._startSession(userId);
             else this._stopSession(userId);
         });
 
-        // 💬 ÉCOUTEUR 2 : Compteur de vélocité et d'engagement par plateforme dynamique
         this.context.eventBus.on('chatMessage', ({ userId, msg }) => {
             const session = this.sessions.get(userId);
             if (session && msg.platform) {
                 session.messagesCount[msg.platform] = (session.messagesCount[msg.platform] || 0) + 1;
-                
                 if (!session.activeUsers[msg.platform]) session.activeUsers[msg.platform] = new Set();
                 if (msg.author) session.activeUsers[msg.platform].add(msg.author);
             }
         });
 
-        // 🎬 ÉCOUTEUR 3 : Compteur de médias joués par la régie
         this.context.eventBus.on('mediaPlayed', ({ userId, platform }) => {
             const session = this.sessions.get(userId);
             if (session && platform) {
@@ -37,60 +33,35 @@ class AnalyticsPlugin extends BasePlugin {
 
     async _startSession(userId) {
         if (this.sessions.has(userId)) return;
-
         try {
             const sessionId = await this.context.db.startStreamSession(userId);
             Logger.info(`[ANALYTICS] 📊 Nouvelle session de collecte initiée (ID: ${sessionId})`);
-
             const intervalId = setInterval(() => this._collectMetricsTick(userId, sessionId), 5 * 60 * 1000);
-            
-            // ⚡ STRUCTURE AGNOSTIQUE : Vide au départ, elle se remplira selon les plateformes actives
-            this.sessions.set(userId, { 
-                sessionId, 
-                intervalId, 
-                messagesCount: {}, 
-                mediaPlayedCount: {},
-                activeUsers: {} 
-            });
-
+            this.sessions.set(userId, { sessionId, intervalId, messagesCount: {}, mediaPlayedCount: {}, activeUsers: {} });
             setTimeout(() => this._collectMetricsTick(userId, sessionId), 30000);
-
-        } catch (err) {
-            Logger.error("[ANALYTICS] Erreur au démarrage de la session :", err.message);
-        }
+        } catch (err) { Logger.error("[ANALYTICS] Erreur au démarrage de la session :", err.message); }
     }
 
     async _stopSession(userId) {
         const session = this.sessions.get(userId);
         if (!session) return;
-
         clearInterval(session.intervalId);
         try {
             await this.context.db.endStreamSession(session.sessionId);
             Logger.info(`[ANALYTICS] 🛑 Session de collecte ${session.sessionId} clôturée.`);
-        } catch (err) {
-            Logger.error("[ANALYTICS] Erreur lors de la clôture :", err.message);
-        }
+        } catch (err) { Logger.error("[ANALYTICS] Erreur lors de la clôture :", err.message); }
         this.sessions.delete(userId);
     }
 
-    /**
-     * Fusionne les métriques internes de l'EventBus avec les métriques externes des plugins de plateformes
-     * @private
-     */
     async _collectMetricsTick(userId, sessionId) {
         const session = this.sessions.get(userId);
         if (!session) return;
 
-        // 1. Capture instantanée (Clone sécurisé)
         const messagesCount = { ...session.messagesCount };
         const mediaPlayedCount = { ...session.mediaPlayedCount };
         const activeUsers = {};
-        for (const [plat, set] of Object.entries(session.activeUsers)) {
-            activeUsers[plat] = set.size;
-        }
+        for (const [plat, set] of Object.entries(session.activeUsers)) { activeUsers[plat] = set.size; }
         
-        // Remise à zéro propre pour le cycle suivant
         session.messagesCount = {};
         session.mediaPlayedCount = {};
         session.activeUsers = {};
@@ -98,10 +69,7 @@ class AnalyticsPlugin extends BasePlugin {
         let totalLiveViewers = 0;
         let combinedGameName = "Just Chatting";
 
-        // 2. ⚡ SONDAGE TOTALEMENT AGNOSTIQUE : On interroge toutes les machines allumées
         const externalMetrics = await this.context.platforms.getMetrics(userId);
-
-        // 3. Fusion des données (On prend la liste de toutes les plateformes qui ont eu de l'activité ou qui sont allumées)
         const allPlatforms = new Set([...Object.keys(messagesCount), ...Object.keys(mediaPlayedCount), ...Object.keys(externalMetrics)]);
 
         for (const platformName of allPlatforms) {
@@ -111,87 +79,77 @@ class AnalyticsPlugin extends BasePlugin {
             const chatters = activeUsers[platformName] || 0;
 
             totalLiveViewers += ext.viewers;
-            
-            // ⚡ AGNOSTIQUE : On prend le nom du jeu que si la plateforme juge pertinent de l'envoyer
-            if (ext.gameName) {
-                combinedGameName = ext.gameName; 
-            }
+            if (ext.gameName) combinedGameName = ext.gameName;
 
-            // On ne loggue en BDD que s'il y a des données valables
             if (ext.viewers > 0 || msgs > 0 || media > 0) {
-                await this.context.db.logStreamMetric(
-                    sessionId, 
-                    platformName, 
-                    ext.gameName || 'Just Chatting', // Fallback standard en BDD
-                    ext.viewers, 
-                    chatters, 
-                    msgs, 
-                    media
-                );
+                await this.context.db.logStreamMetric(sessionId, platformName, ext.gameName || 'Just Chatting', ext.viewers, chatters, msgs, media);
             }
         }
 
-        // 4. Émission au Front-end
-        this.context.sockets.io.to(`user_room_${userId}`).emit('stream-metrics-update', {
-            totalViewers: totalLiveViewers,
-            gameName: combinedGameName
-        });
+        this.context.sockets.io.to(`user_room_${userId}`).emit('stream-metrics-update', { totalViewers: totalLiveViewers, gameName: combinedGameName });
     }
 
     /**
-     * ⚡ EXPOSITION API & MICRO-FRONTEND
-     */
+              * ⚡ EXPOSITION DES INTERFACES ET ROUTAGES DU MODULE
+              */
     registerRoutes(router, isAuthenticated) {
-        // Montage du dossier public
         router.use('/assets/analytics', express.static(path.join(__dirname, 'public')));
         
-        // Lecture et remplacement dynamique du fichier HTML
-        router.get('/analytics', isAuthenticated, (req, res) => {
-            const fs = require('fs');
-            try {
-                let content = fs.readFileSync(path.join(__dirname, 'public/analytics.html'), 'utf8');
-                content = content.replace(/\?v=APP_VERSION/g, `?v=${res.locals.appVersion}`);
-                res.send(content);
-            } catch (e) {
-                res.status(500).send("Erreur HTML.");
-            }
-        });
+        const renderHtml = (fileName) => {
+            return (req, res) => {
+                const fs = require('fs');
+                try {
+                    let content = fs.readFileSync(path.join(__dirname, `public/${fileName}`), 'utf8');
+                    content = content.replace(/\?v=APP_VERSION/g, `?v=${res.locals.appVersion}`);
+                    res.send(content);
+                } catch (e) { res.status(500).send("Erreur de chargement du module analytique."); }
+            };
+        };
+
+        // Page 1 : Spectateurs par session
+        router.get('/analytics-sessions', isAuthenticated, requirePermission('view_analytics'), renderHtml('analytics-sessions.html'));
+
+        // Page 2 : Performance dans le temps
+        router.get('/analytics-time', isAuthenticated, requirePermission('view_analytics'), renderHtml('analytics-time.html'));
         
-        // API : Liste des sessions
-        router.get('/api/analytics/sessions', isAuthenticated, async (req, res) => {
+        // Protocoles REST API (Partagés par les deux pages)
+        router.get('/api/analytics/sessions', isAuthenticated, requirePermission('view_analytics'), async (req, res) => {
             try { res.json(await this.context.db.getStreamSessions(req.session.userId)); }
             catch (e) { res.status(500).json({ error: e.message }); }
         });
 
-        // API : Détail des métriques d'une session
-        router.get('/api/analytics/sessions/:id', isAuthenticated, async (req, res) => {
+        router.get('/api/analytics/sessions/:id', isAuthenticated, requirePermission('view_analytics'), async (req, res) => {
             try {
-                // Sécurité : On vérifie que la session appartient bien à cet utilisateur
                 const sessions = await this.context.db.getStreamSessions(req.session.userId, 100);
                 if (!sessions.find(s => s.id == req.params.id)) return res.status(403).json({ error: "Accès refusé" });
-                
                 res.json(await this.context.db.getSessionMetrics(req.params.id));
-            }
-            catch (e) { res.status(500).json({ error: e.message }); }
+            } catch (e) { res.status(500).json({ error: e.message }); }
         });
 
-        // API : Statistiques globales pour la cartographie
-        router.get('/api/analytics/global', isAuthenticated, async (req, res) => {
+        router.get('/api/analytics/global', isAuthenticated, requirePermission('view_analytics'), async (req, res) => {
             try { res.json(await this.context.db.getGlobalSessionStats(req.session.userId)); }
             catch (e) { res.status(500).json({ error: e.message }); }
         });
     }
 
     /**
-     * ⚡ MANIFESTE AGNOSTIQUE
+     * ⚡ MANIFESTE MULTI-PAGES AGNOSTIQUE
      */
     getManifest() {
-        return {
-            id: 'analytics', name: 'Performances', icon: '📊', path: '/analytics',
-            description: 'Analysez les performances de vos diffusions passées (spectateurs, rétention, vélocité du chat).',
-            actionText: 'Voir les rapports', requiredPermission: 'view_analytics',
-            category: 'Statistiques', order: 1
-        };
+        return [
+            {
+                id: 'analytics_sessions', name: 'Spectateurs par session', icon: '📈', path: '/analytics-sessions',
+                description: 'Analysez l\'évolution de l\'audience en direct, les KPI et l\'engagement pour chaque session de stream passée.',
+                actionText: 'Voir les sessions', requiredPermission: 'view_analytics',
+                category: 'Statistiques', order: 1
+            },
+            {
+                id: 'analytics_time', name: 'Performance dans le temps', icon: '📊', path: '/analytics-time',
+                description: 'Visualisez la cartographie globale de vos diffusions sous forme de matrice Jour/Heure/Jeu pour cibler les meilleurs créneaux.',
+                actionText: 'Voir la matrice', requiredPermission: 'view_analytics',
+                category: 'Statistiques', order: 2
+            }
+        ];
     }
 }
 

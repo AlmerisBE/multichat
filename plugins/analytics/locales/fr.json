@@ -1,6 +1,7 @@
 {
   "analytics": {
-    "bar_title": "Rapports & Statistiques des Diffusions",
+    "bar_title_sessions": "Spectateurs par session",
+    "bar_title_time": "Performance dans le temps",
     "loading_sessions": "Chargement des sessions...",
     "empty_sessions": "Aucune diffusion enregistrée.",
     "kpi_audience": "Pic d'audience cumulé",

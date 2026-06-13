@@ -28,7 +28,9 @@
     "link_superadmin": "Roles & Permissions",
     "link_profile_info": "My Details",
     "link_security": "Security & Access",
-    "link_logout": "Sign Out"
+    "link_logout": "Sign Out",
+    "link_analytics_sessions": "Viewers per Session",
+    "link_analytics_time": "Performance Over Time"
   },
   "home": {
     "bar_title": "Management Console & Stream Supervision",
@@ -46,7 +48,9 @@
     "action_manage": "Manage",
     "action_reports": "View Reports",
     "action_keys": "Manage Keys",
-    "action_view": "View"
+    "action_view": "View",
+    "desc_analytics_sessions": "Analyze live viewer evolution, KPIs, and engagement rate for each past broadcast session.",
+    "desc_analytics_time": "View your streams global mapping matrix to target your best time slots."
   },
   "platforms": {
     "bar_title": "API Permissions & Stream Linking Management",

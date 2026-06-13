@@ -39,10 +39,17 @@ class RouterManager {
                 { id: 'logout', name: 'Déconnexion', icon: '🚪', path: '#', hideCard: true, category: 'Mon compte', order: 3 }
             ];
 
+            // Injection des manfifestes des plugins (Support mono et multi-pages)
             this.context.pluginManager.plugins.forEach(p => {
                 if (typeof p.getManifest === 'function') {
                     const manifest = p.getManifest();
-                    if (manifest) uiManifest.push(manifest);
+                    if (manifest) {
+                        if (Array.isArray(manifest)) {
+                            uiManifest.push(...manifest);
+                        } else {
+                            uiManifest.push(manifest);
+                        }
+                    }
                 }
             });
 

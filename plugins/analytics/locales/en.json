@@ -1,6 +1,7 @@
 {
   "analytics": {
-    "bar_title": "Reports & Stream Analytics",
+    "bar_title_sessions": "Viewers per Session",
+    "bar_title_time": "Performance Over Time",
     "loading_sessions": "Loading sessions...",
     "empty_sessions": "No stream sessions recorded.",
     "kpi_audience": "Combined Peak Viewers",

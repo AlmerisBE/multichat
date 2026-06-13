@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Focal - Performance dans le temps</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="/assets/analytics/css/analytics.css">
+</head>
+<body>
+
+    <div id="navbar-placeholder"></div>
+
+    <main class="main-content">
+        <div class="content-wrapper">
+            <div class="stats-bar">
+                <span class="stats-text" data-i18n="analytics.bar_title_time">Performance dans le temps</span>
+                <button id="onair-toggle" class="onair-btn">
+                    <span class="onair-indicator"></span><span class="onair-label" data-i18n="global.status_offline">HORS LIGNE</span>
+                </button>
+            </div>
+
+            <div class="analytics-controls">
+                <select id="metric-selector" class="session-selector">
+                    <option value="viewers" data-i18n="analytics.bubble_viewers">Taille des bulles : Pic de Spectateurs</option>
+                    <option value="messages" data-i18n="analytics.bubble_messages">Taille des bulles : Quantité de Messages</option>
+                    <option value="engagement" data-i18n="analytics.bubble_engagement">Taille des bulles : Taux d'Engagement Moyen</option>
+                </select>
+            </div>
+            
+            <div class="chart-container" style="height: 500px;">
+                <canvas id="globalBubbleChart"></canvas>
+            </div>
+        </div>
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="/js/AppCore.js?v=APP_VERSION"></script>
+    <script src="/assets/analytics/analytics-time.js"></script>
+</body>
+</html>
