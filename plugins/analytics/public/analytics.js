@@ -14,20 +14,21 @@ document.addEventListener('DOMContentLoaded', async () => {
             
             selector.innerHTML = '';
             if (sessions.length === 0) {
-                selector.innerHTML = '<option value="">Aucune diffusion enregistrée.</option>';
+                // ⚡ Traduction du statut vide
+                selector.innerHTML = `<option value="">${appCore.i18n.t('analytics.empty_sessions')}</option>`;
                 selector.disabled = true;
                 return;
             }
 
             sessions.forEach(s => {
-                // ⚡ Utilisation de notre super-moteur
                 const startObj = appCore.time.parse(s.start_time);
                 
                 const capitalizedWeekday = appCore.time.formatDayName(s.start_time);
                 const dateStr = appCore.time.formatDate(s.start_time);
                 const startTimeStr = appCore.time.formatTime(s.start_time);
                 
-                let timingInfo = `${startTimeStr} (En cours...)`;
+                // ⚡ Traduction de l'état en direct
+                let timingInfo = `${startTimeStr}${appCore.i18n.t('analytics.timing_live')}`;
 
                 if (s.end_time) {
                     const endObj = appCore.time.parse(s.end_time);
@@ -72,7 +73,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         const datasetsByPlatform = {};
 
         metrics.forEach(m => {
-            // ⚡ Formatage sécurisé de l'axe X
             const timeLabel = appCore.time.formatTime(m.timestamp);
             timestampsSet.add(timeLabel);
 
@@ -83,7 +83,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             if (!datasetsByPlatform[m.platform]) {
                 const pConfig = appCore.platforms[m.platform] || { displayName: m.platform, color: '#ffffff' };
                 datasetsByPlatform[m.platform] = {
-                    label: `Spectateurs (${pConfig.displayName})`,
+                    label: appCore.i18n.t('analytics.chart_legend_viewers').replace('{platform}', pConfig.displayName),
                     data: [],
                     borderColor: pConfig.color,
                     backgroundColor: pConfig.color + '33',
@@ -142,7 +142,6 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         globalStats.forEach(s => {
             if (!s.start_time) return;
-            // ⚡ Calcul de la bulle avec notre parseur
             const dateObj = appCore.time.parse(s.start_time);
             
             const dayIndex = dateObj.getDay(); 
@@ -186,6 +185,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         const ctx = document.getElementById('globalBubbleChart').getContext('2d');
         if (globalChartInstance) globalChartInstance.destroy();
 
+        // ⚡ CORRECTION DE LA SYNTAXE ICI
         globalChartInstance = new Chart(ctx, {
             type: 'bubble',
             data: { datasets: Object.values(gameData) },
@@ -202,7 +202,6 @@ document.addEventListener('DOMContentLoaded', async () => {
                         ticks: {
                             stepSize: 1, color: '#fff', font: { family: 'Exo', weight: 'bold' },
                             callback: function(value) {
-                                // ⚡ Traduction dynamique des jours de l'axe X
                                 const daysArray = appCore.i18n.t('analytics.axis_days');
                                 const daysList = Array.isArray(daysArray) ? [''].concat(daysArray) : ['', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];
                                 return daysList[value] || '';
@@ -216,7 +215,6 @@ document.addEventListener('DOMContentLoaded', async () => {
                         ticks: { stepSize: 1, color: '#fff' }, 
                         grid: { color: 'rgba(255,255,255,0.05)' } 
                     }
-                }
                 }
             }
         });

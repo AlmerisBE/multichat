@@ -3,7 +3,6 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     const tbody = document.getElementById('users-tbody');
 
-    // 1. Charger et dessiner la liste
     async function loadUsers() {
         try {
             const res = await fetch('/api/admin/users');
@@ -17,20 +16,13 @@ document.addEventListener('DOMContentLoaded', async () => {
                 tr.style.borderBottom = '1px solid rgba(255,255,255,0.05)';
                 tr.style.height = '60px';
                 
-                // Colorisation selon le statut
-                if (user.is_banned === 1) {
-                    tr.style.backgroundColor = 'rgba(230, 33, 23, 0.05)';
-                }
+                if (user.is_banned === 1) tr.style.backgroundColor = 'rgba(230, 33, 23, 0.05)';
 
-                // ⚡ Formatage sécurisé UTC -> Locale
                 const date = appCore.time.formatDateTime(user.created_at);
-
-                // Formatage du contact masqué
                 const emailHtml = user.email ? `<div>✉️ ${user.email}</div>` : '';
                 const phoneHtml = user.phone ? `<div>📞 ${user.phone}</div>` : '';
                 const contactHtml = emailHtml || phoneHtml ? `${emailHtml}${phoneHtml}` : '<span style="color: gray; font-style: italic;">Non renseigné</span>';
 
-                // Badges de statut
                 const statusHtml = user.is_banned === 1 
                     ? `<span style="background: rgba(230,33,23,0.2); color: #ff4d4d; padding: 4px 8px; border-radius: 4px; font-size: 0.8rem; font-weight: bold;">${appCore.i18n.t('admin.status_banned')}</span>`
                     : `<span style="background: rgba(0,255,204,0.1); color: #00ffcc; padding: 4px 8px; border-radius: 4px; font-size: 0.8rem; font-weight: bold;">${appCore.i18n.t('admin.status_active')}</span>`;
@@ -56,13 +48,13 @@ document.addEventListener('DOMContentLoaded', async () => {
                 tbody.appendChild(tr);
             });
 
-            // Lier les événements aux boutons
             document.querySelectorAll('.toggle-ban-btn').forEach(btn => {
                 btn.addEventListener('click', async (e) => {
                     const userId = e.target.getAttribute('data-id');
                     const isBanning = e.target.getAttribute('data-action') === 'ban';
                     
-                    if (isBanning && !confirm("Voulez-vous vraiment bannir cet utilisateur ? Ses flux seront coupés.")) return;
+                    // ⚡ Traduction de la confirmation de bannissement
+                    if (isBanning && !confirm(appCore.i18n.t('admin.confirm_ban'))) return;
                     
                     await toggleBanStatus(userId, isBanning);
                 });
@@ -73,7 +65,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
     }
 
-    // 2. Actionner le bannissement
     async function toggleBanStatus(userId, isBanned) {
         try {
             const res = await fetch(`/api/admin/users/${userId}/ban`, {
@@ -83,12 +74,11 @@ document.addEventListener('DOMContentLoaded', async () => {
             });
 
             const data = await res.json();
-            
             if (res.ok) {
                 appCore.showToast(data.message);
-                loadUsers(); // On rafraîchit le tableau
+                loadUsers();
             } else {
-                throw new Error(data.error || "Échec de l'opération.");
+                throw new Error(data.error || appCore.i18n.t('global.error'));
             }
         } catch (e) {
             appCore.showToast(e.message, true);

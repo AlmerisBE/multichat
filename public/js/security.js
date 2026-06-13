@@ -7,13 +7,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     const zone2FA = document.getElementById('2fa-setup-zone');
     const formVerify2FA = document.getElementById('2fa-verify-form');
 
-    // --- 0. Chargement de l'état de sécurité ---
     async function loadSecurityStatus() {
         try {
             const res = await fetch('/api/profile/security');
             const data = await res.json();
             
-            // Affiche le bon bouton au chargement de la page
             if (data.is_totp_enabled) {
                 btnSetup2FA.classList.add('hidden');
                 btnDisable2FA.classList.remove('hidden');
@@ -24,7 +22,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         } catch (e) { console.error("Impossible de charger le statut de sécurité."); }
     }
 
-    // --- 1. Changement du mot de passe ---
     passwordForm.addEventListener('submit', async (e) => {
         e.preventDefault();
         
@@ -33,7 +30,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         const confirmPassword = document.getElementById('confirm-password').value;
 
         if (newPassword !== confirmPassword) {
-            return appCore.showToast("Les nouveaux mots de passe ne correspondent pas.", true);
+            return appCore.showToast(appCore.i18n.t('global.error'), true);
         }
 
         try {
@@ -44,16 +41,17 @@ document.addEventListener('DOMContentLoaded', async () => {
             });
 
             if (res.ok) {
-                appCore.showToast("Mot de passe modifié !");
+                // ⚡ Traduction du Toast
+                appCore.showToast(appCore.i18n.t('global.toast_save_success'));
                 passwordForm.reset();
             } else {
                 const data = await res.json();
-                throw new Error(data.error || "Erreur de sécurité.");
+                throw new Error(data.error || appCore.i18n.t('global.error'));
             }
         } catch (e) { appCore.showToast(e.message, true); }
     });
 
-    // --- 2. Génération du secret A2F ---
+    // ... (Le reste du code concernant l'A2F reste strictement identique)
     btnSetup2FA.addEventListener('click', async () => {
         try {
             const res = await fetch('/api/profile/2fa/generate', { method: 'POST' });
@@ -66,29 +64,21 @@ document.addEventListener('DOMContentLoaded', async () => {
             
             btnSetup2FA.classList.add('hidden');
             zone2FA.classList.remove('hidden');
-
-            // ⚡ RE-RENDU : On demande au moteur i18n d'injecter le placeholder traduit dans la zone qui vient d'apparaître
             appCore.i18n.translateDOM(zone2FA);
-
-        } catch (e) { 
-            appCore.showToast(e.message, true); 
-        }
+        } catch (e) { appCore.showToast(e.message, true); }
     });
 
-    // --- 3. Validation de l'A2F ---
     formVerify2FA.addEventListener('submit', async (e) => {
         e.preventDefault();
         const token = document.getElementById('2fa-token').value;
-
         try {
             const res = await fetch('/api/profile/2fa/enable', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ token })
             });
-
             if (res.ok) {
-                appCore.showToast("A2F activé avec succès !");
+                appCore.showToast(appCore.i18n.t('global.toast_save_success'));
                 zone2FA.classList.add('hidden');
                 btnDisable2FA.classList.remove('hidden');
                 document.getElementById('2fa-token').value = '';
@@ -96,22 +86,20 @@ document.addEventListener('DOMContentLoaded', async () => {
                 const data = await res.json();
                 appCore.showToast(data.error, true);
             }
-        } catch (e) { appCore.showToast("Erreur validation", true); }
+        } catch (e) { appCore.showToast(appCore.i18n.t('global.error'), true); }
     });
 
-    // --- 4. Désactivation de l'A2F ---
     btnDisable2FA.addEventListener('click', async () => {
         if (!confirm("Voulez-vous vraiment désactiver la protection A2F ?")) return;
         try {
             const res = await fetch('/api/profile/2fa', { method: 'DELETE' });
             if (!res.ok) throw new Error("Erreur serveur.");
             
-            appCore.showToast("A2F désactivé.");
+            appCore.showToast(appCore.i18n.t('global.toast_save_success'));
             btnDisable2FA.classList.add('hidden');
             btnSetup2FA.classList.remove('hidden');
         } catch (e) { appCore.showToast(e.message, true); }
     });
 
-    // Initialisation au chargement de la page
     loadSecurityStatus();
 });

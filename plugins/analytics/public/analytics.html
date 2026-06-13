@@ -13,18 +13,23 @@
 
     <main class="main-content">
         <div class="content-wrapper">
-            <div class="stats-bar" style="margin-top: 40px;">
-                <span class="stats-text" data-i18n="analytics.map_title">Cartographie Globale (Jour / Heure / Jeu)</span>
-            </div>
             
+            <!-- BLOC 1 : TITRE PRINCIPAL -->
+            <div class="stats-bar">
+                <span class="stats-text" data-i18n="analytics.bar_title">Rapports & Statistiques des Diffusions</span>
+                <button id="onair-toggle" class="onair-btn">
+                    <span class="onair-indicator"></span><span class="onair-label" data-i18n="global.status_offline">HORS LIGNE</span>
+                </button>
+            </div>
+
+            <!-- BLOC 1 : SÉLECTEUR DE SESSION -->
             <div class="analytics-controls">
-                <select id="metric-selector" class="session-selector">
-                    <option value="viewers" data-i18n="analytics.bubble_viewers">Taille des bulles : Pic de Spectateurs</option>
-                    <option value="messages" data-i18n="analytics.bubble_messages">Taille des bulles : Quantité de Messages</option>
-                    <option value="engagement" data-i18n="analytics.bubble_engagement">Taille des bulles : Taux d'Engagement Moyen</option>
+                <select id="session-selector" class="session-selector">
+                    <option value="" data-i18n="analytics.loading_sessions">Chargement des sessions...</option>
                 </select>
             </div>
 
+            <!-- KPI -->
             <div class="kpi-grid">
                 <div class="kpi-card">
                     <div class="kpi-title" data-i18n="analytics.kpi_audience">Pic d'audience cumulé</div>
@@ -40,22 +45,26 @@
                 </div>
             </div>
 
+            <!-- GRAPHIQUE 1 : SESSIONS -->
             <div class="chart-container">
                 <canvas id="viewersChart"></canvas>
             </div>
 
+            <!-- BLOC 2 : TITRE CARTOGRAPHIE -->
             <div class="stats-bar" style="margin-top: 40px;">
-                <span class="stats-text">Cartographie Globale (Jour / Heure / Jeu)</span>
+                <span class="stats-text" data-i18n="analytics.map_title">Cartographie Globale (Jour / Heure / Jeu)</span>
             </div>
             
+            <!-- BLOC 2 : SÉLECTEUR DE MÉTRIQUES BUBBLE -->
             <div class="analytics-controls">
                 <select id="metric-selector" class="session-selector">
-                    <option value="viewers">Taille des bulles : Pic de Spectateurs</option>
-                    <option value="messages">Taille des bulles : Quantité de Messages</option>
-                    <option value="engagement">Taille des bulles : Taux d'Engagement Moyen</option>
+                    <option value="viewers" data-i18n="analytics.bubble_viewers">Taille des bulles : Pic de Spectateurs</option>
+                    <option value="messages" data-i18n="analytics.bubble_messages">Taille des bulles : Quantité de Messages</option>
+                    <option value="engagement" data-i18n="analytics.bubble_engagement">Taille des bulles : Taux d'Engagement Moyen</option>
                 </select>
             </div>
             
+            <!-- GRAPHIQUE 2 : CARTOGRAPHIE -->
             <div class="chart-container" style="height: 450px;">
                 <canvas id="globalBubbleChart"></canvas>
             </div>

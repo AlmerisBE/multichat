@@ -7,7 +7,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     
     let currentAvatarBase64 = '';
 
-    // 1. Charger les données au démarrage
     async function loadProfile() {
         try {
             const res = await fetch('/api/profile');
@@ -25,7 +24,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         } catch (e) { console.error("Erreur de chargement du profil :", e); }
     }
 
-    // 2. Gestion de l'upload de l'avatar (Conversion en Base64)
     avatarInput.addEventListener('change', (e) => {
         const file = e.target.files[0];
         if (!file) return;
@@ -38,7 +36,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         reader.readAsDataURL(file);
     });
 
-    // 3. Sauvegarde des infos personnelles
     profileForm.addEventListener('submit', async (e) => {
         e.preventDefault();
         const payload = {
@@ -55,8 +52,9 @@ document.addEventListener('DOMContentLoaded', async () => {
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(payload)
             });
-            if (res.ok) appCore.showToast("Profil mis à jour avec succès !");
-            else throw new Error("Erreur de sauvegarde.");
+            // ⚡ Traduction du Toast
+            if (res.ok) appCore.showToast(appCore.i18n.t('global.toast_save_success'));
+            else throw new Error(appCore.i18n.t('global.error'));
         } catch (e) { appCore.showToast(e.message, true); }
     });
 
