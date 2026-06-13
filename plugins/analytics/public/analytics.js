@@ -24,7 +24,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
             sessions.forEach(s => {
                 // ⚡ On s'assure d'instancier un objet Date valide (le navigateur l'interprétera sur son fuseau local)
-                const startObj = new Date(s.start_time);
+                const startObj = new Date(s.start_time.replace(' ', 'T') + 'Z');
                 
                 // Formatage de la date de base (S'adaptera automatiquement au fuseau du client)
                 const weekday = startObj.toLocaleDateString(navigator.language, { weekday: 'long' });
@@ -35,7 +35,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 let timingInfo = `${startTimeStr} (En cours...)`;
 
                 if (s.end_time) {
-                    const endObj = new Date(s.end_time);
+                    const endObj = new Date(s.end_time.replace(' ', 'T') + 'Z');
                     const endTimeStr = endObj.toLocaleTimeString(navigator.language, { hour: '2-digit', minute: '2-digit' });
                     
                     const diffMs = Math.max(0, endObj - startObj);
@@ -86,7 +86,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         metrics.forEach(m => {
             // ⚡ Le timestamp de la BDD est converti à la volée selon l'horloge locale du PC client
-            const timeLabel = new Date(m.timestamp).toLocaleTimeString(navigator.language, { hour: '2-digit', minute: '2-digit' });
+            const timeLabel = new Date(m.timestamp.replace(' ', 'T') + 'Z').toLocaleTimeString(navigator.language, { hour: '2-digit', minute: '2-digit' });
             timestampsSet.add(timeLabel);
 
             totalMessages += m.messages_count;
@@ -159,7 +159,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         // Étape 2 : Construction des bulles
         globalStats.forEach(s => {
             if (!s.start_time) return;
-            const dateObj = new Date(s.start_time);
+            const dateObj = new Date(s.start_time.replace(' ', 'T') + 'Z');
             
             const dayIndex = dateObj.getDay(); 
             const adjustedDay = dayIndex === 0 ? 7 : dayIndex; // Conversion (Lundi = 1, Dimanche = 7)

@@ -22,8 +22,8 @@ document.addEventListener('DOMContentLoaded', async () => {
                     tr.style.backgroundColor = 'rgba(230, 33, 23, 0.05)';
                 }
 
-                // Formatage des dates. Utilisation de navigator.language pour s'adapter localement
-                const date = new Date(user.created_at).toLocaleDateString(navigator.language, { 
+                // Formatage des dates avec prise en compte du fuseau UTC
+                const date = new Date(user.created_at.replace(' ', 'T') + 'Z').toLocaleDateString(navigator.language, { 
                     day: '2-digit', 
                     month: '2-digit', 
                     year: 'numeric',
