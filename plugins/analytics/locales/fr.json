@@ -15,6 +15,11 @@
     "chart_axis_y_launch": "Heure du lancement de la session",
     "timing_live": " (En cours...)",
     "bubble_tooltip": "{game} - Jour: {day}, {hour}h00\nValeur: {value}",
-    "axis_days": ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"]
+    "axis_days": ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"],
+    "bar_title_retention": "Rétention d'Audience",
+    "bar_title_velocity": "Vélocité du Chat",
+    "bar_title_conversion": "Conversion & ROI",
+    "wip_title": "Module en construction",
+    "wip_desc": "L'algorithme d'analyse d'audience pour ce module est en cours de développement."
   }
 }

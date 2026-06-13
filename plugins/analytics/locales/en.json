@@ -15,6 +15,11 @@
     "chart_axis_y_launch": "Session startup hour",
     "timing_live": " (Live now...)",
     "bubble_tooltip": "{game} - Day: {day}, {hour}h00\nValue: {value}",
-    "axis_days": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+    "axis_days": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"],
+    "bar_title_retention": "Audience Retention",
+    "bar_title_velocity": "Chat Velocity",
+    "bar_title_conversion": "Conversion & ROI",
+    "wip_title": "Module Under Construction",
+    "wip_desc": "The audience analysis algorithm for this module is currently under development."
   }
 }

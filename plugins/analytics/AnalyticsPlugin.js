@@ -90,8 +90,8 @@ class AnalyticsPlugin extends BasePlugin {
     }
 
     /**
-              * ⚡ EXPOSITION DES INTERFACES ET ROUTAGES DU MODULE
-              */
+     * ⚡ EXPOSITION DES INTERFACES ET ROUTAGES DU MODULE
+     */
     registerRoutes(router, isAuthenticated) {
         router.use('/assets/analytics', express.static(path.join(__dirname, 'public')));
         
@@ -102,17 +102,20 @@ class AnalyticsPlugin extends BasePlugin {
                     let content = fs.readFileSync(path.join(__dirname, `public/${fileName}`), 'utf8');
                     content = content.replace(/\?v=APP_VERSION/g, `?v=${res.locals.appVersion}`);
                     res.send(content);
-                } catch (e) { res.status(500).send("Erreur de chargement du module analytique."); }
+                } catch (e) { res.status(500).send(`Erreur de chargement du module analytique : ${fileName}`); }
             };
         };
 
-        // Page 1 : Spectateurs par session
+        // Vues existantes
         router.get('/analytics-sessions', isAuthenticated, requirePermission('view_analytics'), renderHtml('analytics-sessions.html'));
-
-        // Page 2 : Performance dans le temps
         router.get('/analytics-time', isAuthenticated, requirePermission('view_analytics'), renderHtml('analytics-time.html'));
         
-        // Protocoles REST API (Partagés par les deux pages)
+        // ⚡ NOUVELLES VUES ARCHITECTURALES
+        router.get('/analytics-retention', isAuthenticated, requirePermission('view_analytics'), renderHtml('analytics-retention.html'));
+        router.get('/analytics-velocity', isAuthenticated, requirePermission('view_analytics'), renderHtml('analytics-velocity.html'));
+        router.get('/analytics-conversion', isAuthenticated, requirePermission('view_analytics'), renderHtml('analytics-conversion.html'));
+        
+        // Protocoles REST API (Partagés)
         router.get('/api/analytics/sessions', isAuthenticated, requirePermission('view_analytics'), async (req, res) => {
             try { res.json(await this.context.db.getStreamSessions(req.session.userId)); }
             catch (e) { res.status(500).json({ error: e.message }); }
@@ -133,7 +136,7 @@ class AnalyticsPlugin extends BasePlugin {
     }
 
     /**
-     * ⚡ MANIFESTE MULTI-PAGES AGNOSTIQUE
+     * ⚡ MANIFESTE MULTI-PAGES AGNOSTIQUE (Enrichi)
      */
     getManifest() {
         return [
@@ -148,6 +151,24 @@ class AnalyticsPlugin extends BasePlugin {
                 description: 'Visualisez la cartographie globale de vos diffusions sous forme de matrice Jour/Heure/Jeu pour cibler les meilleurs créneaux.',
                 actionText: 'Voir la matrice', requiredPermission: 'view_analytics',
                 category: 'Statistiques', order: 2
+            },
+            {
+                id: 'analytics_retention', name: 'Rétention d\'Audience', icon: '🧲', path: '/analytics-retention',
+                description: 'Identifiez les moments forts et faibles de vos streams en mesurant l\'attrition et le taux de retour des spectateurs.',
+                actionText: 'Analyser la rétention', requiredPermission: 'view_analytics',
+                category: 'Statistiques', order: 3
+            },
+            {
+                id: 'analytics_velocity', name: 'Vélocité du Chat', icon: '⚡', path: '/analytics-velocity',
+                description: 'Évaluez le dynamisme réel de votre communauté en calculant la fréquence et le type de messages par spectateur actif.',
+                actionText: 'Mesurer la vélocité', requiredPermission: 'view_analytics',
+                category: 'Statistiques', order: 4
+            },
+            {
+                id: 'analytics_conversion', name: 'Conversion & ROI', icon: '💎', path: '/analytics-conversion',
+                description: 'Croisez vos données d\'audience avec vos revenus (Subs, Cheers) pour identifier vos jeux et segments les plus rentables.',
+                actionText: 'Suivre la conversion', requiredPermission: 'view_analytics',
+                category: 'Statistiques', order: 5
             }
         ];
     }

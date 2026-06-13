@@ -30,7 +30,10 @@
     "link_security": "Security & Access",
     "link_logout": "Sign Out",
     "link_analytics_sessions": "Viewers per Session",
-    "link_analytics_time": "Performance Over Time"
+    "link_analytics_time": "Performance Over Time",
+    "link_analytics_retention": "Audience Retention",
+    "link_analytics_velocity": "Chat Velocity",
+    "link_analytics_conversion": "Conversion & ROI"
   },
   "home": {
     "bar_title": "Management Console & Stream Supervision",
@@ -50,7 +53,11 @@
     "action_keys": "Manage Keys",
     "action_view": "View",
     "desc_analytics_sessions": "Analyze live viewer evolution, KPIs, and engagement rate for each past broadcast session.",
-    "desc_analytics_time": "View your streams global mapping matrix to target your best time slots."
+    "desc_analytics_time": "View your streams global mapping matrix to target your best time slots.",
+    "desc_analytics_retention": "Identify the high and low points of your streams by measuring viewer attrition and return rates.",
+    "desc_analytics_velocity": "Assess the real dynamism of your community by calculating the frequency and type of messages per active viewer.",
+    "desc_analytics_conversion": "Cross-reference your audience data with your revenue (Subs, Cheers) to identify your most profitable games and segments.",
+    "action_analyze": "Analyze"
   },
   "platforms": {
     "bar_title": "API Permissions & Stream Linking Management",

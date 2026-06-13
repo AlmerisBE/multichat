@@ -30,7 +30,10 @@
     "link_security": "Sécurité & Accès",
     "link_logout": "Déconnexion",
     "link_analytics_sessions": "Spectateurs par session",
-    "link_analytics_time": "Performance dans le temps"
+    "link_analytics_time": "Performance dans le temps",
+    "link_analytics_retention": "Rétention d'Audience",
+    "link_analytics_velocity": "Vélocité du Chat",
+    "link_analytics_conversion": "Conversion & ROI"
   },
   "home": {
     "bar_title": "Console de Gestion & Supervision des Flux",
@@ -50,7 +53,11 @@
     "action_keys": "Gérer les clés",
     "action_view": "Consulter",
     "desc_analytics_sessions": "Analysez l'évolution de l'audience en direct, les KPI et l'engagement pour chaque session de stream passée.",
-    "desc_analytics_time": "Visualisez la cartographie globale de vos diffusions sous forme de matrice pour cibler les meilleurs créneaux."
+    "desc_analytics_time": "Visualisez la cartographie globale de vos diffusions sous forme de matrice pour cibler les meilleurs créneaux.",
+    "desc_analytics_retention": "Identifiez les moments forts et faibles de vos streams en mesurant l'attrition et le taux de retour des spectateurs.",
+    "desc_analytics_velocity": "Évaluez le dynamisme réel de votre communauté en calculant la fréquence et le type de messages par spectateur actif.",
+    "desc_analytics_conversion": "Croisez vos données d'audience avec vos revenus (Subs, Cheers) pour identifier vos jeux et segments les plus rentables.",
+    "action_analyze": "Analyser"
   },
   "platforms": {
     "bar_title": "Gestion des Autorisations API & Liaisons de Flux",

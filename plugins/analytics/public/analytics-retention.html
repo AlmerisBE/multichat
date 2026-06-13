@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Focal - Rétention d'Audience</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="/assets/analytics/css/analytics.css">
+</head>
+<body>
+    <div id="navbar-placeholder"></div>
+    <main class="main-content">
+        <div class="content-wrapper">
+            <div class="stats-bar">
+                <span class="stats-text" data-i18n="analytics.bar_title_retention">Rétention d'Audience</span>
+                <button id="onair-toggle" class="onair-btn">
+                    <span class="onair-indicator"></span><span class="onair-label" data-i18n="global.status_offline">HORS LIGNE</span>
+                </button>
+            </div>
+            
+            <div class="hub-card" style="text-align: center; padding: 60px 20px; max-width: none;">
+                <i class="bi bi-tools" style="font-size: 3rem; color: var(--almeris-bright); margin-bottom: 15px; display: inline-block;"></i>
+                <h3 data-i18n="analytics.wip_title">Module en construction</h3>
+                <p style="color: var(--text-muted);" data-i18n="analytics.wip_desc">L'algorithme d'analyse d'attrition et de retour d'audience est en cours d'élaboration.</p>
+            </div>
+        </div>
+    </main>
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="/js/AppCore.js?v=APP_VERSION"></script>
+    <script src="/assets/analytics/analytics-retention.js"></script>
+</body>
+</html>
