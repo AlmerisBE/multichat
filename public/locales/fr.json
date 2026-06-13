@@ -54,7 +54,8 @@
     "font_size": "Taille du texte :",
     "show_time": "Afficher l'heure",
     "filter_all": "Tous les messages",
-    "filter_platform": "Afficher {platform}"
+    "filter_platform": "Afficher {platform}",
+    "supported_stream": "A soutenu le stream !"
   },
   "viewers": {
     "total_active": "Total Actifs :",
@@ -151,7 +152,8 @@
     "action_untouchable": "Intouchable",
     "action_rehabilitate": "Réhabiliter",
     "action_ban": "Bannir",
-    "confirm_ban": "Voulez-vous vraiment bannir cet utilisateur ? Ses flux seront coupés."
+    "confirm_ban": "Voulez-vous vraiment bannir cet utilisateur ? Ses flux seront coupés.",
+    "not_provided": "Non renseigné"
   },
   "profile": {
     "bar_title": "Paramètres du profil",
@@ -180,5 +182,11 @@
     "setup_step_2": "2. Entrez le code à 6 chiffres pour valider :",
     "setup_token_placeholder": "000000",
     "btn_enable_totp": "Activer définitivement"
+  },
+  "time": {
+    "just_now": "À l'instant",
+    "mins_ago": "Il y a {m} min",
+    "hours_ago": "Il y a {h} h",
+    "days_ago": "Il y a {d} j"
   }
 }

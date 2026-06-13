@@ -21,7 +21,11 @@ document.addEventListener('DOMContentLoaded', async () => {
                 const date = appCore.time.formatDateTime(user.created_at);
                 const emailHtml = user.email ? `<div>✉️ ${user.email}</div>` : '';
                 const phoneHtml = user.phone ? `<div>📞 ${user.phone}</div>` : '';
-                const contactHtml = emailHtml || phoneHtml ? `${emailHtml}${phoneHtml}` : '<span style="color: gray; font-style: italic;">Non renseigné</span>';
+                
+                // ⚡ Traduction de la valeur vide
+                const contactHtml = emailHtml || phoneHtml 
+                    ? `${emailHtml}${phoneHtml}` 
+                    : `<span style="color: gray; font-style: italic;">${appCore.i18n.t('admin.not_provided')}</span>`;
 
                 const statusHtml = user.is_banned === 1 
                     ? `<span style="background: rgba(230,33,23,0.2); color: #ff4d4d; padding: 4px 8px; border-radius: 4px; font-size: 0.8rem; font-weight: bold;">${appCore.i18n.t('admin.status_banned')}</span>`

@@ -54,7 +54,8 @@
     "font_size": "Text size:",
     "show_time": "Show timestamps",
     "filter_all": "All Platforms Messages",
-    "filter_platform": "Only {platform} Messages"
+    "filter_platform": "Only {platform} Messages",
+    "supported_stream": "Supported the stream!"
   },
   "viewers": {
     "total_active": "Total Active:",
@@ -151,7 +152,8 @@
     "action_untouchable": "Untouchable",
     "action_rehabilitate": "Rehabilitate",
     "action_ban": "Ban",
-    "confirm_ban": "Are you sure you want to ban this user? Their streams will be instantly cut off."
+    "confirm_ban": "Are you sure you want to ban this user? Their streams will be instantly cut off.",
+    "not_provided": "Not provided"
   },
   "profile": {
     "bar_title": "Profile Settings",
@@ -180,5 +182,11 @@
     "setup_step_2": "2. Enter the 6-digit code to validate:",
     "setup_token_placeholder": "000000",
     "btn_enable_totp": "Enable Permanently"
+  },
+  "time": {
+    "just_now": "Just now",
+    "mins_ago": "{m} mins ago",
+    "hours_ago": "{h} hours ago",
+    "days_ago": "{d} days ago"
   }
 }

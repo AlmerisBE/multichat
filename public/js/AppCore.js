@@ -55,10 +55,13 @@ class TimeManager {
         const hours = Math.floor(minutes / 60);
         const days = Math.floor(hours / 24);
 
-        if (minutes === 0) return "À l'instant";
-        if (minutes < 60) return `Il y a ${minutes} min`;
-        if (hours < 24) return `Il y a ${hours} h`;
-        return `Il y a ${days} j`;
+        // Récupération sécurisée du moteur de traduction
+        const t = window.appCore && window.appCore.i18n ? window.appCore.i18n.t.bind(window.appCore.i18n) : (k) => k;
+
+        if (minutes === 0) return t('time.just_now') !== '[time.just_now]' ? t('time.just_now') : "À l'instant";
+        if (minutes < 60) return (t('time.mins_ago') !== '[time.mins_ago]' ? t('time.mins_ago') : `Il y a {m} min`).replace('{m}', minutes);
+        if (hours < 24) return (t('time.hours_ago') !== '[time.hours_ago]' ? t('time.hours_ago') : `Il y a {h} h`).replace('{h}', hours);
+        return (t('time.days_ago') !== '[time.days_ago]' ? t('time.days_ago') : `Il y a {d} j`).replace('{d}', days);
     }
 }
 

@@ -155,7 +155,8 @@ appCore.socket.on('chat-message', (msg) => {
             textContainer.textContent = msg.text;
             textContainer.className = 'msg-text highlight-text-box';
         } else {
-            textContainer.textContent = "A soutenu le stream !";
+            // ⚡ Traduction dynamique du soutien sans message
+            textContainer.textContent = appCore.i18n.t('chat.supported_stream');
             textContainer.className = 'msg-text highlight-text-empty';
         }
     } else {
