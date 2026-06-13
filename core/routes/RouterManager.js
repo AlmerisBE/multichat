@@ -25,7 +25,12 @@ class RouterManager {
         // Fournit le manifeste UI global (Core + Plugins) au Front-end
         this.router.get('/api/app/manifest', this._isAuthenticated, (req, res) => {
             const uiManifest = [
-                { id: 'home', name: 'Accueil', icon: '🏠', path: '/', hideCard: true }
+                { id: 'home', name: 'Accueil', icon: '🏠', path: '/', hideCard: true, category: 'root', order: 1 },
+                { id: 'admin', name: 'Modération', icon: '👮', path: '/admin', hideCard: true, requiredPermission: 'view_users', category: 'Administration', order: 1 },
+                { id: 'superadmin', name: 'Rôles et autorisations', icon: '👑', path: '/superadmin', hideCard: true, requiredPermission: '*', category: 'Administration', order: 2 },
+                { id: 'profile-info', name: 'Mes coordonnées', icon: '👤', path: '/profile', hideCard: true, category: 'Mon compte', order: 1 },
+                { id: 'profile-pwd', name: 'Mon mot de passe', icon: '🔒', path: '/profile#password-form', hideCard: true, category: 'Mon compte', order: 2 },
+                { id: 'logout', name: 'Déconnexion', icon: '🚪', path: '#', hideCard: true, category: 'Mon compte', order: 3 }
             ];
 
             this.context.pluginManager.plugins.forEach(p => {
@@ -36,9 +41,10 @@ class RouterManager {
             });
 
             uiManifest.push({
-                id: 'platforms', name: 'Intégrations API', icon: '🔑', path: '/platforms',
+                id: 'platforms', name: 'Comptes liés', icon: '🔑', path: '/platforms',
                 description: 'Associez ou déconnectez vos comptes de streaming Twitch et YouTube et activez la conformité RGPD de collecte.',
-                actionText: 'Gérer les clés'
+                actionText: 'Gérer les clés',
+                category: 'Réglages', order: 2
             });
 
             res.json(uiManifest);

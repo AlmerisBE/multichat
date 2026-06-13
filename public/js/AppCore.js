@@ -148,8 +148,6 @@ class AppCore {
      */
     async _loadNavbar() {
         const placeholder = document.getElementById('navbar-placeholder');
-        
-        // Si aucun emplacement n'est prévu ou si on est dans OBS, on annule
         if (!placeholder || document.body.classList.contains('obs-mode')) return;
 
         try {
@@ -159,13 +157,11 @@ class AppCore {
             const html = await response.text();
             placeholder.innerHTML = html;
 
-            // 1. Récupération simultanée du Manifeste UI et des permissions de l'utilisateur
             const [uiRes, permRes] = await Promise.all([
                 fetch('/api/app/manifest'),
                 fetch('/api/auth/permissions').catch(() => null)
             ]);
 
-            // Extraction des permissions
             let userPermissions = [];
             if (permRes && permRes.ok) {
                 const rbacData = await permRes.json();
@@ -173,51 +169,69 @@ class AppCore {
             }
             const isSuperAdmin = userPermissions.includes('*');
 
-            // 2. Traitement des liens "statiques" injectés en dur dans navbar.html (ex: Sécurité RBAC)
-            document.querySelectorAll('[data-permission]').forEach(el => {
-                const requiredPermission = el.getAttribute('data-permission');
-                if (isSuperAdmin || userPermissions.includes(requiredPermission)) {
-                    el.style.display = ''; 
-                } else {
-                    el.remove(); 
-                }
-            });
-
-            // 3. Génération dynamique des liens des modules/plugins
             if (uiRes.ok) {
                 this.uiManifest = await uiRes.json();
-                
                 const navContainer = placeholder.querySelector('nav');
-                const logoutBtn = document.getElementById('logout-btn');
+                navContainer.innerHTML = ''; // Sécurité : on s'assure que le conteneur est vide
+                
                 const currentPath = window.location.pathname;
+                const currentHash = window.location.hash;
 
-                this.uiManifest.forEach(item => {
-                    // ⚡ VÉRIFICATION RBAC : Si le manifeste du module exige une permission que l'utilisateur n'a pas, on passe au module suivant
+                // 1. Filtrage strict (RBAC)
+                const allowedItems = this.uiManifest.filter(item => {
                     if (item.requiredPermission && !isSuperAdmin && !userPermissions.includes(item.requiredPermission)) {
-                        return; // Ignore l'injection de cet élément HTML
+                        return false;
                     }
-
-                    const a = document.createElement('a');
-                    a.href = item.path;
-                    a.className = 'nav-link';
-                    a.setAttribute('data-path', item.path);
-                    a.innerHTML = `${item.icon} ${item.name}`;
-                    
-                    if (item.path === currentPath) {
-                        a.style.borderColor = 'var(--almeris-bright)';
-                        a.style.color = '#fff';
-                    }
-                    
-                    navContainer.insertBefore(a, logoutBtn);
+                    return true;
                 });
-            }
 
-            // Câblage du bouton de déconnexion injecté
-            this.logoutBtn = document.getElementById('logout-btn');
-            if (this.logoutBtn) {
-                this.logoutBtn.addEventListener('click', (e) => {
-                    e.preventDefault();
-                    this.handleLogout();
+                // 2. L'ordre absolu d'affichage des catégories demandé
+                const categories = ['root', 'Outils en direct', 'Réglages', 'Statistiques', 'Administration', 'Mon compte'];
+
+                // 3. Rendu
+                categories.forEach(cat => {
+                    const items = allowedItems.filter(i => i.category === cat).sort((a, b) => a.order - b.order);
+                    
+                    if (items.length > 0) {
+                        // Injection du titre de catégorie (sauf pour root/Accueil)
+                        if (cat !== 'root') {
+                            const catLabel = document.createElement('div');
+                            catLabel.className = 'nav-category';
+                            catLabel.textContent = cat;
+                            navContainer.appendChild(catLabel);
+                        }
+
+                        // Injection des liens
+                        items.forEach(item => {
+                            const a = document.createElement('a');
+                            a.href = item.path;
+                            a.className = 'nav-link';
+                            a.setAttribute('data-path', item.path);
+                            a.innerHTML = `${item.icon} ${item.name}`;
+
+                            // Cas spécial pour le bouton Déconnexion
+                            if (item.id === 'logout') {
+                                a.id = 'logout-btn';
+                                this.logoutBtn = a;
+                                a.addEventListener('click', (e) => {
+                                    e.preventDefault();
+                                    this.handleLogout();
+                                });
+                            } else {
+                                // Surbrillance active
+                                const itemPath = item.path.split('#')[0];
+                                const itemHash = item.path.split('#')[1] ? '#' + item.path.split('#')[1] : '';
+                                
+                                if (itemPath === currentPath) {
+                                    if (!itemHash || itemHash === currentHash) {
+                                        a.style.borderColor = 'var(--almeris-bright)';
+                                        a.style.color = '#fff';
+                                    }
+                                }
+                            }
+                            navContainer.appendChild(a);
+                        });
+                    }
                 });
             }
         } catch (err) {

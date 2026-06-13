@@ -53,13 +53,10 @@ class ViewersPlugin extends BasePlugin {
 
     getManifest() {
         return {
-            id: 'viewers',
-            name: 'Spectateurs Actifs',
-            icon: '👥',
-            path: '/viewers',
+            id: 'viewers', name: 'Spectateurs Actifs', icon: '👥', path: '/viewers',
             description: 'Consultez la liste centralisée des spectateurs connectés sur vos différents chats avec option de recherche instantanée.',
-            actionText: 'Consulter la liste',
-            requiredPermission: 'basic_features'
+            actionText: 'Consulter la liste', requiredPermission: 'basic_features',
+            category: 'Outils en direct', order: 2
         };
     }
 }

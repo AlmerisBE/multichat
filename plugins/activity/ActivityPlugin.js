@@ -39,13 +39,10 @@ class ActivityPlugin extends BasePlugin {
 
     getManifest() {
         return {
-            id: 'activity',
-            name: "Flux d'Activité",
-            icon: '🔔',
-            path: '/activity',
+            id: 'activity', name: "Flux d'Activité", icon: '🔔', path: '/activity',
             description: "Suivez l'historique persistant des abonnements, dons, Cheers et récompenses de points de chaîne de vos streams.",
-            actionText: 'Ouvrir le flux',
-            requiredPermission: 'basic_features' // Masquage Front-end
+            actionText: 'Ouvrir le flux', requiredPermission: 'basic_features',
+            category: 'Outils en direct', order: 3
         };
     }
 }

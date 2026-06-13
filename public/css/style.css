@@ -132,24 +132,25 @@ h1 {
     border-color: rgba(255, 255, 255, 0.1);
 }
 
-/* Bouton de déconnexion à la suite du menu avec séparateur */
+/* Titres des catégories du menu */
+.nav-category {
+    font-family: 'Exo', sans-serif;
+    font-size: 0.75rem;
+    color: rgba(255, 255, 255, 0.4);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-top: 15px;
+    margin-bottom: 4px;
+    padding-left: 10px;
+    font-weight: 800;
+}
+
+/* Bouton de déconnexion (Simplifié) */
 #logout-btn {
-    margin-top: 40px;
-    position: relative;
+    margin-top: 10px;
     border: 1px solid rgba(255, 77, 77, 0.2);
     color: #ff4d4d;
     background: rgba(255, 77, 77, 0.02);
-}
-
-/* Filet visuel (séparateur) au-dessus du bouton */
-#logout-btn::before {
-    content: '';
-    position: absolute;
-    top: -24px;
-    left: 5%;
-    right: 5%;
-    height: 1px;
-    background: var(--border-subtle);
 }
 
 #logout-btn:hover {
