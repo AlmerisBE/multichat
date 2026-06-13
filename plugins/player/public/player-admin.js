@@ -52,9 +52,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 clone.querySelector('.card-name').textContent = config.name;
                 
                 // Formater l'affichage des sources actives
+                // Formater l'affichage des sources actives
                 const sources = [];
                 if (config.twitch_channel) sources.push(`Twitch (${config.twitch_channel})`);
                 if (config.youtube_playlist_id) sources.push(`YouTube (Playlist)`);
+                
                 clone.querySelector('.card-sources').textContent = `${appCore.i18n.t('player.sources_label')} ${sources.join(' & ') || 'Aucune'}`;
 
                 // Génération de l'URL absolue du widget public pour OBS

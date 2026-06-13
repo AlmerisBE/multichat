@@ -94,7 +94,9 @@
     "type_redeem": "Points de Chaîne",
     "type_superchat": "Super Chat",
     "type_live_online": "Flux en Ligne",
-    "type_live_offline": "Flux hors Ligne"
+    "type_live_offline": "Flux hors Ligne",
+    "TYPE_LIVE_ONLINE": "Flux en Ligne",
+    "TYPE_LIVE_OFFLINE": "Flux hors Ligne"
   },
   "player": {
     "bar_title": "Gestion des Régies Média & Écrans d'Intermède OBS",
@@ -109,6 +111,7 @@
     "active_title": "Vos régies actives",
     "empty_list": "Aucune régie configurée pour le moment.",
     "sources_label": "Sources actives :",
+    "sources_config_label": "Sources actives :",
     "btn_copy": "Copier le lien",
     "btn_copied": "Copié !",
     "btn_delete": "Supprimer",

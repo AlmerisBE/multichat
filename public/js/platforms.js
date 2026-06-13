@@ -1,11 +1,13 @@
 document.addEventListener("DOMContentLoaded", async () => {
-    // ⚡ On attend que AppCore ait fini de télécharger le Manifeste depuis le serveur
+    // ⚡ SÉCURITÉ : On attend que AppCore ait terminé l'amorçage complet (y compris i18n)
     await appCore.isReady;
 
     const grid = document.getElementById('platform-grid');
     const template = document.getElementById('platform-card-template');
 
-    // ⚡ BOUCLE AGNOSTIQUE : On itère sur le dictionnaire fourni par le backend
+    if (!grid || !template) return;
+
+    // Boucle agnostique sur le dictionnaire fourni par le backend
     for (const [platformId, config] of Object.entries(appCore.platforms)) {
         
         // 1. Clonage du squelette HTML
@@ -26,6 +28,9 @@ document.addEventListener("DOMContentLoaded", async () => {
         card.querySelector('.platform-auth-btn').id = `auth-btn-${platformId}`;
         card.querySelector('.platform-disconnect-btn').id = `disconnect-btn-${platformId}`;
 
+        // ⚡ Traduction à la volée du contenu cloné avant injection
+        appCore.i18n.translateDOM(card);
+
         // 4. Ajout au DOM
         grid.appendChild(clone);
 
@@ -43,6 +48,8 @@ window.refreshPlatformRow = async function (platform) {
     const authBtn = document.getElementById(`auth-btn-${platform}`);
     const disconnectBtn = document.getElementById(`disconnect-btn-${platform}`);
 
+    if (!statusBadge || !toggleInput || !authBtn || !disconnectBtn) return;
+
     try {
         const response = await fetch(`/api/platforms/status/${platform}`);
         const data = await response.json();
@@ -50,12 +57,25 @@ window.refreshPlatformRow = async function (platform) {
         if (data.hasTokens) {
             statusBadge.textContent = appCore.i18n.t('platforms.status_connected');
             statusBadge.className = "status-indicator-badge status-connected";
+            
+            toggleInput.disabled = false;
+            toggleInput.checked = data.isEnabled;
+
             authBtn.textContent = appCore.i18n.t('platforms.btn_refresh');
+            authBtn.onclick = () => openOAuthPopup(platform);
+            
             disconnectBtn.classList.remove('hidden');
+            disconnectBtn.onclick = () => disconnectPlatform(platform);
         } else {
             statusBadge.textContent = appCore.i18n.t('platforms.status_disconnected');
             statusBadge.className = "status-indicator-badge status-disconnected";
+            
+            toggleInput.disabled = true;
+            toggleInput.checked = false;
+
             authBtn.textContent = appCore.i18n.t('platforms.btn_connect');
+            authBtn.onclick = () => openOAuthPopup(platform);
+            
             disconnectBtn.classList.add('hidden');
         }
 
@@ -100,13 +120,15 @@ function openOAuthPopup(platform) {
  * ⚡ Supprime purement les identifiants via l'API REST
  */
 async function disconnectPlatform(platform) {
-    if (!confirm(`Êtes-vous sûr de vouloir déconnecter et oublier Focal sur ${platform.toUpperCase()} ?`)) return;
+    const confirmMsg = appCore.i18n.t('platforms.confirm_remove').replace('{platform}', platform.toUpperCase());
+    if (!confirm(confirmMsg)) return;
     
     try {
         const response = await fetch(`/api/platforms/${platform}`, { method: 'DELETE' });
         if (response.ok) {
-            appCore.showToast(`Liaison ${platform.toUpperCase()} supprimée.`);
-            refreshPlatformRow(platform); // Rafraîchissement visuel instantané
+            const toastMsg = appCore.i18n.t('platforms.toast_remove_success').replace('{platform}', platform.toUpperCase());
+            appCore.showToast(toastMsg);
+            refreshPlatformRow(platform);
         }
     } catch (e) {
         console.error("Erreur de déconnexion", e);
