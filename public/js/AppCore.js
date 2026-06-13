@@ -5,20 +5,33 @@
 class TimeManager {
     parse(input) {
         if (!input) return new Date();
+        
         // Cas 1 : Timestamp numérique (ex: Socket.io / Date.now())
         if (typeof input === 'number') return new Date(input);
 
         // Cas 2 : Chaîne brute SQLite (ex: "2026-06-12 18:50:00")
         if (typeof input === 'string') {
             let isoStr = input.trim();
+            
+            // Remplacement de l'espace par le T de la norme ISO
             if (isoStr.includes(' ') && !isoStr.includes('T')) {
                 isoStr = isoStr.replace(' ', 'T');
             }
+            
             // Sécurité : On force le tag UTC 'Z' si aucun fuseau n'est déclaré
             if (!isoStr.endsWith('Z') && !isoStr.match(/[+\-]\d{2}:\d{2}$/)) {
                 isoStr += 'Z';
             }
-            return new Date(isoStr);
+            
+            const finalDate = new Date(isoStr);
+            
+            // 🐛 DEBUG LOGS : Visibles en faisant F12 (Console) sur ton navigateur
+            console.log(`[TimeManager DEBUG]`);
+            console.log(` ├─ Entrée BDD brute   : "${input}"`);
+            console.log(` ├─ Chaîne ISO générée : "${isoStr}"`);
+            console.log(` └─ Résultat Navigateur:`, finalDate.toString());
+            
+            return finalDate;
         }
         return new Date(input);
     }
