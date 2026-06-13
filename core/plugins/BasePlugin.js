@@ -10,7 +10,7 @@ class BasePlugin {
     }
 
     // A brancher sur Express
-    registerRoutes(router, isAuthenticated) {}
+    registerRoutes(router, isAuthenticated, requirePermission) {}
     
     // A brancher à la connexion d'un nouvel onglet
     registerSocket(socket, userId) {}

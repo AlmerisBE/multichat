@@ -1,7 +1,6 @@
 const BasePlugin = require('../../core/plugins/BasePlugin');
 const express = require('express');
 const path = require('path');
-const requirePermission = require('../../core/auth/rbac'); // ⚡ NOUVEAU
 
 class ChatPlugin extends BasePlugin {
     constructor(context) {
@@ -11,7 +10,7 @@ class ChatPlugin extends BasePlugin {
         });
     }
     
-    registerRoutes(router, isAuthenticated) {
+    registerRoutes(router, isAuthenticated, requirePermission) {
         router.use('/assets/chat', express.static(path.join(__dirname, 'public')));
         // Protection de la route
         router.get('/chat', isAuthenticated, requirePermission('basic_features'), (req, res) => res.sendFile(path.join(__dirname, 'public/chat.html')));

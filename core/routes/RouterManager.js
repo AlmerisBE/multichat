@@ -1,5 +1,6 @@
 const express = require('express');
 const path = require('path');
+const requirePermission = require('../auth/rbac');
 
 class RouterManager {
     constructor(context) {
@@ -8,7 +9,7 @@ class RouterManager {
         this._setupCoreRoutes();
         
         // Injection des routes des plugins
-        this.context.pluginManager.registerRoutes(this.router, this._isAuthenticated);
+        this.context.pluginManager.registerRoutes(this.router, this._isAuthenticated, requirePermission);
     }
 
     _isAuthenticated = (req, res, next) => {

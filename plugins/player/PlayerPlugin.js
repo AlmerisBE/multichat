@@ -1,10 +1,9 @@
 const BasePlugin = require('../../core/plugins/BasePlugin');
 const express = require('express');
 const path = require('path');
-const requirePermission = require('../../core/auth/rbac'); // ⚡ NOUVEAU
 
 class PlayerPlugin extends BasePlugin {
-    registerRoutes(router, isAuthenticated) {
+    registerRoutes(router, isAuthenticated, requirePermission) {
         router.use('/assets/player', express.static(path.join(__dirname, 'public')));
         
         // --- 🔒 API Admin & Vue (PROTÉGÉES) ---

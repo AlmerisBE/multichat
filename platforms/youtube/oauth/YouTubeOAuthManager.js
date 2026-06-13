@@ -4,7 +4,7 @@ const Logger = require('../../../core/utils/Logger');
 
 class YouTubeOAuthManager extends BaseOAuthPlatform {
     constructor(config) {
-        super('youtube', config, {
+        super('youtube', config, context, {
             clientId: process.env.YOUTUBE_CLIENT_ID,
             clientSecret: process.env.YOUTUBE_CLIENT_SECRET,
             redirectUri: 'https://multichat.home.almeris.net/auth/youtube/callback',
@@ -39,8 +39,7 @@ class YouTubeOAuthManager extends BaseOAuthPlatform {
             try {
                 // Note : Pour le multi-utilisateur global, il faudra lier l'ID utilisateur ici.
                 // Par défaut, on met à jour les tokens de la session active.
-                const db = require('../../../core/database/DatabaseManager');
-                await db.saveTokens(1, 'youtube', this.tokens);
+                await this.context.db.saveTokens(1, 'youtube', this.tokens);
                 Logger.info("[YOUTUBE-OAUTH] 💾 Nouveau jeton sauvegardé avec succès en base SQLite.");
             } catch (err) {
                 Logger.error("[YOUTUBE-OAUTH] Échec de la sauvegarde du jeton rafraîchi :", err.message);
@@ -69,9 +68,7 @@ class YouTubeOAuthManager extends BaseOAuthPlatform {
             this.tokens = tokens;
             this.oauth2Client.setCredentials(tokens);
 
-            const db = require('../../../core/database/DatabaseManager');
-            // 🔒 RECTIFIÉ : Liaison étanche avec l'ID utilisateur
-            await db.saveTokens(userId, 'youtube', tokens);
+            await this.context.db.saveTokens(userId, 'youtube', tokens);
             
             Logger.info(`[YOUTUBE-OAUTH] ✅ Authentification Google OAuth validée pour l'utilisateur ${userId}`);
             return true;

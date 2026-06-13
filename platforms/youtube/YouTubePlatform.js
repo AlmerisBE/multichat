@@ -9,7 +9,7 @@ class YouTubePlatform extends BasePlatform {
     constructor(config, context, userId = null) {
         super('youtube', config, context, userId);
 
-        this.oauthManager = new YouTubeOAuthManager(config);
+        this.oauthManager = new YouTubeOAuthManager(config, this.context);
         this.apiClient = new YouTubeApiClient(this.userId, this.oauthManager);
         this.eventManager = new YouTubeEventManager(config, this.oauthManager, this.apiClient, (type, payload) => this._handleSubManagerEvents(type, payload));
         this.analyticsManager = new YouTubeAnalyticsManager(this.userId, this.apiClient);

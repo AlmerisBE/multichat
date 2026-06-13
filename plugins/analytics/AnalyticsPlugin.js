@@ -2,7 +2,6 @@ const BasePlugin = require('../../core/plugins/BasePlugin');
 const Logger = require('../../core/utils/Logger');
 const express = require('express');
 const path = require('path');
-const requirePermission = require('../../core/auth/rbac');
 
 class AnalyticsPlugin extends BasePlugin {
     constructor(context) {
@@ -92,7 +91,7 @@ class AnalyticsPlugin extends BasePlugin {
     /**
      * ⚡ EXPOSITION DES INTERFACES ET ROUTAGES DU MODULE
      */
-    registerRoutes(router, isAuthenticated) {
+    registerRoutes(router, isAuthenticated, requirePermission) {
         router.use('/assets/analytics', express.static(path.join(__dirname, 'public')));
         
         const renderHtml = (fileName) => {

@@ -1,12 +1,11 @@
 const BasePlatform = require('../platforms/BasePlatform');
 const express = require('express');
 const path = require('path');
-const db = require('../database/DatabaseManager');
 const Logger = require('../utils/Logger');
 
 class BaseOAuthPlatform extends BasePlatform {
     constructor(name, config, oauthOptions) {
-        super(name, config);
+        super(name, config, context);
         this.tokens = null;
         
         // Configuration normalisée
@@ -87,7 +86,7 @@ class BaseOAuthPlatform extends BasePlatform {
             if (!req.session || !req.session.userId) return res.status(401).send("Non autorisé.");
             try {
                 const userId = req.session.userId;
-                await db.deleteTokens(userId, this.name);
+                await this.context.db.deleteTokens(userId, this.name);
                 
                 // ⚡ On notifie le PlatformManager de couper la machine de cet utilisateur
                 this.emit('oauth_force_disconnect', userId); 

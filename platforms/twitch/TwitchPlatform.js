@@ -10,7 +10,7 @@ class TwitchPlatform extends BasePlatform {
     constructor(config, context, userId = null) {
         super('twitch', config, context, userId);
         
-        this.oauthManager = new TwitchOAuthManager(config);
+        this.oauthManager = new TwitchOAuthManager(config, this.context);
         this.apiClient = new TwitchApiClient(this.userId, this.oauthManager); // ⚡ Instanciation
         
         // On passe apiClient à l'EventManager qui le passera à l'EventSub

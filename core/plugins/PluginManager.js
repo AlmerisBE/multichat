@@ -21,8 +21,8 @@ class PluginManager {
         }
     }
 
-    registerRoutes(router, isAuthenticated) {
-        this.plugins.forEach(p => p.registerRoutes(router, isAuthenticated));
+    registerRoutes(router, isAuthenticated, requirePermission) {
+        this.plugins.forEach(p => p.registerRoutes(router, isAuthenticated, requirePermission));
     }
 
     registerSocket(socket, userId) {

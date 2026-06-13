@@ -1,7 +1,6 @@
 const BasePlugin = require('../../core/plugins/BasePlugin');
 const express = require('express');
 const path = require('path');
-const requirePermission = require('../../core/auth/rbac'); // ⚡ NOUVEAU
 
 class ViewersPlugin extends BasePlugin {
     constructor(context) {
@@ -22,7 +21,7 @@ class ViewersPlugin extends BasePlugin {
         return this.activeViewersDB.get(userId);
     }
 
-    registerRoutes(router, isAuthenticated) {
+    registerRoutes(router, isAuthenticated, requirePermission) {
         router.use('/assets/viewers', express.static(path.join(__dirname, 'public')));
         // Protection de la route
         router.get('/viewers', isAuthenticated, requirePermission('basic_features'), (req, res) => res.sendFile(path.join(__dirname, 'public/viewers.html')));

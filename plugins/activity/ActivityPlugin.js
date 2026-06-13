@@ -1,7 +1,6 @@
 const BasePlugin = require('../../core/plugins/BasePlugin');
 const express = require('express');
 const path = require('path');
-const requirePermission = require('../../core/auth/rbac'); // ⚡ NOUVEAU
 
 class ActivityPlugin extends BasePlugin {
     constructor(context) {
@@ -15,7 +14,7 @@ class ActivityPlugin extends BasePlugin {
         });
     }
     
-    registerRoutes(router, isAuthenticated) {
+    registerRoutes(router, isAuthenticated, requirePermission) {
         router.use('/assets/activity', express.static(path.join(__dirname, 'public')));
         // Protection de la route par la permission 'basic_features'
         router.get('/activity', isAuthenticated, requirePermission('basic_features'), (req, res) => res.sendFile(path.join(__dirname, 'public/activity.html')));
