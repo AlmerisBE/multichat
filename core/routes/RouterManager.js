@@ -56,6 +56,7 @@ class RouterManager {
         this.router.use('/css', express.static(path.join(__dirname, '../../public/css')));
         this.router.use('/js', express.static(path.join(__dirname, '../../public/js')));
         this.router.use('/components', express.static(path.join(__dirname, '../../public/components')));
+        this.router.use('/fonts', express.static(path.join(__dirname, '../../public/fonts')));
 
         // Montage dynamique des dossiers publics des plateformes
         const fs = require('fs');
