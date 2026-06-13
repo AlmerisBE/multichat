@@ -2,6 +2,8 @@ const bcrypt = require('bcrypt');
 const db = require('../database/DatabaseManager');
 const { authenticator } = require('otplib');
 const qrcode = require('qrcode');
+const crypto = require('crypto');
+const mailer = require('../utils/Mailer');
 
 module.exports = (router, context, isAuthenticated) => {
     // 1. Lire le profil
