@@ -1,5 +1,3 @@
-// plugins/analytics/public/analytics.js
-
 document.addEventListener('DOMContentLoaded', async () => {
     await appCore.isReady; 
 
@@ -8,6 +6,22 @@ document.addEventListener('DOMContentLoaded', async () => {
     let chartInstance = null;
     let globalChartInstance = null;
     let globalStats = [];
+
+    // ⚡ NOUVEAU : Fonction universelle et blindée pour forcer l'interprétation UTC
+    function parseSQLiteDate(dateInput) {
+        if (!dateInput) return new Date();
+        if (typeof dateInput === 'number') return new Date(dateInput);
+        
+        let safeStr = String(dateInput);
+        // Transforme "2026-06-12 18:50:00" en "2026-06-12T18:50:00Z"
+        if (safeStr.includes(' ') && !safeStr.includes('T')) {
+            safeStr = safeStr.replace(' ', 'T');
+        }
+        if (!safeStr.endsWith('Z')) {
+            safeStr += 'Z';
+        }
+        return new Date(safeStr);
+    }
 
     // 1. Chargement de l'historique des sessions
     async function loadSessions() {
@@ -23,10 +37,9 @@ document.addEventListener('DOMContentLoaded', async () => {
             }
 
             sessions.forEach(s => {
-                // ⚡ On s'assure d'instancier un objet Date valide (le navigateur l'interprétera sur son fuseau local)
-                const startObj = new Date(s.start_time.replace(' ', 'T') + 'Z');
+                // ⚡ On passe par notre parseur blindé
+                const startObj = parseSQLiteDate(s.start_time);
                 
-                // Formatage de la date de base (S'adaptera automatiquement au fuseau du client)
                 const weekday = startObj.toLocaleDateString(navigator.language, { weekday: 'long' });
                 const capitalizedWeekday = weekday.charAt(0).toUpperCase() + weekday.slice(1);
                 const dateStr = startObj.toLocaleDateString(navigator.language, { day: '2-digit', month: '2-digit', year: 'numeric' });
@@ -35,7 +48,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 let timingInfo = `${startTimeStr} (En cours...)`;
 
                 if (s.end_time) {
-                    const endObj = new Date(s.end_time.replace(' ', 'T') + 'Z');
+                    const endObj = parseSQLiteDate(s.end_time); // ⚡ Idem ici
                     const endTimeStr = endObj.toLocaleTimeString(navigator.language, { hour: '2-digit', minute: '2-digit' });
                     
                     const diffMs = Math.max(0, endObj - startObj);
@@ -55,23 +68,17 @@ document.addEventListener('DOMContentLoaded', async () => {
                 selector.appendChild(option);
             });
 
-            // Charge les données de la première session par défaut
             loadSessionData(sessions[0].id);
-
-        } catch (e) {
-            console.error("Erreur de chargement des sessions", e);
-        }
+        } catch (e) { console.error("Erreur de chargement des sessions", e); }
     }
 
-    // 2. Chargement des métriques d'une session (Graphique linéaire classique)
+    // 2. Chargement des métriques d'une session
     async function loadSessionData(sessionId) {
         try {
             const res = await fetch(`/api/analytics/sessions/${sessionId}`);
             const metrics = await res.json();
             renderDashboard(metrics);
-        } catch (e) {
-            console.error("Erreur de chargement des métriques", e);
-        }
+        } catch (e) { console.error("Erreur de chargement des métriques", e); }
     }
 
     function renderDashboard(metrics) {
@@ -85,8 +92,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         const datasetsByPlatform = {};
 
         metrics.forEach(m => {
-            // ⚡ Le timestamp de la BDD est converti à la volée selon l'horloge locale du PC client
-            const timeLabel = new Date(m.timestamp.replace(' ', 'T') + 'Z').toLocaleTimeString(navigator.language, { hour: '2-digit', minute: '2-digit' });
+            // ⚡ Conversion dynamique des étiquettes de l'axe X (Graphique)
+            const dateObj = parseSQLiteDate(m.timestamp);
+            const timeLabel = dateObj.toLocaleTimeString(navigator.language, { hour: '2-digit', minute: '2-digit' });
             timestampsSet.add(timeLabel);
 
             totalMessages += m.messages_count;
@@ -128,7 +136,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         });
     }
 
-    // ⚡ Chargement et rendu du Graphique à Bulles
     async function loadGlobalStats() {
         try {
             const res = await fetch('/api/analytics/global');
@@ -141,13 +148,11 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (!globalStats || globalStats.length === 0) return;
         const metricType = metricSelector.value;
         
-        // Palette de couleurs dynamique si le jeu n'est pas identifié
         const colors = ['#00ffcc', '#9a22b8', '#ff007f', '#ffd700', '#00b893', '#ff4500', '#4169e1'];
         let colorIndex = 0;
         const gameData = {};
         let maxMetricValue = 0;
 
-        // Étape 1 : Trouver la valeur maximale pour normaliser la taille des bulles
         globalStats.forEach(s => {
             let val = 0;
             if (metricType === 'viewers') val = s.max_viewers || 0;
@@ -156,21 +161,20 @@ document.addEventListener('DOMContentLoaded', async () => {
             if (val > maxMetricValue) maxMetricValue = val;
         });
 
-        // Étape 2 : Construction des bulles
         globalStats.forEach(s => {
             if (!s.start_time) return;
-            const dateObj = new Date(s.start_time.replace(' ', 'T') + 'Z');
+            // ⚡ Calcul de la bulle avec notre parseur
+            const dateObj = parseSQLiteDate(s.start_time);
             
             const dayIndex = dateObj.getDay(); 
-            const adjustedDay = dayIndex === 0 ? 7 : dayIndex; // Conversion (Lundi = 1, Dimanche = 7)
-            const hour = dateObj.getHours();
+            const adjustedDay = dayIndex === 0 ? 7 : dayIndex;
+            const hour = dateObj.getHours(); // Sera automatiquement à l'heure locale (Bruxelles)
 
             let rawValue = 0;
             if (metricType === 'viewers') rawValue = s.max_viewers || 0;
             else if (metricType === 'messages') rawValue = s.total_messages || 0;
             else if (metricType === 'engagement') rawValue = s.max_viewers > 0 ? ((s.avg_chatters || 0) / s.max_viewers) * 100 : 0;
 
-            // Règle de 3 pour que la plus grosse bulle fasse 40px et la plus petite 5px
             let normalizedRadius = maxMetricValue > 0 ? (rawValue / maxMetricValue) * 35 : 5;
             normalizedRadius = Math.max(5, normalizedRadius);
 
@@ -179,19 +183,18 @@ document.addEventListener('DOMContentLoaded', async () => {
                 gameData[gameName] = {
                     label: gameName,
                     data: [],
-                    backgroundColor: colors[colorIndex % colors.length] + '99', // Légère transparence
+                    backgroundColor: colors[colorIndex % colors.length] + '99',
                     borderColor: colors[colorIndex % colors.length],
                     borderWidth: 2
                 };
                 colorIndex++;
             }
 
-            // ⚡ INVERSION X/Y EFFECTUÉE ICI
             gameData[gameName].data.push({
-                x: adjustedDay, // X = Jour
-                y: hour,        // Y = Heure
+                x: adjustedDay,
+                y: hour,        
                 r: normalizedRadius,
-                rawLabel: `${gameName} - Jour: ${dateObj.toLocaleDateString('fr-FR', {weekday: 'long'})}, ${hour}h00\nValeur: ${Math.round(rawValue)}`
+                rawLabel: `${gameName} - Jour: ${dateObj.toLocaleDateString(navigator.language, {weekday: 'long'})}, ${hour}h00\nValeur: ${Math.round(rawValue)}`
             });
         });
 
@@ -212,7 +215,6 @@ document.addEventListener('DOMContentLoaded', async () => {
                     }
                 },
                 scales: {
-                    // ⚡ INVERSION DES ÉCHELLES X ET Y ICI
                     x: { 
                         title: { display: false },
                         min: 0, max: 8,
@@ -236,11 +238,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         });
     }
 
-    // Écouteurs
     selector.addEventListener('change', (e) => { if (e.target.value) loadSessionData(e.target.value); });
     metricSelector.addEventListener('change', renderGlobalChart);
 
-    // Initialisation
     loadSessions();
     loadGlobalStats();
 });
