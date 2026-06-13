@@ -29,7 +29,7 @@ class RouterManager {
                 { id: 'admin', name: 'Modération', icon: '👮', path: '/admin', hideCard: true, requiredPermission: 'view_users', category: 'Administration', order: 1 },
                 { id: 'superadmin', name: 'Rôles et autorisations', icon: '👑', path: '/superadmin', hideCard: true, requiredPermission: '*', category: 'Administration', order: 2 },
                 { id: 'profile-info', name: 'Mes coordonnées', icon: '👤', path: '/profile', hideCard: true, category: 'Mon compte', order: 1 },
-                { id: 'profile-pwd', name: 'Mon mot de passe', icon: '🔒', path: '/profile#password-form', hideCard: true, category: 'Mon compte', order: 2 },
+                { id: 'security', name: 'Sécurité & Accès', icon: '🔒', path: '/security', hideCard: true, category: 'Mon compte', order: 2 },
                 { id: 'logout', name: 'Déconnexion', icon: '🚪', path: '#', hideCard: true, category: 'Mon compte', order: 3 }
             ];
 
@@ -91,11 +91,12 @@ class RouterManager {
             };
         };
 
-        // Pages HTML "Core" avec injection de version
+        // Pages HTML "Core" avec injection de version// Pages HTML "Core" avec injection de version
         this.router.get('/login', renderHtml(path.join(__dirname, '../../public/login.html')));
         this.router.get('/', this._isAuthenticated, renderHtml(path.join(__dirname, '../../public/index.html')));
         this.router.get('/platforms', this._isAuthenticated, renderHtml(path.join(__dirname, '../../public/platforms.html')));
         this.router.get('/profile', this._isAuthenticated, renderHtml(path.join(__dirname, '../../public/profile.html')));
+        this.router.get('/security', this._isAuthenticated, renderHtml(path.join(__dirname, '../../public/security.html')));
 
         // Injection des modules de domaine isolés
         require('../auth/authRoutes')(this.router, this.context, this._isAuthenticated);
