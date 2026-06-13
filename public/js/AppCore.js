@@ -4,8 +4,6 @@
  */
 class TimeManager {
     parse(input) {
-        console.log(`[TimeManager DEBUG]`);
-        console.log(` ├─ Entrée BDD brute   : "${input}"`);
         if (!input) return new Date();
         
         // Cas 1 : Timestamp numérique (ex: Socket.io / Date.now())
@@ -25,14 +23,7 @@ class TimeManager {
                 isoStr += 'Z';
             }
             
-            const finalDate = new Date(isoStr);
-            
-            console.log(`[TimeManager DEBUG]`);
-            console.log(` ├─ Entrée BDD brute   : "${input}"`);
-            console.log(` ├─ Chaîne ISO générée : "${isoStr}"`);
-            console.log(` └─ Résultat Navigateur:`, finalDate.toString());
-            
-            return finalDate;
+            return new Date(isoStr);
         }
         return new Date(input);
     }
