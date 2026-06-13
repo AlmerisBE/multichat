@@ -129,6 +129,12 @@ class AnalyticsPlugin extends BasePlugin {
             } catch (e) { res.status(500).json({ error: e.message }); }
         });
 
+        // API : Événements financiers et sociaux liés à une session précise
+        router.get('/api/analytics/sessions/:id/events', isAuthenticated, requirePermission('view_analytics'), async (req, res) => {
+            try { res.json(await this.context.db.getSessionEvents(req.params.id, req.session.userId)); }
+            catch (e) { res.status(500).json({ error: e.message }); }
+        });
+
         router.get('/api/analytics/global', isAuthenticated, requirePermission('view_analytics'), async (req, res) => {
             try { res.json(await this.context.db.getGlobalSessionStats(req.session.userId)); }
             catch (e) { res.status(500).json({ error: e.message }); }

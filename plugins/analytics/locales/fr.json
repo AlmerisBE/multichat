@@ -28,6 +28,12 @@
     "kpi_peak_velocity": "Vélocité Max (Msg/min)",
     "kpi_avg_velocity": "Vélocité Moyenne",
     "kpi_msg_per_chatter": "Ratio (Msg/Chatteur)",
-    "chart_velocity_y": "Messages par minute"
+    "chart_velocity_y": "Messages par minute",
+    "kpi_avg_conversion": "Conversion (Spectateur -> Chatteur)",
+    "kpi_revenue_events": "Interactions Monétisées",
+    "kpi_best_roi_game": "Meilleur Segment (ROI)",
+    "chart_viewers": "Spectateurs",
+    "chart_conversion_rate": "Taux de conversion (%)",
+    "chart_revenue": "Événements (Subs/Dons)"
   }
 }

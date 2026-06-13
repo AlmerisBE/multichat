@@ -611,6 +611,27 @@ class DatabaseManager {
         });
     }
 
+    getSessionEvents(sessionId, userId) {
+        return new Promise((resolve, reject) => {
+            // 1. On récupère les bornes temporelles de la session
+            this.db.get(`SELECT start_time, end_time FROM stream_sessions WHERE id = ?`, [sessionId], (err, session) => {
+                if (err) return reject(err);
+                if (!session) return resolve([]);
+                
+                // 2. On convertit en timestamps
+                const start = new Date(session.start_time).getTime();
+                const end = session.end_time ? new Date(session.end_time).getTime() : Date.now();
+                
+                // 3. On extrait tous les événements qui ont eu lieu entre ces deux bornes
+                const query = `SELECT * FROM stream_events WHERE user_id = ? AND timestamp >= ? AND timestamp <= ? ORDER BY timestamp ASC`;
+                this.db.all(query, [userId, start, end], (err, rows) => {
+                    if (err) reject(err);
+                    else resolve(rows || []);
+                });
+            });
+        });
+    }
+
     // Récupère les agrégats de toutes les sessions pour le graphique à bulles
     getGlobalSessionStats(userId) {
         return new Promise((resolve, reject) => {
