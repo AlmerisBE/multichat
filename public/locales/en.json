@@ -21,80 +21,39 @@
     "link_chat": "Combined Chat",
     "link_viewers": "Active Viewers",
     "link_activity": "Activity Feed",
-    "link_player": "OBS Control",
+    "link_player_admin": "OBS Control",
     "link_platforms": "Linked Accounts",
     "link_analytics": "Performances",
-    "link_moderation": "Moderation",
-    "link_rbac": "Roles & Permissions",
-    "link_profile": "My Details",
+    "link_admin": "Moderation",
+    "link_superadmin": "Roles & Permissions",
+    "link_profile_info": "My Details",
     "link_security": "Security & Access",
     "link_logout": "Sign Out"
   },
-  "login": {
-    "title": "Focal Almeris",
-    "subtitle": "Secure Supervision Console",
-    "email_label": "Email Address",
-    "email_placeholder": "you@example.com",
-    "username_label": "Username",
-    "username_placeholder": "Your username",
-    "password_label": "Password",
-    "remember_me": "Remember me",
-    "btn_submit": "Enter the HUB",
-    "forgot_pwd": "Forgot password?",
-    "first_time": "First time here?",
-    "create_account": "Create an account"
-  },
-  "security": {
-    "bar_title": "Security Settings",
-    "password_title": "🔒 Password",
-    "current_password_label": "Current Password",
-    "new_password_label": "New Password",
-    "confirm_password_label": "Confirm New Password",
-    "btn_submit_password": "Update Password",
-    "totp_title": "📱 Two-Factor Authentication (2FA)",
-    "totp_description": "Protect your account using Google Authenticator or Authy.",
-    "btn_setup_totp": "Configure 2FA",
-    "btn_disable_totp": "Disable 2FA",
-    "setup_step_1": "1. Scan this QR code with your authenticator app:",
-    "setup_manual_key": "Or enter this key manually:",
-    "setup_step_2": "2. Enter the 6-digit code to validate:",
-    "setup_token_placeholder": "000000",
-    "btn_enable_totp": "Enable Permanently"
-  },
-  "profile": {
-    "bar_title": "Profile Settings",
-    "title": "👤 Personal Information",
-    "avatar_label": "Avatar (Image)",
-    "firstname_label": "First Name",
-    "lastname_label": "Last Name",
-    "email_label": "Email Address",
-    "phone_label": "Phone Number",
-    "btn_submit": "Save Changes",
-    "toast_email_pending": "Profile updated! A validation email has been sent to your new address (valid for 1 hour). Your old address remains active until then."
-  },
   "home": {
-    "bar_title": "Management Console & Stream Supervision"
+    "bar_title": "Management Console & Stream Supervision",
+    "desc_chat": "Aggregate and view all live chat messages from your connected platforms in real time.",
+    "desc_viewers": "Monitor active viewer counts and analyze interaction levels across all streams.",
+    "desc_activity": "Track subscriptions, channel point redemptions, alerts, and live stream events instantly.",
+    "desc_player_admin": "Dynamically manage and distribute your media clips and scenes into your OBS widgets.",
+    "desc_analytics": "Analyze the performance of your past broadcasts (viewers, retention, chat velocity).",
+    "desc_platforms": "Link or disconnect your Twitch and YouTube streaming accounts and enable GDPR compliance.",
+    "desc_admin": "List of accounts registered on the platform. Personal contact details are partially hidden.",
+    "desc_superadmin": "Check the boxes to modify user privileges in real time.",
+    "desc_profile_info": "Manage your personal information and your public avatar.",
+    "desc_security": "Configure your password and Two-Factor Authentication (2FA).",
+    "action_open": "Open Feed",
+    "action_manage": "Manage",
+    "action_reports": "View Reports",
+    "action_keys": "Manage Keys",
+    "action_view": "View"
   },
   "chat": {
     "bar_title": "Live Chat Feed",
     "panel_title": "Chat Display",
     "font_size": "Text size:",
-    "show_time": "Show timestamps"
-  },
-  "viewers": {
-    "total_active": "Total Active:",
-    "search_placeholder": "Search viewer...",
-    "engagement_tooltip": "Engagement rate: {rate}% (Calculated on {count} active chatters)"
-  },
-  "activity": {
-    "bar_title": "Recent Events & Interactions Feed",
-    "type_sub": "Subscription",
-    "type_sub_gift": "Gifted Subscription",
-    "type_cheer": "Bits / Cheers",
-    "type_redeem": "Channel Points",
-    "type_superchat": "Super Chat",
-    "type_live_online": "Stream Online",
-    "type_live_offline": "Stream Offline"
+    "show_time": "Show timestamps",
+    "filter_platform": "Show {platform}"
   },
   "player": {
     "bar_title": "OBS Media Control & BRB Intermission Screens",
@@ -109,24 +68,10 @@
     "active_title": "Your Active Controls",
     "empty_list": "No control configuration setup yet.",
     "sources_label": "Active Sources:",
-    "sources_config_label": "Active Sources:",
     "btn_copy": "Copy link",
     "btn_copied": "Copied!",
     "btn_delete": "Delete",
     "confirm_delete": "Permanently delete control configuration \"{name}\"?"
-  },
-  "platforms": {
-    "bar_title": "API Permissions & Stream Linking Management",
-    "description": "Enable API connection to allow Focal to fetch live chat alerts and messages from this platform.",
-    "toggle_label": "Enable polling",
-    "status_connected": "Linked",
-    "status_disconnected": "Inactive",
-    "btn_connect": "Link my account",
-    "btn_refresh": "Refresh link",
-    "btn_remove": "Remove",
-    "confirm_remove": "Are you sure you want to disconnect and unmitigate Focal from {platform}?",
-    "toast_remove_success": "{platform} link removed.",
-    "toast_connect_success": "{platform} link updated successfully!"
   },
   "analytics": {
     "bar_title": "Reports & Stream Analytics",
@@ -142,14 +87,24 @@
     "chart_legend_viewers": "Viewers ({platform})",
     "chart_axis_y_launch": "Session startup hour",
     "timing_live": " (Live now...)",
-    "bubble_tooltip": "{game} - Day: {day}, {hour}h00\nValue: {value}"
+    "bubble_tooltip": "{game} - Day: {day}, {hour}h00\nValue: {value}",
+    "axis_days": ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
+  },
+  "superadmin": {
+    "bar_title": "Super-Administrator Console — RBAC Access Control",
+    "matrix_title": "🛡️ Roles & Permissions Matrix",
+    "matrix_desc": "Check the boxes to modify user privileges in real time. The 'super-admin' system role cannot be altered.",
+    "th_role": "Role",
+    "th_view_users": "View Users",
+    "th_ban_users": "Ban Users",
+    "th_actions": "Actions",
+    "btn_save": "Save",
+    "action_untouchable": "Untouchable"
   },
   "admin": {
     "bar_title": "Account Management & Moderation",
     "title": "👥 User Directory",
     "description": "List of accounts registered on the platform. In compliance with GDPR, personal contact details are partially hidden for lower-ranking administrators.",
-    "rbac_title": "🛡️ Roles & Permissions Matrix",
-    "rbac_description": "Check the boxes to modify user privileges in real time. The 'super-admin' system role cannot be altered.",
     "th_id": "Identifier",
     "th_contact": "Contact",
     "th_role": "Role",
@@ -163,22 +118,15 @@
     "action_ban": "Ban",
     "confirm_ban": "Are you sure you want to ban this user? Their streams will be instantly cut off."
   },
-  "mail": {
-    "footer_automated": "This email was automatically sent by the Focal supervision system.",
-    "footer_copyright": "&copy; 2026 Almeris Multichat — Secure communication protocol.",
-    "reset_title": "Access Restoration",
-    "reset_subject": "🔑 Reset your Focal password",
-    "reset_p1": "Hello,",
-    "reset_p2": "A password reset request has been initiated for your Focal administrator account.",
-    "reset_p3": "To configure your new credentials and restore your access, please click the button below:",
-    "reset_btn": "Reset Password",
-    "reset_expires": "This emergency link is temporary and will expire automatically in 1 hour.",
-    "reset_p4": "If you did not request this action, your account remains perfectly secure. You can safely ignore this message.",
-    "verify_title": "Console Activation",
-    "verify_subject": "✨ Activate your Focal Almeris account",
-    "verify_p1": "Hello and welcome to the Focal ecosystem,",
-    "verify_p2": "Your administrator account has been successfully pre-registered. To finalize your workspace setup and activate the data aggregation protocols, you must validate your email address.",
-    "verify_btn": "Activate My Account",
-    "verify_p3": "Once activation is verified, you will be able to access the HUB to link your Twitch and YouTube Live streaming channels."
+  "profile": {
+    "bar_title": "Profile Settings",
+    "title": "👤 Personal Information",
+    "avatar_label": "Avatar (Image)",
+    "firstname_label": "First Name",
+    "lastname_label": "Last Name",
+    "email_label": "Email Address",
+    "phone_label": "Phone Number",
+    "btn_submit": "Save Changes",
+    "toast_email_pending": "Profile updated! A validation email has been sent to your new address."
   }
 }

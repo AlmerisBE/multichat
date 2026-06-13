@@ -13,16 +13,15 @@
 
     <main class="main-content">
         <div class="content-wrapper">
-            <div class="stats-bar">
-                <span class="stats-text" data-i18n="analytics.bar_title">Rapports & Statistiques des Diffusions</span>
-                <button id="onair-toggle" class="onair-btn">
-                    <span class="onair-indicator"></span><span class="onair-label" data-i18n="global.status_offline">HORS LIGNE</span>
-                </button>
+            <div class="stats-bar" style="margin-top: 40px;">
+                <span class="stats-text" data-i18n="analytics.map_title">Cartographie Globale (Jour / Heure / Jeu)</span>
             </div>
-
+            
             <div class="analytics-controls">
-                <select id="session-selector" class="session-selector">
-                    <option value="">Chargement des sessions...</option>
+                <select id="metric-selector" class="session-selector">
+                    <option value="viewers" data-i18n="analytics.bubble_viewers">Taille des bulles : Pic de Spectateurs</option>
+                    <option value="messages" data-i18n="analytics.bubble_messages">Taille des bulles : Quantité de Messages</option>
+                    <option value="engagement" data-i18n="analytics.bubble_engagement">Taille des bulles : Taux d'Engagement Moyen</option>
                 </select>
             </div>
 

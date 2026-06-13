@@ -40,22 +40,24 @@ document.addEventListener('DOMContentLoaded', async () => {
                     availablePermissions.forEach(() => {
                         checkboxesTd += `<td style="text-align: center; padding: 12px;"><input type="checkbox" checked disabled style="accent-color: var(--almeris-bright); transform: scale(1.3);"></td>`;
                     });
-                    checkboxesTd += `<td style="padding: 12px; text-align: center;"><span style="color: var(--text-muted); font-size: 0.8rem; font-style: italic;">Inviolable</span></td>`;
+                    checkboxesTd += `<td style="padding: 12px; text-align: center;"><span style="color: var(--text-muted); font-size: 0.8rem; font-style: italic;">${appCore.i18n.t('superadmin.action_untouchable')}</span></td>`;
                 } else {
                     // Pour les autres, on génère des checkboxes interactives
                     availablePermissions.forEach(perm => {
                         const isChecked = role.permissions.includes(perm) ? 'checked' : '';
                         checkboxesTd += `
-                            <td style="text-align: center; padding: 12px;">
-                                <input type="checkbox" data-role-id="${role.id}" data-perm="${perm}" ${isChecked} style="accent-color: #9a22b8; transform: scale(1.3); cursor: pointer;">
-                            </td>`;
+                        <td style="padding: 12px; text-align: center;">
+                            <button class="submit-btn save-role-btn" data-role-id="${role.id}" style="padding: 6px 12px; font-size: 0.8rem; margin: 0; background: rgba(154,34,184,0.2); border-color: rgba(154,34,184,0.4);">
+                                ${appCore.i18n.t('superadmin.btn_save')}
+                            </button>
+                        </td>`;
                     });
 
                     // Bouton de sauvegarde de la ligne
                     checkboxesTd += `
                         <td style="padding: 12px; text-align: center;">
                             <button class="submit-btn save-role-btn" data-role-id="${role.id}" style="padding: 6px 12px; font-size: 0.8rem; margin: 0; background: rgba(154,34,184,0.2); border-color: rgba(154,34,184,0.4);">
-                                Sauvegarder
+                                ${appCore.i18n.t('superadmin.btn_save')}
                             </button>
                         </td>`;
                 }

@@ -9,16 +9,24 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     if (appCore.uiManifest && grid && template) {
         appCore.uiManifest.forEach(item => {
-            // On ignore la page "Accueil" pour ne pas créer une boucle infinie de cartes
             if (item.hideCard) return; 
             
             const clone = document.importNode(template.content, true);
             const card = clone.querySelector('.hub-card');
-            
             card.href = item.path;
-            card.querySelector('.card-title').textContent = `${item.icon} ${item.name}`;
-            card.querySelector('.card-desc').textContent = item.description;
-            card.querySelector('.card-action').textContent = item.actionText;
+            
+            // ⚡ TRADUCTION DYNAMIQUE DES CARTES
+            const linkKey = `nav.link_${item.id.toLowerCase().replace(/-/g, '_')}`;
+            const descKey = `home.desc_${item.id.toLowerCase().replace(/-/g, '_')}`;
+            
+            let actionBtnText = appCore.i18n.t('home.action_open');
+            if (item.id === 'player-admin' || item.id === 'platforms') actionBtnText = appCore.i18n.t('home.action_manage');
+            if (item.id === 'analytics') actionBtnText = appCore.i18n.t('home.action_reports');
+            if (item.id === 'admin' || item.id === 'superadmin') actionBtnText = appCore.i18n.t('home.action_view');
+
+            card.querySelector('.card-title').textContent = `${item.icon} ${appCore.i18n.t(linkKey)}`;
+            card.querySelector('.card-desc').textContent = appCore.i18n.t(descKey);
+            card.querySelector('.card-action').textContent = actionBtnText;
             
             grid.appendChild(clone);
         });

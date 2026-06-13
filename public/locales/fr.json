@@ -21,80 +21,39 @@
     "link_chat": "Chat Combiné",
     "link_viewers": "Spectateurs Actifs",
     "link_activity": "Flux d'Activité",
-    "link_player": "Régie OBS",
+    "link_player_admin": "Régie OBS",
     "link_platforms": "Comptes liés",
     "link_analytics": "Performances",
-    "link_moderation": "Modération",
-    "link_rbac": "Rôles et autorisations",
-    "link_profile": "Mes coordonnées",
+    "link_admin": "Modération",
+    "link_superadmin": "Rôles et autorisations",
+    "link_profile_info": "Mes coordonnées",
     "link_security": "Sécurité & Accès",
     "link_logout": "Déconnexion"
   },
-  "login": {
-    "title": "Focal Almeris",
-    "subtitle": "Console de Supervision Sécurisée",
-    "email_label": "Adresse Email",
-    "email_placeholder": "vous@exemple.com",
-    "username_label": "Identifiant",
-    "username_placeholder": "Votre nom d'utilisateur",
-    "password_label": "Mot de passe",
-    "remember_me": "Se souvenir de moi",
-    "btn_submit": "Entrer dans le HUB",
-    "forgot_pwd": "Mot de passe oublié ?",
-    "first_time": "Première utilisation ?",
-    "create_account": "Créer un compte"
-  },
-  "security": {
-    "bar_title": "Paramètres de sécurité",
-    "password_title": "🔒 Mot de passe",
-    "current_password_label": "Mot de passe actuel",
-    "new_password_label": "Nouveau mot de passe",
-    "confirm_password_label": "Confirmer le nouveau mot de passe",
-    "btn_submit_password": "Modifier le mot de passe",
-    "totp_title": "📱 Double Facteur (A2F)",
-    "totp_description": "Protégez votre compte avec Google Authenticator ou Authy.",
-    "btn_setup_totp": "Configurer l'A2F",
-    "btn_disable_totp": "Désactiver l'A2F",
-    "setup_step_1": "1. Scannez ce QR code avec votre application :",
-    "setup_manual_key": "Ou saisissez cette clé manuellement :",
-    "setup_step_2": "2. Entrez le code à 6 chiffres pour valider :",
-    "setup_token_placeholder": "000000",
-    "btn_enable_totp": "Activer définitivement"
-  },
-  "profile": {
-    "bar_title": "Paramètres du profil",
-    "title": "👤 Informations Personnelles",
-    "avatar_label": "Avatar (Image)",
-    "firstname_label": "Prénom",
-    "lastname_label": "Nom",
-    "email_label": "Adresse Email",
-    "phone_label": "Téléphone",
-    "btn_submit": "Enregistrer les modifications",
-    "toast_email_pending": "Profil mis à jour ! Un email de validation a été envoyé à votre nouvelle adresse (valable 1 heure). Votre ancienne adresse reste active d'ici là."
-  },
   "home": {
-    "bar_title": "Console de Gestion & Supervision des Flux"
+    "bar_title": "Console de Gestion & Supervision des Flux",
+    "desc_chat": "Visualisez en temps réel les discussions fusionnées de Twitch et YouTube live avec distinction visuelle des plateformes.",
+    "desc_viewers": "Consultez la liste centralisée des spectateurs connectés sur vos différents chats avec option de recherche instantanée.",
+    "desc_activity": "Suivez l'historique persistant des abonnements, dons, Cheers et récompenses de points de chaîne de vos streams.",
+    "desc_player_admin": "Configurez vos sources médias (Twitch, YouTube) et générez les liens de vos widgets automatiques pour OBS Studio.",
+    "desc_analytics": "Analysez les performances de vos diffusions passées (spectateurs, rétention, vélocité du chat).",
+    "desc_platforms": "Associez ou déconnectez vos comptes de streaming Twitch et YouTube et activez la conformité RGPD de collecte.",
+    "desc_admin": "Liste des comptes inscrits sur la plateforme. Conformément au RGPD, les données personnelles de contact sont partiellement masquées.",
+    "desc_superadmin": "Cochez les cases pour modifier en temps réel les privilèges des utilisateurs.",
+    "desc_profile_info": "Gérez vos informations personnelles et votre avatar public.",
+    "desc_security": "Configurez votre mot de passe et l'authentification à double facteur (A2F).",
+    "action_open": "Ouvrir le flux",
+    "action_manage": "Gérer la régie",
+    "action_reports": "Voir les rapports",
+    "action_keys": "Gérer les clés",
+    "action_view": "Consulter"
   },
   "chat": {
     "bar_title": "Flux de Discussion en Direct",
     "panel_title": "Affichage du Chat",
     "font_size": "Taille du texte :",
-    "show_time": "Afficher l'heure"
-  },
-  "viewers": {
-    "total_active": "Total Actifs :",
-    "search_placeholder": "Rechercher un spectateur...",
-    "engagement_tooltip": "Taux d'engagement : {rate}% (Calculé sur {count} chatteurs actifs)"
-  },
-  "activity": {
-    "bar_title": "Flux des Événements & Interactions Récents",
-    "type_sub": "Abonnement",
-    "type_sub_gift": "Abonnement Offert",
-    "type_cheer": "Bits / Cheers",
-    "type_redeem": "Points de Chaîne",
-    "type_superchat": "Super Chat",
-    "type_live_online": "Flux en Ligne",
-    "type_live_offline": "Flux hors Ligne"
+    "show_time": "Afficher l'heure",
+    "filter_platform": "Afficher {platform}"
   },
   "player": {
     "bar_title": "Gestion des Régies Média & Écrans d'Intermède OBS",
@@ -109,24 +68,10 @@
     "active_title": "Vos régies actives",
     "empty_list": "Aucune régie configurée pour le moment.",
     "sources_label": "Sources actives :",
-    "sources_config_label": "Sources actives :",
     "btn_copy": "Copier le lien",
     "btn_copied": "Copié !",
     "btn_delete": "Supprimer",
     "confirm_delete": "Supprimer définitivement la régie \"{name}\" ?"
-  },
-  "platforms": {
-    "bar_title": "Gestion des Autorisations API & Liaisons de Flux",
-    "description": "Activez la connexion à l'API pour autoriser Focal à récupérer les alertes et les messages du tchat en direct de cette plateforme.",
-    "toggle_label": "Activer la scrutation",
-    "status_connected": "Associé",
-    "status_disconnected": "Inactif",
-    "btn_connect": "Associer mon compte",
-    "btn_refresh": "Actualiser la liaison",
-    "btn_remove": "Retirer",
-    "confirm_remove": "Êtes-vous sûr de vouloir déconnecter et oublier Focal sur {platform} ?",
-    "toast_remove_success": "Liaison {platform} supprimée.",
-    "toast_connect_success": "Liaison {platform} actualisée avec succès !"
   },
   "analytics": {
     "bar_title": "Rapports & Statistiques des Diffusions",
@@ -142,14 +87,24 @@
     "chart_legend_viewers": "Spectateurs ({platform})",
     "chart_axis_y_launch": "Heure du lancement de la session",
     "timing_live": " (En cours...)",
-    "bubble_tooltip": "{game} - Jour: {day}, {hour}h00\nValeur: {value}"
+    "bubble_tooltip": "{game} - Jour: {day}, {hour}h00\nValeur: {value}",
+    "axis_days": ["Dimanche", "Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi"]
+  },
+  "superadmin": {
+    "bar_title": "Console Super-Administrateur — Contrôle d'accès RBAC",
+    "matrix_title": "🛡️ Matrice des Rôles et Autorisations",
+    "matrix_desc": "Cochez les cases pour modifier en temps réel les privilèges des utilisateurs. Le rôle système \"super-admin\" ne peut être altéré.",
+    "th_role": "Rôle",
+    "th_view_users": "Voir Utilisateurs",
+    "th_ban_users": "Bannir",
+    "th_actions": "Actions",
+    "btn_save": "Sauvegarder",
+    "action_untouchable": "Inviolable"
   },
   "admin": {
     "bar_title": "Modération & Gestion des Comptes",
     "title": "👥 Annuaire des Utilisateurs",
     "description": "Liste des comptes inscrits sur la plateforme. Conformément au RGPD, les données personnelles de contact sont partiellement masquées pour les administrateurs de rang inférieur.",
-    "rbac_title": "🛡️ Matrice des Rôles et Autorisations",
-    "rbac_description": "Cochez les cases pour modifier en temps réel les privilèges des utilisateurs. Le rôle système \"super-admin\" ne peut être altéré.",
     "th_id": "Identifiant",
     "th_contact": "Contact",
     "th_role": "Rôle",
@@ -163,22 +118,15 @@
     "action_ban": "Bannir",
     "confirm_ban": "Voulez-vous vraiment bannir cet utilisateur ? Ses flux seront coupés."
   },
-  "mail": {
-    "footer_automated": "Cet email a été envoyé de manière automatique par la console de supervision Focal.",
-    "footer_copyright": "&copy; 2026 Almeris Multichat — Protocole de communication sécurisé.",
-    "reset_title": "Restauration des accès",
-    "reset_subject": "🔑 Réinitialisation de votre mot de passe Focal",
-    "reset_p1": "Bonjour,",
-    "reset_p2": "Une demande de réinitialisation de mot de passe a été initiée pour votre compte administrateur Focal.",
-    "reset_p3": "Pour configurer vos nouvelles clés d'authentification et restaurer vos accès, veuillez cliquer sur le bouton ci-dessous :",
-    "reset_btn": "Réinitialiser le mot de passe",
-    "reset_expires": "Ce lien de secours est éphémère et expirera automatiquement dans 1 heure.",
-    "reset_p4": "Si vous n'êtes pas à l'origine de cette action, votre compte reste en parfaite sécurité. Vous pouvez ignorer ce message.",
-    "verify_title": "Activation de votre console",
-    "verify_subject": "✨ Activation de votre compte Focal Almeris",
-    "verify_p1": "Bonjour et bienvenue dans l'écosystème Focal,",
-    "verify_p2": "Votre compte administrateur a été pré-enregistré avec succès. Pour finaliser la création de votre espace et activer les protocoles d'agrégation, vous devez valider votre adresse email.",
-    "verify_btn": "Activer mon compte",
-    "verify_p3": "Une fois l'activation validée, vous pourrez accéder au HUB pour connecter vos canaux de diffusion Twitch et YouTube Live."
+  "profile": {
+    "bar_title": "Paramètres du profil",
+    "title": "👤 Informations Personnelles",
+    "avatar_label": "Avatar (Image)",
+    "firstname_label": "Prénom",
+    "lastname_label": "Nom",
+    "email_label": "Adresse Email",
+    "phone_label": "Téléphone",
+    "btn_submit": "Enregistrer les modifications",
+    "toast_email_pending": "Profil mis à jour ! Un email de validation a été envoyé à votre nouvelle adresse (valable 1 heure)."
   }
 }

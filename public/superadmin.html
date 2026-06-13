@@ -12,26 +12,24 @@
     <main class="main-content">
         <div class="content-wrapper">
             <div class="stats-bar">
-                <span class="stats-text">Console Super-Administrateur — Contrôle d'accès RBAC</span>
+                <span class="stats-text" data-i18n="superadmin.bar_title">Console Super-Administrateur — Contrôle d'accès RBAC</span>
             </div>
 
             <div class="hub-card" style="width: 100%; margin-top: 20px; justify-content: flex-start; max-width: none;">
-                <h2 data-i18n="admin.rbac_title">🛡️ Matrice des Rôles et Autorisations</h2>
-                <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 25px;" data-i18n="admin.rbac_description">
-                    Cochez les cases pour modifier en temps réel les privilèges des utilisateurs. Le rôle système "super-admin" ne peut être altéré.
-                </p>
+                <h2 data-i18n="superadmin.matrix_title">🛡️ Matrice des Rôles et Autorisations</h2>
+                <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 25px;" data-i18n="superadmin.matrix_desc"></p>
 
                 <div class="table-container" style="overflow-x: auto; width: 100%;">
                     <table class="analytics-table" id="matrix-table" style="width: 100%; border-collapse: collapse; text-align: left;">
                         <thead>
                             <tr style="border-bottom: 2px solid rgba(255,255,255,0.1);">
-                                <th style="padding: 12px; color: var(--almeris-bright);">Rôle</th>
-                                <th style="padding: 12px; text-align: center;">👁️ Voir Utilisateurs<br><small style="color:var(--text-muted)">view_users</small></th>
-                                <th style="padding: 12px; text-align: center;">🚫 Bannir<br><small style="color:var(--text-muted)">ban_users</small></th>
+                                <th style="padding: 12px; color: var(--almeris-bright);" data-i18n="superadmin.th_role">Rôle</th>
+                                <th style="padding: 12px; text-align: center;">👁️ <span data-i18n="superadmin.th_view_users">Voir Utilisateurs</span><br><small style="color:var(--text-muted)">view_users</small></th>
+                                <th style="padding: 12px; text-align: center;">🚫 <span data-i18n="superadmin.th_ban_users">Bannir</span><br><small style="color:var(--text-muted)">ban_users</small></th>
                                 <th style="padding: 12px; text-align: center;">📊 Analytics<br><small style="color:var(--text-muted)">view_analytics</small></th>
                                 <th style="padding: 12px; text-align: center;">✨ Premium Features<br><small style="color:var(--text-muted)">premium_features</small></th>
                                 <th style="padding: 12px; text-align: center;">⚙️ Basic Features<br><small style="color:var(--text-muted)">basic_features</small></th>
-                                <th style="padding: 12px; text-align: center;">Actions</th>
+                                <th style="padding: 12px; text-align: center;" data-i18n="superadmin.th_actions">Actions</th>
                             </tr>
                         </thead>
                         <tbody id="matrix-tbody">

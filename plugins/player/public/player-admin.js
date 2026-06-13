@@ -52,11 +52,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 clone.querySelector('.card-name').textContent = config.name;
                 
                 // Formater l'affichage des sources actives
-                // Formater l'affichage des sources actives
                 const sources = [];
                 if (config.twitch_channel) sources.push(`Twitch (${config.twitch_channel})`);
                 if (config.youtube_playlist_id) sources.push(`YouTube (Playlist)`);
-                
                 clone.querySelector('.card-sources').textContent = `${appCore.i18n.t('player.sources_label')} ${sources.join(' & ') || 'Aucune'}`;
 
                 // Génération de l'URL absolue du widget public pour OBS
@@ -66,22 +64,24 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 // Bouton Copier
                 const copyBtn = clone.querySelector('.btn-copy');
+                copyBtn.textContent = appCore.i18n.t('player.btn_copy');
                 copyBtn.addEventListener('click', () => {
                     navigator.clipboard.writeText(widgetUrl);
-                    copyBtn.textContent = "Copié !";
+                    copyBtn.textContent = appCore.i18n.t('player.btn_copied');
                     copyBtn.style.background = '#00ffcc';
                     copyBtn.style.color = '#000';
                     setTimeout(() => {
-                        copyBtn.textContent = "Copier le lien";
+                        copyBtn.textContent = appCore.i18n.t('player.btn_copy');
                         copyBtn.removeAttribute('style');
                     }, 2000);
                 });
 
                 // Bouton Supprimer
                 const deleteBtn = clone.querySelector('.btn-delete-config');
+                deleteBtn.textContent = appCore.i18n.t('player.btn_delete');
                 deleteBtn.addEventListener('click', async () => {
-                    const msg = appCore.i18n.t('player.confirm_delete').replace('{name}', config.name);
-                    if (confirm(msg)) {
+                    const confirmMsg = appCore.i18n.t('player.confirm_delete').replace('{name}', config.name);
+                   if (confirm(confirmMsg)) {
                         await fetch(`/api/players/${config.id}`, { method: 'DELETE' });
                         loadConfigs();
                     }

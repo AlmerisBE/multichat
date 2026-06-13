@@ -169,11 +169,17 @@ document.addEventListener('DOMContentLoaded', async () => {
                 colorIndex++;
             }
 
+            let rawLabelText = appCore.i18n.t('analytics.bubble_tooltip')
+                .replace('{game}', gameName)
+                .replace('{day}', appCore.time.formatDayName(s.start_time))
+                .replace('{hour}', hour)
+                .replace('{value}', Math.round(rawValue));
+
             gameData[gameName].data.push({
                 x: adjustedDay,
                 y: hour,        
                 r: normalizedRadius,
-                rawLabel: `${gameName} - Jour: ${appCore.time.formatDayName(s.start_time)}, ${hour}h00\nValeur: ${Math.round(rawValue)}`
+                rawLabel: rawLabelText
             });
         });
 
@@ -205,7 +211,14 @@ document.addEventListener('DOMContentLoaded', async () => {
                     y: { 
                         title: { display: true, text: 'Heure du lancement de la session', color: 'rgba(255,255,255,0.5)' },
                         min: 0, max: 23, 
-                        ticks: { stepSize: 1, color: '#fff' }, 
+                        ticks: {
+                            stepSize: 1, color: '#fff', font: { family: 'Exo', weight: 'bold' },
+                            callback: function(value) {
+                                // ⚡ Traduction dynamique des jours de l'axe X
+                                const days = appCore.i18n.t('analytics.axis_days');
+                                return Array.isArray(days) ? days[value] || '' : '';
+                            }
+                        },
                         grid: { color: 'rgba(255,255,255,0.05)' } 
                     }
                 }

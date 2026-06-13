@@ -13,7 +13,7 @@
     <main class="main-content">
         <div class="content-wrapper">
             <div class="stats-bar">
-                <span class="stats-text">Paramètres du profil</span>
+                <span class="stats-text" data-i18n="profile.bar_title">Paramètres du profil</span>
             </div>
 
             <div class="hub-grid">
@@ -21,34 +21,31 @@
                     <h2 data-i18n="profile.title">👤 Informations Personnelles</h2>
                     <form id="profile-form">
                         <div class="avatar-upload-group">
-                            <div class="avatar-preview" id="avatar-preview">
-                                <i class="bi bi-person"></i>
-                            </div>
                             <div class="form-group" style="margin: 0;">
-                                <label for="avatar-input">Avatar (Image)</label>
+                                <label for="avatar-input" data-i18n="profile.avatar_label">Avatar (Image)</label>
                                 <input type="file" id="avatar-input" accept="image/*" class="login-input" style="padding: 8px;">
                             </div>
                         </div>
 
                         <div class="form-row">
                             <div class="form-group">
-                                <label for="first-name">Prénom</label>
+                                <label for="first-name" data-i18n="profile.firstname_label">Prénom</label>
                                 <input type="text" id="first-name" class="login-input">
                             </div>
                             <div class="form-group">
-                                <label for="last-name">Nom</label>
+                                <label for="last-name" data-i18n="profile.lastname_label">Nom</label>
                                 <input type="text" id="last-name" class="login-input">
                             </div>
                         </div>
                         <div class="form-group">
-                            <label for="email">Adresse Email</label>
+                            <label for="email" data-i18n="profile.email_label">Adresse Email</label>
                             <input type="email" id="email" class="login-input">
                         </div>
                         <div class="form-group">
-                            <label for="phone">Téléphone</label>
+                            <label for="phone" data-i18n="profile.phone_label">Téléphone</label>
                             <input type="text" id="phone" class="login-input">
                         </div>
-                        <button type="submit" class="submit-btn" style="margin-top: auto;">Enregistrer les modifications</button>
+                        <button type="submit" class="submit-btn" style="margin-top: auto;" data-i18n="profile.btn_submit">Enregistrer les modifications</button>
                     </form>
                 </div>
             </div>

@@ -75,7 +75,7 @@ async function initSettingsPanel() {
         row.innerHTML = `
             <input type="checkbox" id="toggle-${platformId}" ${chatSettings.platforms[platformId] ? 'checked' : ''}>
             <label for="toggle-${platformId}">
-                <i class="bi ${config.icon}" style="color: ${config.color}; margin-right: 5px;"></i> Afficher ${config.displayName}
+                <i class="bi ${config.icon}" style="color: ${config.color}; margin-right: 5px;"></i> ${appCore.i18n.t('chat.filter_platform').replace('{platform}', config.displayName)}
             </label>
         `;
         dynamicTogglesContainer.appendChild(row);
