@@ -1,5 +1,7 @@
 const nodemailer = require('nodemailer');
 const Logger = require('./Logger');
+const fs = require('fs');
+const path = require('path');
 
 class Mailer {
     constructor() {
@@ -15,10 +17,28 @@ class Mailer {
     }
 
     /**
-     * 📐 DESIGN SYSTEM EMAIL : Wrapper HTML agnostique et premium aux couleurs de Focal
+     * Charge dynamiquement le dictionnaire de traduction pour les e-mails
      * @private
      */
-    _getEmailWrapper(title, content) {
+    _getLocale() {
+        try {
+            // Optionnel : Lier à la préférence utilisateur future. Par défaut 'fr'.
+            const lang = 'fr'; 
+            const localePath = path.join(__dirname, '../../public/locales', `${lang}.json`);
+            if (fs.existsSync(localePath)) {
+                return JSON.parse(fs.readFileSync(localePath, 'utf8')).mail;
+            }
+        } catch (e) {
+            Logger.error("[MAILER-i18n] Impossible de charger le dictionnaire :", e.message);
+        }
+        return null;
+    }
+
+    /**
+     * Wrapper HTML aux couleurs de Focal
+     * @private
+     */
+    _getEmailWrapper(title, content, t) {
         return `
             <!DOCTYPE html>
             <html>
@@ -47,8 +67,8 @@ class Mailer {
                         ${content}
                     </div>
                     <div class="footer">
-                        Cet email a été envoyé de manière automatique par la console de supervision Focal.<br>
-                        &copy; 2026 Almeris Multichat — Protocole de communication sécurisé.
+                        ${t.footer_automated}<br>
+                        ${t.footer_copyright}
                     </div>
                 </div>
             </body>
@@ -60,24 +80,25 @@ class Mailer {
      * ✉️ ENVOI : Réinitialisation de mot de passe
      */
     async sendPasswordReset(toEmail, resetLink) {
+        const t = this._getLocale();
         const content = `
-            <p>Bonjour,</p>
-            <p>Une demande de réinitialisation de mot de passe a été initiée pour votre compte administrateur Focal.</p>
-            <p>Pour configurer vos nouvelles clés d'authentification et restaurer vos accès, veuillez cliquer sur le bouton ci-dessous :</p>
+            <p>${t.reset_p1}</p>
+            <p>${t.reset_p2}</p>
+            <p>${t.reset_p3}</p>
             <div class="btn-container">
-                <a href="${resetLink}" class="btn">Réinitialiser le mot de passe</a>
+                <a href="${resetLink}" class="btn">${t.reset_btn}</a>
             </div>
-            <p style="font-size: 13px; color: rgba(255,255,255,0.4); font-style: italic;">Ce lien de secours est éphémère et expirera automatiquement dans 1 heure.</p>
-            <p>Si vous n'êtes pas à l'origine de cette action, votre compte reste en parfaite sécurité. Vous pouvez ignorer ce message.</p>
+            <p style="font-size: 13px; color: rgba(255,255,255,0.4); font-style: italic;">${t.reset_expires}</p>
+            <p>${t.reset_p4}</p>
         `;
-        const html = this._getEmailWrapper('Restauration des accès', content);
+        const html = this._getEmailWrapper(t.reset_title, content, t);
 
         try {
             await this.transporter.sendMail({
                 from: `"Focal Almeris" <${process.env.SMTP_FROM || 'no-reply@focal.local'}>`,
                 to: toEmail,
-                subject: '🔑 Réinitialisation de votre mot de passe Focal',
-                text: `Bonjour, veuillez réinitialiser votre mot de passe via ce lien : ${resetLink}`,
+                subject: t.reset_subject,
+                text: `${t.reset_p1} ${resetLink}`,
                 html
             });
             Logger.info(`[MAILER] Email de réinitialisation envoyé à ${toEmail}`);
@@ -91,22 +112,23 @@ class Mailer {
      * ✉️ ENVOI : Validation de l'adresse email (Inscription)
      */
     async sendEmailVerification(toEmail, verificationLink) {
+        const t = this._getLocale();
         const content = `
-            <p>Bonjour et bienvenue dans l'écosystème Focal,</p>
-            <p>Votre compte administrateur a été pré-enregistré avec succès. Pour finaliser la création de votre espace et activer les protocoles d'agrégation, vous devez valider votre adresse email.</p>
+            <p>${t.verify_p1}</p>
+            <p>${t.verify_p2}</p>
             <div class="btn-container">
-                <a href="${verificationLink}" class="btn">Activer mon compte</a>
+                <a href="${verificationLink}" class="btn">${t.verify_btn}</a>
             </div>
-            <p>Une fois l'activation validée, vous pourrez accéder au HUB pour connecter vos canaux de diffusion Twitch et YouTube Live.</p>
+            <p>${t.verify_p3}</p>
         `;
-        const html = this._getEmailWrapper('Activation de votre console', content);
+        const html = this._getEmailWrapper(t.verify_title, content, t);
 
         try {
             await this.transporter.sendMail({
                 from: `"Focal Almeris" <${process.env.SMTP_FROM || 'no-reply@focal.local'}>`,
                 to: toEmail,
-                subject: '✨ Activation de votre compte Focal Almeris',
-                text: `Bonjour, veuillez valider votre compte en visitant ce lien : ${verificationLink}`,
+                subject: t.verify_subject,
+                text: `${t.verify_p1} ${verificationLink}`,
                 html
             });
             Logger.info(`[MAILER] Email d'activation envoyé à ${toEmail}`);

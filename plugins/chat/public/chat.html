@@ -16,37 +16,28 @@
     <main class="main-content">
         <div class="content-wrapper">
             <div class="stats-bar">
-                <span class="stats-text">Flux de Discussion en Direct</span>
-                <button id="onair-toggle" class="onair-btn" aria-label="Statut du stream et contrôle manuel">
-                    <span class="onair-indicator"></span>
-                    <span class="onair-label">HORS LIGNE</span>
+                <span class="stats-text" data-i18n="chat.bar_title">Flux de Discussion en Direct</span>
+                <button id="onair-toggle" class="onair-btn">
+                    <span class="onair-indicator"></span><span class="onair-label" data-i18n="global.status_offline">HORS LIGNE</span>
                 </button>
             </div>
-
             <div class="chat-container">
-                <button id="chat-settings-btn" class="floating-settings-btn" aria-label="Paramètres d'affichage">
-                    <i class="bi bi-gear-fill"></i>
-                </button>
-
+                <button id="chat-settings-btn" class="floating-settings-btn"><i class="bi bi-gear-fill"></i></button>
                 <div id="chat-settings-panel" class="settings-panel hidden">
                     <div class="settings-header">
-                        <h3>Affichage du Chat</h3>
+                        <h3 data-i18n="chat.panel_title">Affichage du Chat</h3>
                         <button id="close-settings-btn" class="btn-close-settings"><i class="bi bi-x-lg"></i></button>
                     </div>
-                    
                     <div class="setting-row">
-                        <label for="font-size-slider">Taille du texte : <span id="font-size-display">16px</span></label>
+                        <label for="font-size-slider"><span data-i18n="chat.font_size">Taille du texte :</span> <span id="font-size-display">16px</span></label>
                         <input type="range" id="font-size-slider" min="10" max="30" value="16" step="1">
                     </div>
-                    
                     <div id="dynamic-platform-toggles"></div>
-                    
                     <div class="setting-checkbox-row" style="margin-top: 15px;">
                         <input type="checkbox" id="toggle-timestamps">
-                        <label for="toggle-timestamps">Afficher l'heure</label>
+                        <label for="toggle-timestamps" data-i18n="chat.show_time">Afficher l'heure</label>
                     </div>
                 </div>
-
                 <ul id="messages" class="chat-messages"></ul>
             </div>
         </div>

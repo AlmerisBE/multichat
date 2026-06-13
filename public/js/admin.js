@@ -32,17 +32,16 @@ document.addEventListener('DOMContentLoaded', async () => {
 
                 // Badges de statut
                 const statusHtml = user.is_banned === 1 
-                    ? `<span style="background: rgba(230,33,23,0.2); color: #ff4d4d; padding: 4px 8px; border-radius: 4px; font-size: 0.8rem; font-weight: bold;">Banni</span>`
-                    : `<span style="background: rgba(0,255,204,0.1); color: #00ffcc; padding: 4px 8px; border-radius: 4px; font-size: 0.8rem; font-weight: bold;">Actif</span>`;
+                    ? `<span style="background: rgba(230,33,23,0.2); color: #ff4d4d; padding: 4px 8px; border-radius: 4px; font-size: 0.8rem; font-weight: bold;">${appCore.i18n.t('admin.status_banned')}</span>`
+                    : `<span style="background: rgba(0,255,204,0.1); color: #00ffcc; padding: 4px 8px; border-radius: 4px; font-size: 0.8rem; font-weight: bold;">${appCore.i18n.t('admin.status_active')}</span>`;
 
-                // Bouton d'action dynamique
                 let actionBtnHtml = '';
                 if (user.id === 1 || user.role_name === 'super-admin') {
-                    actionBtnHtml = `<span style="color: gray; font-style: italic; font-size: 0.8rem;">Intouchable</span>`;
+                    actionBtnHtml = `<span style="color: gray; font-style: italic; font-size: 0.8rem;">${appCore.i18n.t('admin.action_untouchable')}</span>`;
                 } else if (user.is_banned === 1) {
-                    actionBtnHtml = `<button class="submit-btn toggle-ban-btn" data-id="${user.id}" data-action="unban" style="margin:0; padding: 6px 12px; font-size: 0.8rem; background: transparent; border: 1px solid #00ffcc; color: #00ffcc;">Réhabiliter</button>`;
+                    actionBtnHtml = `<button class="submit-btn toggle-ban-btn" data-id="${user.id}" data-action="unban" style="margin:0; padding: 6px 12px; font-size: 0.8rem; background: transparent; border: 1px solid #00ffcc; color: #00ffcc;">${appCore.i18n.t('admin.action_rehabilitate')}</button>`;
                 } else {
-                    actionBtnHtml = `<button class="submit-btn toggle-ban-btn" data-id="${user.id}" data-action="ban" style="margin:0; padding: 6px 12px; font-size: 0.8rem; background: rgba(230,33,23,0.1); border-color: rgba(230,33,23,0.4); color: #ff4d4d;">Bannir</button>`;
+                    actionBtnHtml = `<button class="submit-btn toggle-ban-btn" data-id="${user.id}" data-action="ban" style="margin:0; padding: 6px 12px; font-size: 0.8rem; background: rgba(230,33,23,0.1); border-color: rgba(230,33,23,0.4); color: #ff4d4d;">${appCore.i18n.t('admin.action_ban')}</button>`;
                 }
 
                 tr.innerHTML = `

@@ -48,27 +48,14 @@ window.refreshPlatformRow = async function (platform) {
         const data = await response.json();
 
         if (data.hasTokens) {
-            statusBadge.textContent = "Associé";
+            statusBadge.textContent = appCore.i18n.t('platforms.status_connected');
             statusBadge.className = "status-indicator-badge status-connected";
-            
-            toggleInput.disabled = false;
-            toggleInput.checked = data.isEnabled;
-
-            authBtn.textContent = "Actualiser la liaison";
-            authBtn.onclick = () => openOAuthPopup(platform);
-            
+            authBtn.textContent = appCore.i18n.t('platforms.btn_refresh');
             disconnectBtn.classList.remove('hidden');
-            disconnectBtn.onclick = () => disconnectPlatform(platform);
         } else {
-            statusBadge.textContent = "Inactif";
+            statusBadge.textContent = appCore.i18n.t('platforms.status_disconnected');
             statusBadge.className = "status-indicator-badge status-disconnected";
-            
-            toggleInput.disabled = true;
-            toggleInput.checked = false;
-
-            authBtn.textContent = "Associer mon compte";
-            authBtn.onclick = () => openOAuthPopup(platform);
-            
+            authBtn.textContent = appCore.i18n.t('platforms.btn_connect');
             disconnectBtn.classList.add('hidden');
         }
 

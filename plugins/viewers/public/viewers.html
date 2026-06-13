@@ -14,17 +14,16 @@
         <div class="content-wrapper">
             <div class="stats-bar">
                 <span class="stats-text">
-                    Total Actifs : <span id="total-count">0</span>
+                    <span data-i18n="viewers.total_active">Total Actifs :</span> <span id="total-count">0</span>
                     <span style="opacity: 0.3; margin: 0 10px;">|</span>
                     <i class="bi bi-eye-fill" style="margin-right: 5px; color: #00ffcc;"></i> 
-                    <span id="live-viewers-count" style="color: #00ffcc; cursor: help;" title="En attente des données API...">--</span>
+                    <span id="live-viewers-count" style="color: #00ffcc; cursor: help;">--</span>
                 </span>
-                <button id="onair-toggle" class="onair-btn" aria-label="Statut du stream et contrôle manuel">
-                    <span class="onair-indicator"></span>
-                    <span class="onair-label">HORS LIGNE</span>
+                <button id="onair-toggle" class="onair-btn">
+                    <span class="onair-indicator"></span><span class="onair-label" data-i18n="global.status_offline">HORS LIGNE</span>
                 </button>
             </div>
-            <input type="text" id="search" class="search-box" placeholder="Rechercher un spectateur...">
+            <input type="text" id="search" class="search-box" data-i18n="viewers.search_placeholder" placeholder="Rechercher un spectateur...">
             <ul id="viewers-grid" class="viewer-list"></ul>
         </div>
         <template id="viewer-row-template">

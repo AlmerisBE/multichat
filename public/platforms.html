@@ -16,44 +16,36 @@
         <div class="content-wrapper">
 
             <div class="stats-bar">
-                <span class="stats-text">Gestion des Autorisations API & Liaisons de Flux</span>
-                <button id="onair-toggle" class="onair-btn" aria-label="Statut du stream et contrôle manuel">
-                    <span class="onair-indicator"></span>
-                    <span class="onair-label">HORS LIGNE</span>
+                <span class="stats-text" data-i18n="platforms.bar_title">Gestion des Autorisations API & Liaisons de Flux</span>
+                <button id="onair-toggle" class="onair-btn">
+                    <span class="onair-indicator"></span><span class="onair-label" data-i18n="global.status_offline">HORS LIGNE</span>
                 </button>
             </div>
-
-            <div class="platform-grid" id="platform-grid">
-            </div>
-        </div>
-    </main>
-
-    <template id="platform-card-template">
-        <div class="platform-manage-card">
-            <div>
-                <div class="platform-header">
-                    <h2 class="platform-title">
-                        <i class="platform-icon bi" style="color: white; padding: 4px; border-radius: 4px;"></i> 
-                        <span class="platform-name"></span>
-                    </h2>
-                    <span class="status-indicator-badge status-disconnected platform-status">Vérification...</span>
+            <template id="platform-card-template">
+                <div class="platform-manage-card">
+                    <div>
+                        <div class="platform-header">
+                            <h2 class="platform-title">
+                                <i class="platform-icon bi" style="color: white; padding: 4px; border-radius: 4px;"></i> 
+                                <span class="platform-name"></span>
+                            </h2>
+                            <span class="status-indicator-badge status-disconnected platform-status">...</span>
+                        </div>
+                        <p data-i18n="platforms.description">Activez la connexion à l'API pour autoriser Focal à récupérer les alertes et les messages du tchat en direct de cette plateforme.</p>
+                        <div class="toggle-container">
+                            <span class="toggle-label" data-i18n="platforms.toggle_label">Activer la scrutation</span>
+                            <label class="switch">
+                                <input type="checkbox" class="platform-toggle" disabled>
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+                    </div>
+                    <div class="platform-actions">
+                        <button class="action-btn btn-connect platform-auth-btn" data-i18n="platforms.btn_connect">Associer mon compte</button>
+                        <button class="action-btn btn-disconnect platform-disconnect-btn hidden" data-i18n="platforms.btn_remove">Retirer</button>
+                    </div>
                 </div>
-                <p>Activez la connexion à l'API pour autoriser Focal à récupérer les alertes et les messages du tchat en direct de cette plateforme.</p>
-
-                <div class="toggle-container">
-                    <span class="toggle-label">Activer la scrutation</span>
-                    <label class="switch">
-                        <input type="checkbox" class="platform-toggle" disabled>
-                        <span class="slider"></span>
-                    </label>
-                </div>
-            </div>
-            <div class="platform-actions">
-                <button class="action-btn btn-connect platform-auth-btn">Associer mon compte</button>
-                <button class="action-btn btn-disconnect platform-disconnect-btn hidden">Retirer</button>
-            </div>
-        </div>
-    </template>
+            </template>
 
     <script src="/socket.io/socket.io.js"></script>
     <script src="/js/AppCore.js"></script>

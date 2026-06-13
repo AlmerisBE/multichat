@@ -8,18 +8,16 @@ const liveViewersCountSpan = document.getElementById('live-viewers-count');
 // ⚡ Écoute des données analytiques en temps réel envoyées par le serveur
 appCore.socket.on('stream-metrics-update', (data) => {
     if (!liveViewersCountSpan || data.totalViewers === undefined) return;
-    
-    // Mise à jour du chiffre brut
     liveViewersCountSpan.textContent = data.totalViewers;
     
-    // Calcul dynamique du taux d'engagement
     const activeCount = allViewers.length;
-    const engagementRate = data.totalViewers > 0 
-        ? Math.round((activeCount / data.totalViewers) * 100) 
-        : 0;
+    const engagementRate = data.totalViewers > 0 ? Math.round((activeCount / data.totalViewers) * 100) : 0;
         
-    // Mise à jour de l'info-bulle
-    liveViewersCountSpan.setAttribute('title', `Taux d'engagement : ${engagementRate}% (Calculé sur ${activeCount} chatteurs actifs)`);
+    // Formatage dynamique du tooltip traduit
+    const tooltip = appCore.i18n.t('viewers.engagement_tooltip')
+        .replace('{rate}', engagementRate)
+        .replace('{count}', activeCount);
+    liveViewersCountSpan.setAttribute('title', tooltip);
 });
 
 appCore.socket.on('member-list-update', (data) => {

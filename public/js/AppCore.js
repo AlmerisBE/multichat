@@ -148,7 +148,7 @@ class AppCore {
 
     async _initializeCore() {
         await this.i18n.init();
-        
+
         await this._loadPlatformManifest();
         
         if (this.onAirBtn) {
@@ -264,11 +264,15 @@ class AppCore {
                     const items = allowedItems.filter(i => i.category === cat).sort((a, b) => a.order - b.order);
                     
                     if (items.length > 0) {
-                        // Injection du titre de catégorie (sauf pour root/Accueil)
+                        // Injection du titre de catégorie traduit dynamiquement via i18n
                         if (cat !== 'root') {
                             const catLabel = document.createElement('div');
                             catLabel.className = 'nav-category';
-                            catLabel.textContent = cat;
+                            
+                            // Traduction de la catégorie (ex: nav.cat_live, nav.cat_settings)
+                            const catKey = `nav.cat_${cat.toLowerCase().replace(' ', '_').replace('é', 'e')}`;
+                            catLabel.textContent = this.i18n.t(catKey) !== `[${catKey}]` ? this.i18n.t(catKey) : cat;
+                            
                             navContainer.appendChild(catLabel);
                         }
 
@@ -278,7 +282,12 @@ class AppCore {
                             a.href = item.path;
                             a.className = 'nav-link';
                             a.setAttribute('data-path', item.path);
-                            a.innerHTML = `${item.icon} ${item.name}`;
+                            
+                            // Traduction du nom du lien (ex: nav.link_chat, nav.link_viewers)
+                            const linkKey = `nav.link_${item.id.toLowerCase().replace('-', '_')}`;
+                            const displayName = this.i18n.t(linkKey) !== `[${linkKey}]` ? this.i18n.t(linkKey) : item.name;
+                            
+                            a.innerHTML = `${item.icon} ${displayName}`;
 
                             // Cas spécial pour le bouton Déconnexion
                             if (item.id === 'logout') {

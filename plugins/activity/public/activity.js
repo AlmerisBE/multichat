@@ -79,7 +79,7 @@ function appendEvent(event, isNew = false) {
     // Utilisation du gestionnaire de style de plateforme d'AppCore
     appCore.applyPlatformStyle(eventCard, event.platform);
     
-    eventCard.querySelector('.event-type-badge').textContent = label;
+    eventCard.querySelector('.event-type-badge').textContent = appCore.i18n.t(`activity.type_${event.type}`);
     eventCard.querySelector('.event-user').textContent = event.username;
     
     if (event.detail_text) {

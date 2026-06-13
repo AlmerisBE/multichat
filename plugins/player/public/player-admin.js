@@ -42,7 +42,7 @@ document.addEventListener('DOMContentLoaded', () => {
             configListContainer.innerHTML = '';
 
             if (configs.length === 0) {
-                configListContainer.innerHTML = '<p style="text-align: center; font-style: italic; color: rgba(255,255,255,0.3);">Aucune régie configurée pour le moment.</p>';
+                configListContainer.innerHTML = `<p style="text-align: center; font-style: italic; color: rgba(255,255,255,0.3);">${appCore.i18n.t('player.empty_list')}</p>`;
                 return;
             }
 
@@ -55,7 +55,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const sources = [];
                 if (config.twitch_channel) sources.push(`Twitch (${config.twitch_channel})`);
                 if (config.youtube_playlist_id) sources.push(`YouTube (Playlist)`);
-                clone.querySelector('.card-sources').textContent = `Sources actives : ${sources.join(' & ') || 'Aucune'}`;
+                clone.querySelector('.card-sources').textContent = `${appCore.i18n.t('player.sources_label')} ${sources.join(' & ') || 'Aucune'}`;
 
                 // Génération de l'URL absolue du widget public pour OBS
                 const widgetUrl = `${window.location.origin}/widget/player/${config.uuid}`;
@@ -78,7 +78,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 // Bouton Supprimer
                 const deleteBtn = clone.querySelector('.btn-delete-config');
                 deleteBtn.addEventListener('click', async () => {
-                    if (confirm(`Supprimer définitivement la régie "${config.name}" ?`)) {
+                    const msg = appCore.i18n.t('player.confirm_delete').replace('{name}', config.name);
+                    if (confirm(msg)) {
                         await fetch(`/api/players/${config.id}`, { method: 'DELETE' });
                         loadConfigs();
                     }
