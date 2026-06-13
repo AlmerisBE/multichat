@@ -122,7 +122,7 @@
     "chart_axis_y_launch": "Heure du lancement de la session",
     "timing_live": " (En cours...)",
     "bubble_tooltip": "{game} - Jour: {day}, {hour}h00\nValeur: {value}",
-    "axis_days": ["Dimanche", "Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi"]
+    "axis_days": ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"]
   },
   "superadmin": {
     "bar_title": "Console Super-Administrateur — Contrôle d'accès RBAC",
