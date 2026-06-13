@@ -10,7 +10,6 @@ module.exports = {
         `);
 
         // 2. Injection des rôles par défaut
-        // super-admin possède le joker "*", les autres ont des droits ciblés
         await run(`INSERT INTO roles (id, name, permissions) VALUES (1, 'super-admin', '["*"]')`);
         await run(`INSERT INTO roles (id, name, permissions) VALUES (2, 'admin', '["view_users", "ban_users", "view_analytics"]')`);
         await run(`INSERT INTO roles (id, name, permissions) VALUES (3, 'vip', '["premium_features", "priority_support"]')`);
@@ -18,10 +17,11 @@ module.exports = {
         await run(`INSERT INTO roles (id, name, permissions) VALUES (5, 'freemium', '["basic_features"]')`);
 
         // 3. Modification de la table utilisateurs
-        await run(`ALTER TABLE users ADD COLUMN role_id INTEGER DEFAULT 5 REFERENCES roles(id)`);
+        // On retire 'REFERENCES roles(id)' pour respecter les limitations du ALTER TABLE de SQLite
+        await run(`ALTER TABLE users ADD COLUMN role_id INTEGER DEFAULT 5`);
         await run(`ALTER TABLE users ADD COLUMN is_banned INTEGER DEFAULT 0`);
         
-        // 4. On passe le tout premier utilisateur créé (toi) en super-admin
+        // 4. On passe le tout premier utilisateur créé en super-admin
         await run(`UPDATE users SET role_id = 1 WHERE id = 1`);
     }
 };
