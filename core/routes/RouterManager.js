@@ -16,6 +16,12 @@ class RouterManager {
         res.redirect('/login');
     }
 
+    // ⚡ NOUVEAU MIDDLEWARE : Redirige vers l'accueil si une session existe
+    _redirectIfAuthenticated = (req, res, next) => {
+        if (req.session && req.session.userId) return res.redirect('/');
+        next();
+    }
+
     getRouter() { return this.router; }
 
     _setupCoreRoutes() {
@@ -92,8 +98,9 @@ class RouterManager {
             };
         };
 
-        // Pages HTML "Core" avec injection de version// Pages HTML "Core" avec injection de version
-        this.router.get('/login', renderHtml(path.join(__dirname, '../../public/login.html')));
+        // Pages HTML "Core" avec injection de version
+        // ⚡ APPLICATION DU MIDDLEWARE : _redirectIfAuthenticated sur /login
+        this.router.get('/login', this._redirectIfAuthenticated, renderHtml(path.join(__dirname, '../../public/login.html')));
         this.router.get('/', this._isAuthenticated, renderHtml(path.join(__dirname, '../../public/index.html')));
         this.router.get('/platforms', this._isAuthenticated, renderHtml(path.join(__dirname, '../../public/platforms.html')));
         this.router.get('/profile', this._isAuthenticated, renderHtml(path.join(__dirname, '../../public/profile.html')));
