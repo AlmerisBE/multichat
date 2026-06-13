@@ -53,7 +53,25 @@
     "panel_title": "Affichage du Chat",
     "font_size": "Taille du texte :",
     "show_time": "Afficher l'heure",
+    "filter_all": "Tous les messages",
     "filter_platform": "Afficher {platform}"
+  },
+  "viewers": {
+    "total_active": "Total Actifs :",
+    "search_placeholder": "Rechercher un spectateur...",
+    "engagement_tooltip": "Taux d'engagement : {rate}% (Calculé sur {count} chatteurs actifs)"
+  },
+  "activity": {
+    "bar_title": "Flux des Événements & Interactions Récents",
+    "type_sub": "Abonnement",
+    "type_sub_gift": "Abonnement Offert",
+    "type_cheer": "Bits / Cheers",
+    "type_redeem": "Points de Chaîne",
+    "type_superchat": "Super Chat",
+    "type_live_online": "Flux en Ligne",
+    "type_live_offline": "Flux hors Ligne",
+    "TYPE_LIVE_ONLINE": "Flux en Ligne",
+    "TYPE_LIVE_OFFLINE": "Flux hors Ligne"
   },
   "player": {
     "bar_title": "Gestion des Régies Média & Écrans d'Intermède OBS",
@@ -72,6 +90,19 @@
     "btn_copied": "Copié !",
     "btn_delete": "Supprimer",
     "confirm_delete": "Supprimer définitivement la régie \"{name}\" ?"
+  },
+  "platforms": {
+    "bar_title": "Gestion des Autorisations API & Liaisons de Flux",
+    "description": "Activez la connexion à l'API pour autoriser Focal à récupérer les alertes et les messages du tchat en direct de cette plateforme.",
+    "toggle_label": "Activer la scrutation",
+    "status_connected": "Associé",
+    "status_disconnected": "Inactif",
+    "btn_connect": "Associer mon compte",
+    "btn_refresh": "Actualiser la liaison",
+    "btn_remove": "Retirer",
+    "confirm_remove": "Êtes-vous sûr de vouloir déconnecter et oublier Focal sur {platform} ?",
+    "toast_remove_success": "Liaison {platform} supprimée.",
+    "toast_connect_success": "Liaison {platform} actualisée avec succès !"
   },
   "analytics": {
     "bar_title": "Rapports & Statistiques des Diffusions",
@@ -99,7 +130,8 @@
     "th_ban_users": "Bannir",
     "th_actions": "Actions",
     "btn_save": "Sauvegarder",
-    "action_untouchable": "Inviolable"
+    "action_untouchable": "Inviolable",
+    "badge_system": "Système"
   },
   "admin": {
     "bar_title": "Modération & Gestion des Comptes",

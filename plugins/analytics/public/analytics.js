@@ -202,25 +202,21 @@ document.addEventListener('DOMContentLoaded', async () => {
                         ticks: {
                             stepSize: 1, color: '#fff', font: { family: 'Exo', weight: 'bold' },
                             callback: function(value) {
-                                const days = ['', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];
-                                return days[value] || '';
+                                // ⚡ Traduction dynamique des jours de l'axe X
+                                const daysArray = appCore.i18n.t('analytics.axis_days');
+                                const daysList = Array.isArray(daysArray) ? [''].concat(daysArray) : ['', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];
+                                return daysList[value] || '';
                             }
                         },
                         grid: { color: 'rgba(255,255,255,0.05)' } 
                     },
                     y: { 
-                        title: { display: true, text: 'Heure du lancement de la session', color: 'rgba(255,255,255,0.5)' },
+                        title: { display: true, text: appCore.i18n.t('analytics.chart_axis_y_launch') !== '[analytics.chart_axis_y_launch]' ? appCore.i18n.t('analytics.chart_axis_y_launch') : 'Heure du lancement de la session', color: 'rgba(255,255,255,0.5)' },
                         min: 0, max: 23, 
-                        ticks: {
-                            stepSize: 1, color: '#fff', font: { family: 'Exo', weight: 'bold' },
-                            callback: function(value) {
-                                // ⚡ Traduction dynamique des jours de l'axe X
-                                const days = appCore.i18n.t('analytics.axis_days');
-                                return Array.isArray(days) ? days[value] || '' : '';
-                            }
-                        },
+                        ticks: { stepSize: 1, color: '#fff' }, 
                         grid: { color: 'rgba(255,255,255,0.05)' } 
                     }
+                }
                 }
             }
         });

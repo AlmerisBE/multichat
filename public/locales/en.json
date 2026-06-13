@@ -53,7 +53,25 @@
     "panel_title": "Chat Display",
     "font_size": "Text size:",
     "show_time": "Show timestamps",
-    "filter_platform": "Show {platform}"
+    "filter_all": "All Platforms Messages",
+    "filter_platform": "Only {platform} Messages"
+  },
+  "viewers": {
+    "total_active": "Total Active:",
+    "search_placeholder": "Search viewer...",
+    "engagement_tooltip": "Engagement rate: {rate}% (Calculated on {count} active chatters)"
+  },
+  "activity": {
+    "bar_title": "Recent Events & Interactions Feed",
+    "type_sub": "Subscription",
+    "type_sub_gift": "Gifted Subscription",
+    "type_cheer": "Bits / Cheers",
+    "type_redeem": "Channel Points",
+    "type_superchat": "Super Chat",
+    "type_live_online": "Stream Online",
+    "type_live_offline": "Stream Offline",
+    "TYPE_LIVE_ONLINE": "Stream Online",
+    "TYPE_LIVE_OFFLINE": "Stream Offline"
   },
   "player": {
     "bar_title": "OBS Media Control & BRB Intermission Screens",
@@ -72,6 +90,19 @@
     "btn_copied": "Copied!",
     "btn_delete": "Delete",
     "confirm_delete": "Permanently delete control configuration \"{name}\"?"
+  },
+  "platforms": {
+    "bar_title": "API Permissions & Stream Linking Management",
+    "description": "Enable API connection to allow Focal to fetch live chat alerts and messages from this platform.",
+    "toggle_label": "Enable polling",
+    "status_connected": "Linked",
+    "status_disconnected": "Inactive",
+    "btn_connect": "Link my account",
+    "btn_refresh": "Refresh link",
+    "btn_remove": "Remove",
+    "confirm_remove": "Are you sure you want to disconnect and unmitigate Focal from {platform}?",
+    "toast_remove_success": "{platform} link removed.",
+    "toast_connect_success": "{platform} link updated successfully!"
   },
   "analytics": {
     "bar_title": "Reports & Stream Analytics",
@@ -99,7 +130,8 @@
     "th_ban_users": "Ban Users",
     "th_actions": "Actions",
     "btn_save": "Save",
-    "action_untouchable": "Untouchable"
+    "action_untouchable": "Untouchable",
+    "badge_system": "System"
   },
   "admin": {
     "bar_title": "Account Management & Moderation",

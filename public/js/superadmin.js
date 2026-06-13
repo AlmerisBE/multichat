@@ -29,7 +29,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 // Colonne : Nom du Rôle
                 let roleNameTd = `<td style="padding: 12px; font-weight: bold; color: #fff; text-transform: uppercase;">${role.name}`;
                 if (role.name === 'super-admin') {
-                    roleNameTd += ` <span style="font-size:0.7rem; background: rgba(0,255,204,0.1); color: var(--almeris-bright); padding: 2px 6px; border-radius:4px; margin-left:8px;">Système</span>`;
+                    roleNameTd += ` <span style="font-size:0.7rem; background: rgba(0,255,204,0.1); color: var(--almeris-bright); padding: 2px 6px; border-radius:4px; margin-left:8px;">${appCore.i18n.t('superadmin.badge_system')}</span>`;
                 }
                 roleNameTd += `</td>`;
 
@@ -46,11 +46,9 @@ document.addEventListener('DOMContentLoaded', async () => {
                     availablePermissions.forEach(perm => {
                         const isChecked = role.permissions.includes(perm) ? 'checked' : '';
                         checkboxesTd += `
-                        <td style="padding: 12px; text-align: center;">
-                            <button class="submit-btn save-role-btn" data-role-id="${role.id}" style="padding: 6px 12px; font-size: 0.8rem; margin: 0; background: rgba(154,34,184,0.2); border-color: rgba(154,34,184,0.4);">
-                                ${appCore.i18n.t('superadmin.btn_save')}
-                            </button>
-                        </td>`;
+                            <td style="text-align: center; padding: 12px;">
+                                <input type="checkbox" data-role-id="${role.id}" data-perm="${perm}" ${isChecked} style="accent-color: #9a22b8; transform: scale(1.3); cursor: pointer;">
+                            </td>`;
                     });
 
                     // Bouton de sauvegarde de la ligne
