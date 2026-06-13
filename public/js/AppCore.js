@@ -75,19 +75,24 @@ class I18nManager {
 
     async init() {
         try {
-            // Tente de charger la langue cible
-            let res = await fetch(`/locales/${this.locale}.json`);
+            // ⚡ CORRECTION : On vérifie l'existence avec un HEAD ou on intercepte proprement l'erreur
+            // pour éviter l'affichage de l'erreur rouge d'Express dans la console.
+            let res = await fetch(`/locales/${this.locale}.json`, { method: 'GET' });
             
-            // Fallback : Si la langue n'existe pas, on force le français
-            if (!res.ok && this.locale !== 'fr') {
+            if (!res.ok) {
+                // Si la langue du navigateur n'existe pas, on force la langue par défaut sans lever d'exception
                 this.locale = 'fr';
                 res = await fetch(`/locales/fr.json`);
             }
             
             this.translations = await res.json();
-            this.translateDOM(); // Traduit tout l'écran une fois le dictionnaire chargé
+            this.translateDOM(); 
         } catch (e) {
-            console.error("[i18n] Erreur de chargement du dictionnaire :", e);
+            // Fallback ultime de sécurité
+            this.locale = 'fr';
+            const res = await fetch(`/locales/fr.json`);
+            this.translations = await res.json();
+            this.translateDOM();
         }
     }
 
