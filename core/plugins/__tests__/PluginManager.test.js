@@ -1,18 +1,21 @@
 const PluginManager = require('../PluginManager');
-const BasePlugin = require('../BasePlugin');
 
 // Mock du Logger
 jest.mock('../../utils/Logger', () => ({
     info: jest.fn(), error: jest.fn()
 }));
 
-// Création d'un faux plugin pour tester le routage
-class FakePlugin extends BasePlugin {
-    registerRoutes = jest.fn();
-    registerSocket = jest.fn();
-    onUserActive = jest.fn();
-    onUserInactive = jest.fn();
-}
+// ⚡ CORRECTION : Ajout d'un '../' pour remonter à la racine depuis le sous-dossier __tests__
+jest.mock('../../../plugins/fake/FakePlugin', () => {
+    return class FakePlugin {
+        constructor() {
+            this.registerRoutes = jest.fn();
+            this.registerSocket = jest.fn();
+            this.onUserActive = jest.fn();
+            this.onUserInactive = jest.fn();
+        }
+    };
+}, { virtual: true });
 
 describe('PluginManager', () => {
     let pluginManager;
@@ -23,16 +26,13 @@ describe('PluginManager', () => {
         mockContext = { db: {} };
         mockConfigPlugins = { Fake: true, InactivePlugin: false };
 
-        // On trompe require() pour fournir notre Faux Plugin
-        jest.mock('../../plugins/fake/FakePlugin', () => FakePlugin, { virtual: true });
-
         pluginManager = new PluginManager(mockContext, mockConfigPlugins);
     });
 
     describe('Initialisation', () => {
         it('devrait instancier uniquement les plugins activés dans la config', () => {
             expect(pluginManager.plugins.length).toBe(1);
-            expect(pluginManager.plugins[0]).toBeInstanceOf(FakePlugin);
+            expect(pluginManager.plugins[0].constructor.name).toBe('FakePlugin');
         });
     });
 

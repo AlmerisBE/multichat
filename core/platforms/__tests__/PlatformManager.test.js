@@ -1,19 +1,23 @@
 const PlatformManager = require('../PlatformManager');
-const BasePlatform = require('../BasePlatform');
 
 // Mock du Logger
 jest.mock('../../utils/Logger', () => ({
     info: jest.fn(), error: jest.fn()
 }));
 
-// Création d'une fausse plateforme pour nos tests sans dépendre de Twitch/YouTube réels
-class FakePlatform extends BasePlatform {
-    async init() { return true; }
-    async loadUserCredentials(userId) { return userId === 1; } // Succès uniquement pour l'user 1
-    connect() {}
-    destroy() {}
-    async getMetrics() { return { viewers: 100 }; }
-}
+// ⚡ CORRECTION : Ajout d'un '../' pour remonter à la racine depuis le sous-dossier __tests__
+jest.mock('../../../platforms/fake', () => {
+    return class FakePlatform {
+        constructor(config, context, userId) {
+            this.userId = userId;
+        }
+        async init() { return true; }
+        async loadUserCredentials(userId) { return userId === 1; } // Succès uniquement pour l'user 1
+        connect() {}
+        destroy() {}
+        async getMetrics() { return { viewers: 100 }; }
+    };
+}, { virtual: true });
 
 describe('PlatformManager', () => {
     let platformManager;
@@ -28,9 +32,6 @@ describe('PlatformManager', () => {
         };
         mockContext = { eventBus: {} };
         
-        // On trompe require() pour charger notre fausse plateforme
-        jest.mock('../../platforms/fake', () => FakePlatform, { virtual: true });
-
         platformManager = new PlatformManager(mockConfig, mockContext);
     });
 

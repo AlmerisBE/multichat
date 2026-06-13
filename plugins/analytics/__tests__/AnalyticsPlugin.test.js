@@ -46,8 +46,9 @@ describe('AnalyticsPlugin - Moteur de Collecte de Données', () => {
         it('devrait démarrer une session lors du signal OnAir', async () => {
             mockContext.eventBus.emit('onAirStatusChanged', { userId: 42, online: true });
             
-            // Flush des promesses
-            await new Promise(process.nextTick);
+            // ⚡ CORRECTION : Flush sécurisé compatible avec jest.useFakeTimers()
+            await Promise.resolve();
+            await Promise.resolve();
 
             expect(mockContext.db.startStreamSession).toHaveBeenCalledWith(42);
             expect(plugin.sessions.has(42)).toBe(true);
@@ -59,7 +60,10 @@ describe('AnalyticsPlugin - Moteur de Collecte de Données', () => {
             plugin.sessions.set(42, { sessionId: 99, intervalId: 123 });
             
             mockContext.eventBus.emit('onAirStatusChanged', { userId: 42, online: false });
-            await new Promise(process.nextTick);
+            
+            // ⚡ CORRECTION : Flush sécurisé
+            await Promise.resolve();
+            await Promise.resolve();
 
             expect(mockContext.db.endStreamSession).toHaveBeenCalledWith(99);
             expect(plugin.sessions.has(42)).toBe(false);
