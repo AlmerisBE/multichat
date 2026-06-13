@@ -20,6 +20,10 @@
     "bar_title_velocity": "Chat Velocity",
     "bar_title_conversion": "Conversion & ROI",
     "wip_title": "Module Under Construction",
-    "wip_desc": "The audience analysis algorithm for this module is currently under development."
+    "wip_desc": "The audience analysis algorithm for this module is currently under development.",
+    "kpi_avg_retention": "Average Retention",
+    "kpi_final_churn": "Final Drop-off (Churn)",
+    "kpi_time_to_peak": "Time to Peak",
+    "chart_retention_y": "Audience Retention (% of peak)"
   }
 }

@@ -11,20 +11,45 @@
     <div id="navbar-placeholder"></div>
     <main class="main-content">
         <div class="content-wrapper">
+            
             <div class="stats-bar">
                 <span class="stats-text" data-i18n="analytics.bar_title_retention">Rétention d'Audience</span>
                 <button id="onair-toggle" class="onair-btn">
                     <span class="onair-indicator"></span><span class="onair-label" data-i18n="global.status_offline">HORS LIGNE</span>
                 </button>
             </div>
-            
-            <div class="hub-card" style="text-align: center; padding: 60px 20px; max-width: none;">
-                <i class="bi bi-tools" style="font-size: 3rem; color: var(--almeris-bright); margin-bottom: 15px; display: inline-block;"></i>
-                <h3 data-i18n="analytics.wip_title">Module en construction</h3>
-                <p style="color: var(--text-muted);" data-i18n="analytics.wip_desc">L'algorithme d'analyse d'attrition et de retour d'audience est en cours d'élaboration.</p>
+
+            <!-- SÉLECTEUR DE SESSION -->
+            <div class="analytics-controls">
+                <select id="session-selector" class="session-selector">
+                    <option value="" data-i18n="analytics.loading_sessions">Chargement des sessions...</option>
+                </select>
             </div>
+
+            <!-- KPI AVANCÉS -->
+            <div class="kpi-grid">
+                <div class="kpi-card">
+                    <div class="kpi-title" data-i18n="analytics.kpi_avg_retention">Rétention Moyenne</div>
+                    <div class="kpi-value" id="kpi-avg-retention" style="color: #4169e1;">0%</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-title" data-i18n="analytics.kpi_final_churn">Abandon Final (Churn)</div>
+                    <div class="kpi-value" id="kpi-final-churn" style="color: #ff4d4d;">0%</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-title" data-i18n="analytics.kpi_time_to_peak">Temps avant le Pic</div>
+                    <div class="kpi-value" id="kpi-time-to-peak" style="color: #ffd700;">0 min</div>
+                </div>
+            </div>
+
+            <!-- GRAPHIQUE D'ATTRITION -->
+            <div class="chart-container" style="height: 450px;">
+                <canvas id="retentionChart"></canvas>
+            </div>
+
         </div>
     </main>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="/socket.io/socket.io.js"></script>
     <script src="/js/AppCore.js?v=APP_VERSION"></script>
     <script src="/assets/analytics/analytics-retention.js"></script>

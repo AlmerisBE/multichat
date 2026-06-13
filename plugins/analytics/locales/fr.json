@@ -20,6 +20,10 @@
     "bar_title_velocity": "Vélocité du Chat",
     "bar_title_conversion": "Conversion & ROI",
     "wip_title": "Module en construction",
-    "wip_desc": "L'algorithme d'analyse d'audience pour ce module est en cours de développement."
+    "wip_desc": "L'algorithme d'analyse d'audience pour ce module est en cours de développement.",
+    "kpi_avg_retention": "Rétention Moyenne",
+    "kpi_final_churn": "Abandon Final (Churn)",
+    "kpi_time_to_peak": "Temps avant le Pic",
+    "chart_retention_y": "Rétention d'audience (% du pic max)"
   }
 }
