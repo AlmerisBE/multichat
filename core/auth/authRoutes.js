@@ -1,6 +1,6 @@
 const bcrypt = require('bcrypt');
 const rateLimit = require('express-rate-limit');
-const { authenticator } = require('otplib');
+const { verify } = require('otplib');
 const db = require('../database/DatabaseManager');
 const crypto = require('crypto');
 const mailer = require('../utils/Mailer');
@@ -32,7 +32,6 @@ module.exports = (router, context, isAuthenticated) => {
         try { 
             const id = await db.createUser(req.body.username, req.body.email, await bcrypt.hash(req.body.password, 12));
             
-            // ⚡ NOUVEAU : On ajoute une expiration d'une heure au jeton
             const verificationToken = crypto.randomBytes(32).toString('hex');
             const expiry = Date.now() + 3600000; // 1 heure
             await db.setVerificationToken(id, verificationToken, expiry);
@@ -52,7 +51,6 @@ module.exports = (router, context, isAuthenticated) => {
         try {
             const userId = await db.verifyUserEmail(req.query.token);
             if (userId) {
-                // Redirection directe vers la page de connexion avec un drapeau de succès
                 res.redirect('/login?verified=true');
             } else {
                 res.status(400).send("Ce lien d'activation est invalide ou a déjà été utilisé.");
@@ -68,7 +66,6 @@ module.exports = (router, context, isAuthenticated) => {
             const user = await db.getUserByUsername(req.body.username);
             if (user && await bcrypt.compare(req.body.password, user.password_hash)) {
                 
-                // ⚡ BLOCAGE LOGICIEL : Interdiction si l'adresse email n'est pas validée
                 if (user.is_verified !== 1) {
                     return res.status(403).json({ error: "Votre compte n'est pas activé. Veuillez valider votre adresse email via le message reçu." });
                 }
@@ -100,14 +97,12 @@ module.exports = (router, context, isAuthenticated) => {
             const user = await db.getUserById(pendingUserId);
             if (!user || !user.totp_secret) return res.status(400).json({ error: "Erreur de configuration A2F." });
 
-            const isValid = authenticator.check(req.body.token, user.totp_secret);
+            const result = await verify({ token: req.body.token, secret: user.totp_secret });
             
-            if (isValid) {
-                // Succès : On valide définitivement la session
+            if (result.valid) {
                 req.session.userId = user.id;
                 req.session.cookie.maxAge = req.session.rememberMe ? 30 * 24 * 60 * 60 * 1000 : null;
                 
-                // Nettoyage des variables temporaires
                 delete req.session.pending2FAUserId;
                 delete req.session.rememberMe;
 
@@ -125,16 +120,13 @@ module.exports = (router, context, isAuthenticated) => {
     router.post('/api/auth/forgot-password', loginLimiter, async (req, res) => {
         try {
             const user = await db.getUserByEmail(req.body.email);
-            // Toujours renvoyer un succès même si l'email n'existe pas (Sécurité Anti-Énumération)
             if (!user) return res.json({ success: true }); 
 
-            // Génération d'un jeton aléatoire de 64 caractères
             const resetToken = crypto.randomBytes(32).toString('hex');
-            const tokenExpiry = Date.now() + 3600000; // Valable 1 heure
+            const tokenExpiry = Date.now() + 3600000; 
 
             await db.setResetToken(user.id, resetToken, tokenExpiry);
 
-            // Construction du lien de retour vers le front-end
             const protocol = req.secure || req.headers['x-forwarded-proto'] === 'https' ? 'https' : 'http';
             const resetLink = `${protocol}://${req.headers.host}/login?reset_token=${resetToken}`;
 

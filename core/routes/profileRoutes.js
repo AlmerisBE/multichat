@@ -1,6 +1,6 @@
 const bcrypt = require('bcrypt');
 const db = require('../database/DatabaseManager');
-const { authenticator } = require('otplib');
+const { generateSecret, verify, generateURI } = require('otplib'); 
 const qrcode = require('qrcode');
 const crypto = require('crypto');
 const mailer = require('../utils/Mailer');
@@ -75,13 +75,16 @@ module.exports = (router, context, isAuthenticated) => {
             const user = await db.getUserByIdForAuth(req.session.userId);
             if (!user) throw new Error("Utilisateur introuvable.");
 
-            const secret = authenticator.generateSecret();
+            const secret = generateSecret();
             
             // On sauvegarde le secret, mais l'A2F n'est PAS ENCORE ACTIVÉ (is_totp_enabled = 0)
             await db.updateTOTP(req.session.userId, secret, 0);
 
-            // ⚡ CORRECTION : Aucun espace dans le nom de l'application (compatibilité stricte avec otplib)
-            const otpauth = authenticator.keyuri(user.username, 'Focal', secret);
+            const otpauth = generateURI({
+                issuer: 'Focal',
+                label: user.username,
+                secret: secret
+            });
             const qrCodeImage = await qrcode.toDataURL(otpauth); 
 
             res.json({ secret, qrCodeImage });
@@ -94,9 +97,10 @@ module.exports = (router, context, isAuthenticated) => {
             const user = await db.getUserByIdForAuth(req.session.userId);
             if (!user || !user.totp_secret) return res.status(400).json({ error: "Aucun secret généré." });
 
-            const isValid = authenticator.check(req.body.token, user.totp_secret);
+            // ⚡ NOUVELLE API OTPLIB v13 (Asynchrone)
+            const result = await verify({ token: req.body.token, secret: user.totp_secret });
             
-            if (isValid) {
+            if (result.valid) {
                 await db.updateTOTP(req.session.userId, user.totp_secret, 1);
                 res.json({ success: true });
             } else {
@@ -105,7 +109,7 @@ module.exports = (router, context, isAuthenticated) => {
         } catch (e) { res.status(500).json({ error: e.message }); }
     });
 
-    // 6. Désactiver l'A2F
+    // 6. Désactiver l'A2F (Procédure de retrait de clé active)
     router.delete('/api/profile/2fa', isAuthenticated, async (req, res) => {
         try {
             await db.updateTOTP(req.session.userId, null, 0);
