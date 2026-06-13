@@ -1,8 +1,39 @@
 /* ==========================================================================
    🛠️ 1. CONFIGURATION, IMPORTS ET VARIABLES (Charte Graphique Focal)
    ========================================================================== */
-@import url('https://fonts.googleapis.com/css2?family=Exo:wght=600;800&family=Ubuntu:ital,wght@0,400;0,700;1,400&display=swap');
 @import url('https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css');
+
+/* Déclarations des polices locales (RGPD Compliant) */
+@font-face {
+    font-family: 'Ubuntu';
+    font-style: normal;
+    font-weight: 400;
+    src: url('/fonts/ubuntu-regular.woff2') format('woff2');
+}
+@font-face {
+    font-family: 'Ubuntu';
+    font-style: italic;
+    font-weight: 400;
+    src: url('/fonts/ubuntu-italic.woff2') format('woff2');
+}
+@font-face {
+    font-family: 'Ubuntu';
+    font-style: normal;
+    font-weight: 700;
+    src: url('/fonts/ubuntu-bold.woff2') format('woff2');
+}
+@font-face {
+    font-family: 'Exo';
+    font-style: normal;
+    font-weight: 600;
+    src: url('/fonts/exo-600.woff2') format('woff2');
+}
+@font-face {
+    font-family: 'Exo';
+    font-style: normal;
+    font-weight: 800;
+    src: url('/fonts/exo-800.woff2') format('woff2');
+}
 
 :root {
     --almeris-dark: #2e0a37;       /* Fond principal */
