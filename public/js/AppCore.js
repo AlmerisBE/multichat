@@ -1,18 +1,74 @@
 /**
+ * ⏱️ Moteur de gestion temporelle universel
+ * Force la norme ISO 8601 et convertit les heures UTC de la BDD vers le fuseau local du client.
+ */
+class TimeManager {
+    parse(input) {
+        if (!input) return new Date();
+        // Cas 1 : Timestamp numérique (ex: Socket.io / Date.now())
+        if (typeof input === 'number') return new Date(input);
+
+        // Cas 2 : Chaîne brute SQLite (ex: "2026-06-12 18:50:00")
+        if (typeof input === 'string') {
+            let isoStr = input.trim();
+            if (isoStr.includes(' ') && !isoStr.includes('T')) {
+                isoStr = isoStr.replace(' ', 'T');
+            }
+            // Sécurité : On force le tag UTC 'Z' si aucun fuseau n'est déclaré
+            if (!isoStr.endsWith('Z') && !isoStr.match(/[+\-]\d{2}:\d{2}$/)) {
+                isoStr += 'Z';
+            }
+            return new Date(isoStr);
+        }
+        return new Date(input);
+    }
+
+    formatTime(input) {
+        return this.parse(input).toLocaleTimeString(navigator.language, { hour: '2-digit', minute: '2-digit' });
+    }
+
+    formatTimeWithSeconds(input) {
+        return this.parse(input).toLocaleTimeString(navigator.language, { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    }
+
+    formatDate(input) {
+        return this.parse(input).toLocaleDateString(navigator.language, { day: '2-digit', month: '2-digit', year: 'numeric' });
+    }
+
+    formatDateTime(input) {
+        return this.parse(input).toLocaleDateString(navigator.language, { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+    }
+
+    formatDayName(input) {
+        const str = this.parse(input).toLocaleDateString(navigator.language, { weekday: 'long' });
+        return str.charAt(0).toUpperCase() + str.slice(1);
+    }
+
+    formatRelative(input) {
+        const diffMs = Math.max(0, Date.now() - this.parse(input).getTime());
+        const minutes = Math.floor(diffMs / 60000);
+        const hours = Math.floor(minutes / 60);
+        const days = Math.floor(hours / 24);
+
+        if (minutes === 0) return "À l'instant";
+        if (minutes < 60) return `Il y a ${minutes} min`;
+        if (hours < 24) return `Il y a ${hours} h`;
+        return `Il y a ${days} j`;
+    }
+}
+
+/**
  * Almeris Focal - AppCore (Front-end Centralization)
- * Gère Socket.io, le bouton On Air et le dictionnaire visuel des plateformes.
  */
 class AppCore {
     constructor() {
         this.socket = io();
+        this.time = new TimeManager(); // ⚡ NOUVEAU : Injection du moteur temporel
 
         this.onAirBtn = document.getElementById('onair-toggle');
         this.onAirLabel = this.onAirBtn?.querySelector('.onair-label');
-
-        // ⚡ AGNOSTIQUE : Dictionnaire vide, il sera rempli par le serveur
         this.platforms = {}; 
 
-        // ⚡ Initialisation asynchrone absolue
         this.isReady = this._initializeCore();
     }
 

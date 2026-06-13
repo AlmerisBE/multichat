@@ -130,9 +130,7 @@ appCore.socket.on('chat-message', (msg) => {
     // 🕒 Formatage de l'horodatage du chat
     const timeSpan = li.querySelector('.msg-time');
     if (msg.timestamp) {
-        const date = new Date(msg.timestamp);
-        // ⚡ Forçage automatique sur l'heure locale du navigateur
-        timeSpan.textContent = date.toLocaleTimeString(navigator.language, { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        timeSpan.textContent = appCore.time.formatTimeWithSeconds(msg.timestamp);
     }
 
     const authorSpan = li.querySelector('.msg-author');

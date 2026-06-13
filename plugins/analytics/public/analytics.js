@@ -7,23 +7,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     let globalChartInstance = null;
     let globalStats = [];
 
-    // ⚡ NOUVEAU : Fonction universelle et blindée pour forcer l'interprétation UTC
-    function parseSQLiteDate(dateInput) {
-        if (!dateInput) return new Date();
-        if (typeof dateInput === 'number') return new Date(dateInput);
-        
-        let safeStr = String(dateInput);
-        // Transforme "2026-06-12 18:50:00" en "2026-06-12T18:50:00Z"
-        if (safeStr.includes(' ') && !safeStr.includes('T')) {
-            safeStr = safeStr.replace(' ', 'T');
-        }
-        if (!safeStr.endsWith('Z')) {
-            safeStr += 'Z';
-        }
-        return new Date(safeStr);
-    }
-
-    // 1. Chargement de l'historique des sessions
     async function loadSessions() {
         try {
             const res = await fetch('/api/analytics/sessions');
@@ -37,19 +20,18 @@ document.addEventListener('DOMContentLoaded', async () => {
             }
 
             sessions.forEach(s => {
-                // ⚡ On passe par notre parseur blindé
-                const startObj = parseSQLiteDate(s.start_time);
+                // ⚡ Utilisation de notre super-moteur
+                const startObj = appCore.time.parse(s.start_time);
                 
-                const weekday = startObj.toLocaleDateString(navigator.language, { weekday: 'long' });
-                const capitalizedWeekday = weekday.charAt(0).toUpperCase() + weekday.slice(1);
-                const dateStr = startObj.toLocaleDateString(navigator.language, { day: '2-digit', month: '2-digit', year: 'numeric' });
-                const startTimeStr = startObj.toLocaleTimeString(navigator.language, { hour: '2-digit', minute: '2-digit' });
+                const capitalizedWeekday = appCore.time.formatDayName(s.start_time);
+                const dateStr = appCore.time.formatDate(s.start_time);
+                const startTimeStr = appCore.time.formatTime(s.start_time);
                 
                 let timingInfo = `${startTimeStr} (En cours...)`;
 
                 if (s.end_time) {
-                    const endObj = parseSQLiteDate(s.end_time); // ⚡ Idem ici
-                    const endTimeStr = endObj.toLocaleTimeString(navigator.language, { hour: '2-digit', minute: '2-digit' });
+                    const endObj = appCore.time.parse(s.end_time);
+                    const endTimeStr = appCore.time.formatTime(s.end_time);
                     
                     const diffMs = Math.max(0, endObj - startObj);
                     const totalMins = Math.floor(diffMs / 60000);
@@ -61,7 +43,6 @@ document.addEventListener('DOMContentLoaded', async () => {
                 }
 
                 const games = s.games ? ` [${s.games}]` : '';
-                
                 const option = document.createElement('option');
                 option.value = s.id;
                 option.textContent = `${capitalizedWeekday} ${dateStr} : ${timingInfo}${games}`;
@@ -72,7 +53,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         } catch (e) { console.error("Erreur de chargement des sessions", e); }
     }
 
-    // 2. Chargement des métriques d'une session
     async function loadSessionData(sessionId) {
         try {
             const res = await fetch(`/api/analytics/sessions/${sessionId}`);
@@ -92,9 +72,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         const datasetsByPlatform = {};
 
         metrics.forEach(m => {
-            // ⚡ Conversion dynamique des étiquettes de l'axe X (Graphique)
-            const dateObj = parseSQLiteDate(m.timestamp);
-            const timeLabel = dateObj.toLocaleTimeString(navigator.language, { hour: '2-digit', minute: '2-digit' });
+            // ⚡ Formatage sécurisé de l'axe X
+            const timeLabel = appCore.time.formatTime(m.timestamp);
             timestampsSet.add(timeLabel);
 
             totalMessages += m.messages_count;
@@ -164,11 +143,11 @@ document.addEventListener('DOMContentLoaded', async () => {
         globalStats.forEach(s => {
             if (!s.start_time) return;
             // ⚡ Calcul de la bulle avec notre parseur
-            const dateObj = parseSQLiteDate(s.start_time);
+            const dateObj = appCore.time.parse(s.start_time);
             
             const dayIndex = dateObj.getDay(); 
             const adjustedDay = dayIndex === 0 ? 7 : dayIndex;
-            const hour = dateObj.getHours(); // Sera automatiquement à l'heure locale (Bruxelles)
+            const hour = dateObj.getHours();
 
             let rawValue = 0;
             if (metricType === 'viewers') rawValue = s.max_viewers || 0;
@@ -194,7 +173,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 x: adjustedDay,
                 y: hour,        
                 r: normalizedRadius,
-                rawLabel: `${gameName} - Jour: ${dateObj.toLocaleDateString(navigator.language, {weekday: 'long'})}, ${hour}h00\nValeur: ${Math.round(rawValue)}`
+                rawLabel: `${gameName} - Jour: ${appCore.time.formatDayName(s.start_time)}, ${hour}h00\nValeur: ${Math.round(rawValue)}`
             });
         });
 
@@ -208,11 +187,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 responsive: true, maintainAspectRatio: false,
                 plugins: {
                     legend: { labels: { color: '#fff', font: { family: 'Exo' } } },
-                    tooltip: {
-                        callbacks: {
-                            label: (ctx) => ctx.raw.rawLabel.split('\n')
-                        }
-                    }
+                    tooltip: { callbacks: { label: (ctx) => ctx.raw.rawLabel.split('\n') } }
                 },
                 scales: {
                     x: { 

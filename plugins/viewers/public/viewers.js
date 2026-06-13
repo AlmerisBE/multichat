@@ -56,15 +56,13 @@ function renderList(viewers) {
 function updateTimeTags() {
     if (!viewersGrid) return;
     const cards = viewersGrid.getElementsByClassName('viewer-card');
-    const now = Date.now();
 
     Array.from(cards).forEach(card => {
         const timestamp = card.getAttribute('data-timestamp');
         const tag = card.querySelector('.last-seen-tag');
         if (timestamp && tag) {
-            const diffMs = Math.max(0, now - parseInt(timestamp));
-            const minutesElapsed = Math.floor(diffMs / 60000);
-            tag.textContent = minutesElapsed === 0 ? "(À l'instant)" : `(Il y a ${minutesElapsed} min)`;
+            // ⚡ Le formatteur renvoie "Il y a X min", on ajoute juste les parenthèses
+            tag.textContent = `(${appCore.time.formatRelative(parseInt(timestamp))})`;
         }
     });
 }

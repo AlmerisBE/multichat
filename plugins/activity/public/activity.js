@@ -35,7 +35,7 @@ function updateAllEventTimes() {
     Array.from(cards).forEach(card => {
         const ts = card.getAttribute('data-timestamp');
         if (ts) {
-            card.querySelector('.event-time').textContent = getRelativeTime(parseInt(ts));
+            card.querySelector('.event-time').textContent = appCore.time.formatRelative(parseInt(ts));
         }
     });
 }
@@ -69,7 +69,7 @@ function appendEvent(event, isNew = false) {
 
     // Calcul de la date complète pour l'info-bulle
     const date = new Date(event.timestamp);
-    const absoluteTimeString = date.toLocaleString('fr-FR', { 
+    const absoluteTimeString = appCore.time.parse(event.timestamp).toLocaleString(navigator.language, { 
         day: '2-digit', month: 'short', 
         hour: '2-digit', minute: '2-digit', second: '2-digit' 
     });

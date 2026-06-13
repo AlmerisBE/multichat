@@ -22,14 +22,8 @@ document.addEventListener('DOMContentLoaded', async () => {
                     tr.style.backgroundColor = 'rgba(230, 33, 23, 0.05)';
                 }
 
-                // Formatage des dates avec prise en compte du fuseau UTC
-                const date = new Date(user.created_at.replace(' ', 'T') + 'Z').toLocaleDateString(navigator.language, { 
-                    day: '2-digit', 
-                    month: '2-digit', 
-                    year: 'numeric',
-                    hour: '2-digit',
-                    minute: '2-digit'
-                });
+                // ⚡ Formatage sécurisé UTC -> Locale
+                const date = appCore.time.formatDateTime(user.created_at);
 
                 // Formatage du contact masqué
                 const emailHtml = user.email ? `<div>✉️ ${user.email}</div>` : '';
