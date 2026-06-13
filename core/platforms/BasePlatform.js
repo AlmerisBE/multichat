@@ -75,6 +75,9 @@ class BasePlatform extends EventEmitter {
         this.context.eventBus.emit('rollbackOnAir', { userId: this.userId });
     }
 
+    // Signature abstraite pour l'envoi de message
+    async sendMessage(text) { return false; }
+
     async getMetrics() { return null; }
 
     // Extraction agnostique de médias

@@ -65,6 +65,10 @@ class YouTubePlatform extends BasePlatform {
         Logger.info("[YOUTUBE] Module explicitement déconnecté et timers purgés.");
     }
 
+    async sendMessage(text) {
+        return await this.eventManager.sendChatMessage(text);
+    }
+
     /**
      * @private
      */

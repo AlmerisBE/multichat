@@ -39,6 +39,16 @@
                     </div>
                 </div>
                 <ul id="messages" class="chat-messages"></ul>
+                <div class="chat-input-area">
+                    <div class="chat-platform-targets" id="chat-targets">
+                        <button type="button" class="target-btn active" data-platform="twitch" aria-label="Twitch"><i class="bi bi-twitch"></i></button>
+                        <button type="button" class="target-btn active" data-platform="youtube" aria-label="YouTube"><i class="bi bi-youtube"></i></button>
+                    </div>
+                    <form id="chat-send-form" class="chat-input-form">
+                        <input type="text" id="chat-message-input" data-i18n="chat.input_placeholder" placeholder="Envoyer un message..." required autocomplete="off">
+                        <button type="submit" class="btn-send-chat" aria-label="Envoyer"><i class="bi bi-send-fill"></i></button>
+                    </form>
+                </div>
             </div>
         </div>
 

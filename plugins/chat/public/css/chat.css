@@ -97,3 +97,68 @@ body.obs-mode.page-chat .chat-container {
     margin-top: 5px;
     margin-bottom: 5px;
 }
+
+/* --- ZONE D'ENVOI DE MESSAGES --- */
+.chat-input-area {
+    display: flex;
+    gap: 15px;
+    padding: 15px;
+    background: rgba(0, 0, 0, 0.2);
+    border-top: 1px solid var(--border-subtle);
+    align-items: center;
+}
+
+.chat-platform-targets { display: flex; gap: 8px; }
+
+.target-btn {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid var(--border-subtle);
+    color: var(--text-muted);
+    border-radius: 6px;
+    width: 38px;
+    height: 38px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.2rem;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    opacity: 0.4;
+}
+
+/* Couleurs actives des plateformes */
+.target-btn.active[data-platform="twitch"] { background: #6441A5; color: white; border-color: #6441A5; opacity: 1; }
+.target-btn.active[data-platform="youtube"] { background: #FF0000; color: white; border-color: #FF0000; opacity: 1; }
+
+.chat-input-form { flex: 1; display: flex; gap: 10px; }
+
+.chat-input-form input {
+    flex: 1;
+    padding: 10px 15px;
+    background: rgba(0, 0, 0, 0.3);
+    border: 1px solid var(--border-subtle);
+    border-radius: 6px;
+    color: var(--text-pure);
+    font-family: 'Ubuntu', sans-serif;
+    font-size: 1rem;
+    outline: none;
+    transition: border-color 0.2s;
+}
+
+.chat-input-form input:focus { border-color: var(--almeris-bright); }
+
+.btn-send-chat {
+    background: var(--almeris-bright);
+    color: white;
+    border: none;
+    border-radius: 6px;
+    padding: 0 20px;
+    font-size: 1.1rem;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+
+.btn-send-chat:hover { background: #af2fd0; }
+
+/* Masquer la zone de saisie dans le dock OBS (Trop petit) */
+body.obs-mode.page-chat .chat-input-area { display: none; }

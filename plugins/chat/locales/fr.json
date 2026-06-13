@@ -6,6 +6,10 @@
     "show_time": "Afficher l'heure",
     "filter_all": "Tous les messages",
     "filter_platform": "Afficher {platform}",
-    "supported_stream": "A soutenu le stream !"
+    "supported_stream": "A soutenu le stream !",
+    "input_placeholder": "Envoyer un message...",
+    "no_platform_selected": "Veuillez sélectionner au moins une plateforme cible.",
+    "send_error": "Échec de l'envoi du message.",
+    "you_label": "Focal (Vous)"
   }
 }

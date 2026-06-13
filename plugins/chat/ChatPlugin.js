@@ -12,10 +12,32 @@ class ChatPlugin extends BasePlugin {
     
     registerRoutes(router, isAuthenticated, requirePermission) {
         router.use('/assets/chat', express.static(path.join(__dirname, 'public')));
-        // Protection de la route
+        
         router.get('/chat', isAuthenticated, requirePermission('basic_features'), (req, res) => res.sendFile(path.join(__dirname, 'public/chat.html')));
-    }
+        
+        router.post('/api/chat/send', isAuthenticated, requirePermission('basic_features'), express.json(), async (req, res) => {
+            try {
+                const { text, platforms } = req.body;
+                const userId = req.session.userId;
+                
+                if (!text || !platforms || !Array.isArray(platforms)) {
+                    return res.status(400).json({ error: "Payload invalide." });
+                }
 
+                let sentCount = 0;
+                for (const plat of platforms) {
+                    const instance = this.context.platforms.getPlatformInstance(userId, plat);
+                    if (instance) {
+                        const success = await instance.sendMessage(text);
+                        if (success) sentCount++;
+                    }
+                }
+                res.json({ success: true, sentCount });
+            } catch (e) {
+                res.status(500).json({ error: e.message });
+            }
+        });
+    }
     getDispatchers() {
         return {
             message: (userId, msg) => this.context.sockets.broadcastMessage(userId, msg)

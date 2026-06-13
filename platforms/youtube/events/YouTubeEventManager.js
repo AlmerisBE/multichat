@@ -67,6 +67,7 @@ class YouTubeEventManager {
         try {
             // ⚡ Le client API gère désormais toute la complexité et le cache de manière transparente
             const liveChatId = await this.api.getActiveLiveChatId();
+            this.activeLiveChatId = liveChatId;
             const youtube = await this.api.getClient();
 
             if (liveChatId) {
@@ -204,6 +205,30 @@ class YouTubeEventManager {
         };
 
         this.scanIntervalId = setTimeout(fetchMessages, 1000);
+    }
+
+    /**
+     * ⚡ ENVOI : Poste un message sur le chat en direct YouTube
+     */
+    async sendChatMessage(text) {
+        if (!this.activeLiveChatId) return false;
+        try {
+            const youtube = await this.api.getClient();
+            await youtube.liveChatMessages.insert({
+                part: 'snippet',
+                requestBody: {
+                    snippet: {
+                        liveChatId: this.activeLiveChatId,
+                        type: 'textMessageEvent',
+                        textMessageDetails: { messageText: text }
+                    }
+                }
+            });
+            return true;
+        } catch (e) {
+            Logger.error("[YOUTUBE-EVENTS] Échec envoi message :", e.message);
+            return false;
+        }
     }
 }
 
