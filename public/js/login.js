@@ -1,5 +1,4 @@
 document.addEventListener('DOMContentLoaded', () => {
-    // ⚡ CONFIGURATION ET DICTIONNAIRE LOCAL POUR L'ÉCRAN DE VERROUILLAGE
     const currentLang = localStorage.getItem('focal_lang') || navigator.language.split('-')[0] || 'fr';
     const loginSelect = document.getElementById('login-lang-select');
     
@@ -11,23 +10,38 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
+    // Dictionnaire local enrichi pour l'écran autonome
     const localDic = {
         fr: {
             login_title: "Focal", login_sub: "Console de Supervision Sécurisée", login_btn: "Entrer dans le HUB", login_toggle: "Première utilisation ?", login_link: "Créer un compte",
             reg_title: "Initialisation", reg_sub: "Création du compte Administrateur", reg_btn: "Créer le compte", reg_toggle: "Déjà un compte ?", reg_link: "Se connecter",
             forgot_title: "Mot de passe oublié", forgot_sub: "Un lien de réinitialisation vous sera envoyé.", forgot_btn: "Envoyer le lien", forgot_toggle: "Retour à la", forgot_link: "Connexion",
-            reset_title: "Nouveau mot de passe", reset_sub: "Saisissez un mot de passe robuste.", reset_btn: "Modifier le mot de passe"
+            reset_title: "Nouveau mot de passe", reset_sub: "Saisissez un mot de passe robuste.", reset_btn: "Modifier le mot de passe",
+            email_label: "Adresse Email", email_ph: "vous@exemple.com", user_label: "Identifiant", user_ph: "Votre nom d'utilisateur",
+            pwd_label: "Mot de passe", pwd_ph: "••••••••", remember: "Se souvenir de moi", totp_label: "🔒 Code Authenticator (A2F)"
         },
         en: {
             login_title: "Focal", login_sub: "Secure Supervision Console", login_btn: "Enter the HUB", login_toggle: "First time here?", login_link: "Create an account",
             reg_title: "Initialization", reg_sub: "Administrator Account Creation", reg_btn: "Create Account", reg_toggle: "Already have an account?", reg_link: "Sign In",
             forgot_title: "Forgot Password", forgot_sub: "A restoration link will be sent to your email.", forgot_btn: "Send Link", forgot_toggle: "Return to", forgot_link: "Sign In",
-            reset_title: "New Password", reset_sub: "Enter a robust and secure password.", reset_btn: "Update Password"
+            reset_title: "New Password", reset_sub: "Enter a robust and secure password.", reset_btn: "Update Password",
+            email_label: "Email Address", email_ph: "you@example.com", user_label: "Username", user_ph: "Your username",
+            pwd_label: "Password", pwd_ph: "••••••••", remember: "Remember me", totp_label: "🔒 Authenticator Code (2FA)"
         }
     };
 
     const lang = localDic[currentLang] ? currentLang : 'fr';
     const t = localDic[lang];
+
+    // ⚡ TRADUCTION DES LABELS ET PLACEHOLDERS STATIQUES
+    document.querySelector('label[for="email"]').textContent = t.email_label;
+    document.getElementById('email').placeholder = t.email_ph;
+    document.querySelector('label[for="username"]').textContent = t.user_label;
+    document.getElementById('username').placeholder = t.user_ph;
+    document.querySelector('label[for="password"]').textContent = t.pwd_label;
+    document.getElementById('password').placeholder = t.pwd_ph;
+    document.querySelector('label[for="remember"]').textContent = t.remember;
+    document.querySelector('label[for="totp-token"]').textContent = t.totp_label;
 
     let currentMode = 'login';
     const form = document.getElementById('login-form');
@@ -66,7 +80,6 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // Moteur d'interface dynamique traduit
     function setMode(mode) {
         currentMode = mode;
         errorBox.style.display = 'none';

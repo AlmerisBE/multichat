@@ -51,8 +51,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             hour: '2-digit', minute: '2-digit', second: '2-digit' 
         });
         
-        // ⚡ CORRECTION SÉCURISÉE : Traduction insensible à la casse de la clé d'activité
-        const label = appCore.i18n.t(`activity.${event.type}`) || appCore.i18n.t(`activity.${event.type.toUpperCase()}`);
+        const label = appCore.i18n.t(`activity.type_${event.type}`) || appCore.i18n.t(`activity.type_${event.type.toUpperCase()}`);
 
         appCore.applyPlatformStyle(eventCard, event.platform);
         

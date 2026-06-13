@@ -4,20 +4,24 @@ document.addEventListener('DOMContentLoaded', () => {
     const pathParts = window.location.pathname.split('/');
     const platformName = pathParts[2];
     
-    if (platformName) {
-        document.getElementById('platform-title').textContent = `🔑 Liaison ${platformName.toUpperCase()} Réussie !`;
-    }
-
-    // Le backend de Focal a déjà fini son travail, on donne l'ordre à la page parente de s'actualiser et on se suicide.
-    if (window.opener && !window.opener.closed) {
+    // ⚡ TRADUCTION DE LA POP-UP DEPUIS LA PAGE PARENTE
+    if (window.opener && !window.opener.closed && window.opener.appCore) {
+        const i18n = window.opener.appCore.i18n;
+        
+        if (platformName) {
+            document.getElementById('platform-title').textContent = i18n.t('platforms.oauth_success_title').replace('{platform}', platformName.toUpperCase());
+        }
+        
+        document.getElementById('platform-desc').textContent = i18n.t('platforms.oauth_success_desc');
+        document.getElementById('platform-loader').innerHTML = `🔄 ${i18n.t('platforms.oauth_success_loader')}`;
+        
         if (typeof window.opener.refreshPlatformRow === 'function') {
             window.opener.refreshPlatformRow(platformName);
-            window.opener.appCore.showToast(`Liaison ${platformName.toUpperCase()} actualisée avec succès !`);
+            window.opener.appCore.showToast(i18n.t('platforms.toast_connect_success').replace('{platform}', platformName.toUpperCase()));
         } else {
             window.opener.location.reload();
         }
     }
     
-    // Fermeture automatique instantanée (seul un onglet ouvert via window.open() a le droit d'exécuter cette commande)
-    window.close();
+    setTimeout(() => window.close(), 1500); // Petit délai pour laisser l'utilisateur lire le succès
 });
