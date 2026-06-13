@@ -47,8 +47,9 @@ describe('PlayerPlugin - Gestion de la Régie et des Médias', () => {
             next();
         });
 
-        // Faux middleware d'authentification (laissé passant)
+        // Faux middlewares d'authentification et de permissions (laissés passants)
         const mockIsAuth = (req, res, next) => next();
+        const mockRequirePermission = jest.fn(() => (req, res, next) => next());
 
         // 3. Injection du routeur et instanciation du Plugin
         const router = express.Router();
@@ -57,7 +58,7 @@ describe('PlayerPlugin - Gestion de la Régie et des Médias', () => {
         // On court-circuite express.static pour éviter les erreurs de chemins sous Jest
         jest.spyOn(express, 'static').mockImplementation(() => (req, res, next) => next());
         
-        plugin.registerRoutes(router, mockIsAuth);
+        plugin.registerRoutes(router, mockIsAuth, mockRequirePermission);
         app.use(router);
     });
 
