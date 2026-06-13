@@ -4,7 +4,7 @@ const path = require('path');
 const Logger = require('../utils/Logger');
 
 class BaseOAuthPlatform extends BasePlatform {
-    constructor(name, config, oauthOptions) {
+    constructor(name, config, context, oauthOptions) {
         super(name, config, context);
         this.tokens = null;
         

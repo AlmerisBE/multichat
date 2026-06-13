@@ -3,7 +3,7 @@ const { google } = require('googleapis');
 const Logger = require('../../../core/utils/Logger');
 
 class YouTubeOAuthManager extends BaseOAuthPlatform {
-    constructor(config) {
+    constructor(config, context) {
         super('youtube', config, context, {
             clientId: process.env.YOUTUBE_CLIENT_ID,
             clientSecret: process.env.YOUTUBE_CLIENT_SECRET,
@@ -12,7 +12,7 @@ class YouTubeOAuthManager extends BaseOAuthPlatform {
             tokenEndpoint: 'https://oauth2.googleapis.com/token'
         });
         
-        // ⚡ RÉSOLU : Le client Google est instancié immédiatement au boot du serveur
+        // Le client Google est instancié immédiatement au boot du serveur
         this.oauth2Client = new google.auth.OAuth2(this.clientId, this.clientSecret, this.redirectUri);
         this._setupTokenRefreshListener();
     }
