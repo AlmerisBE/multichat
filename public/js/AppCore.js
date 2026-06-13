@@ -4,6 +4,8 @@
  */
 class TimeManager {
     parse(input) {
+        console.log(`[TimeManager DEBUG]`);
+        console.log(` ├─ Entrée BDD brute   : "${input}"`);
         if (!input) return new Date();
         
         // Cas 1 : Timestamp numérique (ex: Socket.io / Date.now())
@@ -32,8 +34,6 @@ class TimeManager {
             
             return finalDate;
         }
-        console.log(`[TimeManager DEBUG]`);
-        console.log(` ├─ Entrée BDD brute   : "${input}"`);
         return new Date(input);
     }
 
