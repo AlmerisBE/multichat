@@ -59,7 +59,6 @@ document.addEventListener('DOMContentLoaded', async () => {
             const res = await fetch('/api/profile/2fa/generate', { method: 'POST' });
             const data = await res.json();
             
-            // ⚡ CORRECTION : On vérifie que la requête a réussi avant de remplacer l'image
             if (!res.ok) throw new Error(data.error || "Erreur serveur lors de la génération.");
             
             document.getElementById('2fa-qrcode').src = data.qrCodeImage;
@@ -67,6 +66,10 @@ document.addEventListener('DOMContentLoaded', async () => {
             
             btnSetup2FA.classList.add('hidden');
             zone2FA.classList.remove('hidden');
+
+            // ⚡ RE-RENDU : On demande au moteur i18n d'injecter le placeholder traduit dans la zone qui vient d'apparaître
+            appCore.i18n.translateDOM(zone2FA);
+
         } catch (e) { 
             appCore.showToast(e.message, true); 
         }

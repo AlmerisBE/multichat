@@ -1,0 +1,39 @@
+{
+  "global": {
+    "loading": "Chargement...",
+    "error": "Une erreur est survenue",
+    "save": "Enregistrer",
+    "cancel": "Annuler"
+  },
+  "login": {
+    "title": "Focal Almeris",
+    "subtitle": "Console de Supervision Sécurisée",
+    "email_label": "Adresse Email",
+    "email_placeholder": "vous@exemple.com",
+    "username_label": "Identifiant",
+    "username_placeholder": "Votre nom d'utilisateur",
+    "password_label": "Mot de passe",
+    "remember_me": "Se souvenir de moi",
+    "btn_submit": "Entrer dans le HUB",
+    "forgot_pwd": "Mot de passe oublié ?",
+    "first_time": "Première utilisation ?",
+    "create_account": "Créer un compte"
+  },
+  "security": {
+    "bar_title": "Paramètres de sécurité",
+    "password_title": "🔒 Mot de passe",
+    "current_password_label": "Mot de passe actuel",
+    "new_password_label": "Nouveau mot de passe",
+    "confirm_password_label": "Confirmer le nouveau mot de passe",
+    "btn_submit_password": "Modifier le mot de passe",
+    "totp_title": "📱 Double Facteur (A2F)",
+    "totp_description": "Protégez votre compte avec Google Authenticator ou Authy.",
+    "btn_setup_totp": "Configurer l'A2F",
+    "btn_disable_totp": "Désactiver l'A2F",
+    "setup_step_1": "1. Scannez ce QR code avec votre application :",
+    "setup_manual_key": "Ou saisissez cette clé manuellement :",
+    "setup_step_2": "2. Entrez le code à 6 chiffres pour valider :",
+    "setup_token_placeholder": "000000",
+    "btn_enable_totp": "Activer définitivement"
+  }
+}

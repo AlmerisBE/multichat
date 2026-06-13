@@ -63,12 +63,81 @@ class TimeManager {
 }
 
 /**
+ * 🌍 Moteur d'Internationalisation (i18n)
+ * Charge les fichiers JSON et traduit le DOM dynamiquement.
+ */
+class I18nManager {
+    constructor() {
+        // Détecte la langue sauvegardée, ou celle du navigateur (ex: 'fr-FR' devient 'fr')
+        this.locale = localStorage.getItem('focal_lang') || navigator.language.split('-')[0] || 'fr';
+        this.translations = {};
+    }
+
+    async init() {
+        try {
+            // Tente de charger la langue cible
+            let res = await fetch(`/locales/${this.locale}.json`);
+            
+            // Fallback : Si la langue n'existe pas, on force le français
+            if (!res.ok && this.locale !== 'fr') {
+                this.locale = 'fr';
+                res = await fetch(`/locales/fr.json`);
+            }
+            
+            this.translations = await res.json();
+            this.translateDOM(); // Traduit tout l'écran une fois le dictionnaire chargé
+        } catch (e) {
+            console.error("[i18n] Erreur de chargement du dictionnaire :", e);
+        }
+    }
+
+    /**
+     * Récupère la traduction d'une clé (ex: "login.title")
+     */
+    t(key) {
+        // Navigue dans l'objet JSON avec la notation pointée
+        const text = key.split('.').reduce((obj, i) => obj ? obj[i] : null, this.translations);
+        
+        // Si la clé n'existe pas, on affiche la clé brute pour aider au débogage
+        return text || `[${key}]`; 
+    }
+
+    /**
+     * Scanne le DOM entier et remplace les textes via l'attribut data-i18n
+     */
+    translateDOM(rootElement = document) {
+        rootElement.querySelectorAll('[data-i18n]').forEach(el => {
+            const key = el.getAttribute('data-i18n');
+            const translation = this.t(key);
+
+            // Gestion spéciale pour les inputs (placeholder)
+            if (el.tagName === 'INPUT' && el.hasAttribute('placeholder')) {
+                el.placeholder = translation;
+            } 
+            // Gestion par défaut pour le texte interne
+            else {
+                el.textContent = translation;
+            }
+        });
+    }
+
+    /**
+     * Permet de changer la langue à la volée
+     */
+    setLocale(langCode) {
+        localStorage.setItem('focal_lang', langCode);
+        window.location.reload(); // Recharge la page pour appliquer la nouvelle langue proprement
+    }
+}
+
+/**
  * Almeris Focal - AppCore (Front-end Centralization)
  */
 class AppCore {
     constructor() {
         this.socket = io();
-        this.time = new TimeManager(); // ⚡ NOUVEAU : Injection du moteur temporel
+        this.time = new TimeManager();
+        this.i18n = new I18nManager();
 
         this.onAirBtn = document.getElementById('onair-toggle');
         this.onAirLabel = this.onAirBtn?.querySelector('.onair-label');
@@ -78,6 +147,8 @@ class AppCore {
     }
 
     async _initializeCore() {
+        await this.i18n.init();
+        
         await this._loadPlatformManifest();
         
         if (this.onAirBtn) {
