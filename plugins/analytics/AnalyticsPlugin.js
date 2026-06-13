@@ -145,8 +145,17 @@ class AnalyticsPlugin extends BasePlugin {
         // Montage du dossier public
         router.use('/assets/analytics', express.static(path.join(__dirname, 'public')));
         
-        // Route de la page HTML
-        router.get('/analytics', isAuthenticated, (req, res) => res.sendFile(path.join(__dirname, 'public/analytics.html')));
+        // Lecture et remplacement dynamique du fichier HTML
+        router.get('/analytics', isAuthenticated, (req, res) => {
+            const fs = require('fs');
+            try {
+                let content = fs.readFileSync(path.join(__dirname, 'public/analytics.html'), 'utf8');
+                content = content.replace(/\?v=APP_VERSION/g, `?v=${res.locals.appVersion}`);
+                res.send(content);
+            } catch (e) {
+                res.status(500).send("Erreur HTML.");
+            }
+        });
         
         // API : Liste des sessions
         router.get('/api/analytics/sessions', isAuthenticated, async (req, res) => {

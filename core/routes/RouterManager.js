@@ -19,13 +19,15 @@ class RouterManager {
     getRouter() { return this.router; }
 
     _setupCoreRoutes() {
+        // On génère un timestamp unique à chaque démarrage du serveur
+        const APP_VERSION = Date.now(); 
+
         // Fournit le manifeste UI global (Core + Plugins) au Front-end
         this.router.get('/api/app/manifest', this._isAuthenticated, (req, res) => {
             const uiManifest = [
-                { id: 'home', name: 'Accueil', icon: '🏠', path: '/', hideCard: true } // Ne génère pas de carte sur l'accueil
+                { id: 'home', name: 'Accueil', icon: '🏠', path: '/', hideCard: true }
             ];
 
-            // On boucle sur tous les plugins allumés pour récupérer leurs interfaces
             this.context.pluginManager.plugins.forEach(p => {
                 if (typeof p.getManifest === 'function') {
                     const manifest = p.getManifest();
@@ -33,7 +35,6 @@ class RouterManager {
                 }
             });
 
-            // On ajoute le module natif des plateformes à la fin
             uiManifest.push({
                 id: 'platforms', name: 'Intégrations API', icon: '🔑', path: '/platforms',
                 description: 'Associez ou déconnectez vos comptes de streaming Twitch et YouTube et activez la conformité RGPD de collecte.',
@@ -43,7 +44,6 @@ class RouterManager {
             res.json(uiManifest);
         });
 
-        // ⚡ Interception du favicon pour éviter l'erreur 404 polluante en console
         this.router.get('/favicon.ico', (req, res) => res.status(204).end());
 
         // Fichiers statiques
@@ -63,11 +63,33 @@ class RouterManager {
             });
         }
 
-        // Pages HTML "Core"
-        this.router.get('/login', (req, res) => res.sendFile(path.join(__dirname, '../../public/login.html')));
-        this.router.get('/', this._isAuthenticated, (req, res) => res.sendFile(path.join(__dirname, '../../public/index.html')));
-        this.router.get('/platforms', this._isAuthenticated, (req, res) => res.sendFile(path.join(__dirname, '../../public/platforms.html')));
-        this.router.get('/profile', this._isAuthenticated, (req, res) => res.sendFile(path.join(__dirname, '../../public/profile.html')));
+        // Middleware global d'injection de la variable de version
+        // Permettra aux pages HTML de forcer le rafraîchissement des JS/CSS
+        this.router.use((req, res, next) => {
+            res.locals.appVersion = APP_VERSION;
+            next();
+        });
+
+        // On va transformer les res.sendFile() en res.send() 
+        // pour remplacer à la volée la chaîne "?v=APP_VERSION" par le timestamp réel.
+        const renderHtml = (filePath) => {
+            return (req, res) => {
+                try {
+                    let content = fs.readFileSync(filePath, 'utf8');
+                    // Remplacement dynamique du tag de version
+                    content = content.replace(/\?v=APP_VERSION/g, `?v=${res.locals.appVersion}`);
+                    res.send(content);
+                } catch (e) {
+                    res.status(500).send("Erreur lors de la lecture du fichier HTML.");
+                }
+            };
+        };
+
+        // Pages HTML "Core" avec injection de version
+        this.router.get('/login', renderHtml(path.join(__dirname, '../../public/login.html')));
+        this.router.get('/', this._isAuthenticated, renderHtml(path.join(__dirname, '../../public/index.html')));
+        this.router.get('/platforms', this._isAuthenticated, renderHtml(path.join(__dirname, '../../public/platforms.html')));
+        this.router.get('/profile', this._isAuthenticated, renderHtml(path.join(__dirname, '../../public/profile.html')));
 
         // Injection des modules de domaine isolés
         require('../auth/authRoutes')(this.router, this.context, this._isAuthenticated);
