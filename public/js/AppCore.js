@@ -318,6 +318,24 @@ class AppCore {
                         });
                     }
                 });
+                
+                // 4. Injection du sélecteur de langue global en bas de la Sidebar
+                const langContainer = document.createElement('div');
+                langContainer.className = 'lang-selector-container';
+                
+                langContainer.innerHTML = `
+                    <select class="lang-select" id="global-lang-select" aria-label="Changer de langue">
+                        <option value="fr" ${this.i18n.locale === 'fr' ? 'selected' : ''}>🇫🇷 Français</option>
+                        <option value="en" ${this.i18n.locale === 'en' ? 'selected' : ''}>🇺🇸 English</option>
+                    </select>
+                `;
+                
+                navContainer.appendChild(langContainer);
+
+                // Écouteur pour changer la langue à la volée
+                document.getElementById('global-lang-select').addEventListener('change', (e) => {
+                    this.i18n.setLocale(e.target.value);
+                });
             }
         } catch (err) {
             console.error("[AppCore] Échec de l'injection de la Navbar :", err);

@@ -1,4 +1,16 @@
 document.addEventListener('DOMContentLoaded', () => {
+    // ⚡ INITIALISATION DE LA LANGUE SUR LA PAGE DE LOGIN
+    const currentLang = localStorage.getItem('focal_lang') || navigator.language.split('-')[0] || 'fr';
+    const loginSelect = document.getElementById('login-lang-select');
+    
+    if (loginSelect) {
+        loginSelect.value = currentLang;
+        loginSelect.addEventListener('change', (e) => {
+            localStorage.setItem('focal_lang', e.target.value);
+            window.location.reload(); // Recharge pour que les futurs dictionnaires s'appliquent
+        });
+    }
+
     let currentMode = 'login'; // Modes possibles : 'login', 'register', '2fa', 'forgot', 'reset'
     
     const form = document.getElementById('login-form');

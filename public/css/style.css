@@ -1039,3 +1039,46 @@ input:disabled+.slider {
     border-radius: 50%;
     object-fit: cover;
 }
+
+/* ==========================================================================
+   🌐 18. SÉLECTEUR DE LANGUE (i18n)
+   ========================================================================== */
+.lang-selector-container {
+    padding: 10px;
+    margin-top: auto; /* Pousse le sélecteur en bas de la Sidebar */
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border-top: 1px solid var(--border-subtle);
+}
+
+.lang-select {
+    background: var(--almeris-dark);
+    color: var(--text-pure);
+    border: 1px solid var(--border-subtle);
+    border-radius: 4px;
+    padding: 6px 10px;
+    font-family: 'Ubuntu', sans-serif;
+    font-size: 0.85rem;
+    cursor: pointer;
+    width: 100%;
+    outline: none;
+    transition: border-color 0.2s;
+}
+
+.lang-select:focus {
+    border-color: var(--almeris-bright);
+}
+
+/* Version spécifique pour l'écran de connexion */
+.login-card .lang-selector-container {
+    margin-top: 20px;
+    padding-top: 15px;
+    border-top: 1px solid rgba(255, 255, 255, 0.05);
+    justify-content: center;
+}
+
+.login-card .lang-select {
+    max-width: 150px;
+    background: rgba(0, 0, 0, 0.4);
+}
