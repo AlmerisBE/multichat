@@ -25,7 +25,6 @@ class TimeManager {
             
             const finalDate = new Date(isoStr);
             
-            // 🐛 DEBUG LOGS : Visibles en faisant F12 (Console) sur ton navigateur
             console.log(`[TimeManager DEBUG]`);
             console.log(` ├─ Entrée BDD brute   : "${input}"`);
             console.log(` ├─ Chaîne ISO générée : "${isoStr}"`);
@@ -33,6 +32,8 @@ class TimeManager {
             
             return finalDate;
         }
+        console.log(`[TimeManager DEBUG]`);
+        console.log(` ├─ Entrée BDD brute   : "${input}"`);
         return new Date(input);
     }
 
