@@ -148,6 +148,8 @@
     "bar_title": "Account Management & Moderation",
     "title": "👥 User Directory",
     "description": "List of accounts registered on the platform. In compliance with GDPR, personal contact details are partially hidden for lower-ranking administrators.",
+    "rbac_title": "🛡️ Roles & Permissions Matrix",
+    "rbac_description": "Check the boxes to modify user privileges in real time. The 'super-admin' system role cannot be altered.",
     "th_id": "Identifier",
     "th_contact": "Contact",
     "th_role": "Role",

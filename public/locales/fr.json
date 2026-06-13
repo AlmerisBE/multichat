@@ -148,6 +148,8 @@
     "bar_title": "Modération & Gestion des Comptes",
     "title": "👥 Annuaire des Utilisateurs",
     "description": "Liste des comptes inscrits sur la plateforme. Conformément au RGPD, les données personnelles de contact sont partiellement masquées pour les administrateurs de rang inférieur.",
+    "rbac_title": "🛡️ Matrice des Rôles et Autorisations",
+    "rbac_description": "Cochez les cases pour modifier en temps réel les privilèges des utilisateurs. Le rôle système \"super-admin\" ne peut être altéré.",
     "th_id": "Identifiant",
     "th_contact": "Contact",
     "th_role": "Rôle",

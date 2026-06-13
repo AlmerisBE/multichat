@@ -1,5 +1,5 @@
 document.addEventListener('DOMContentLoaded', () => {
-    // ⚡ INITIALISATION DE LA LANGUE SUR LA PAGE DE LOGIN
+    // ⚡ CONFIGURATION ET DICTIONNAIRE LOCAL POUR L'ÉCRAN DE VERROUILLAGE
     const currentLang = localStorage.getItem('focal_lang') || navigator.language.split('-')[0] || 'fr';
     const loginSelect = document.getElementById('login-lang-select');
     
@@ -7,25 +7,40 @@ document.addEventListener('DOMContentLoaded', () => {
         loginSelect.value = currentLang;
         loginSelect.addEventListener('change', (e) => {
             localStorage.setItem('focal_lang', e.target.value);
-            window.location.reload(); // Recharge pour que les futurs dictionnaires s'appliquent
+            window.location.reload();
         });
     }
 
-    let currentMode = 'login'; // Modes possibles : 'login', 'register', '2fa', 'forgot', 'reset'
-    
+    const localDic = {
+        fr: {
+            login_title: "Focal", login_sub: "Console de Supervision Sécurisée", login_btn: "Entrer dans le HUB", login_toggle: "Première utilisation ?", login_link: "Créer un compte",
+            reg_title: "Initialisation", reg_sub: "Création du compte Administrateur", reg_btn: "Créer le compte", reg_toggle: "Déjà un compte ?", reg_link: "Se connecter",
+            forgot_title: "Mot de passe oublié", forgot_sub: "Un lien de réinitialisation vous sera envoyé.", forgot_btn: "Envoyer le lien", forgot_toggle: "Retour à la", forgot_link: "Connexion",
+            reset_title: "Nouveau mot de passe", reset_sub: "Saisissez un mot de passe robuste.", reset_btn: "Modifier le mot de passe"
+        },
+        en: {
+            login_title: "Focal", login_sub: "Secure Supervision Console", login_btn: "Enter the HUB", login_toggle: "First time here?", login_link: "Create an account",
+            reg_title: "Initialization", reg_sub: "Administrator Account Creation", reg_btn: "Create Account", reg_toggle: "Already have an account?", reg_link: "Sign In",
+            forgot_title: "Forgot Password", forgot_sub: "A restoration link will be sent to your email.", forgot_btn: "Send Link", forgot_toggle: "Return to", forgot_link: "Sign In",
+            reset_title: "New Password", reset_sub: "Enter a robust and secure password.", reset_btn: "Update Password"
+        }
+    };
+
+    const lang = localDic[currentLang] ? currentLang : 'fr';
+    const t = localDic[lang];
+
+    let currentMode = 'login';
     const form = document.getElementById('login-form');
     const formBtn = document.getElementById('btn-submit');
     const errorBox = document.getElementById('error-box');
     const successBox = document.getElementById('success-box');
     
-    // Éléments du DOM
     const cardTitle = document.getElementById('card-title');
     const cardSubtitle = document.getElementById('card-subtitle');
     const toggleLink = document.getElementById('toggle-mode-link');
     const toggleText = document.getElementById('toggle-text');
     const forgotLink = document.getElementById('forgot-pwd-link');
     
-    // Groupes de champs
     const emailGroup = document.getElementById('email-group');
     const usernameGroup = document.getElementById('username-group');
     const passwordGroup = document.getElementById('password-group');
@@ -33,15 +48,12 @@ document.addEventListener('DOMContentLoaded', () => {
     const credsStep = document.getElementById('credentials-step');
     const twoFaStep = document.getElementById('2fa-step');
 
-    // Détection si on arrive depuis un lien de réinitialisation d'email
     const urlParams = new URLSearchParams(window.location.search);
     const resetToken = urlParams.get('reset_token');
 
-    // Initialisation
     if (resetToken) setMode('reset');
     else setMode('login');
 
-    // Gestionnaires de liens (Transitions)
     toggleLink.addEventListener('click', () => {
         if (currentMode === 'login') setMode('register');
         else setMode('login');
@@ -54,14 +66,13 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // Moteur d'interface (Gère l'affichage selon l'état actuel)
+    // Moteur d'interface dynamique traduit
     function setMode(mode) {
         currentMode = mode;
         errorBox.style.display = 'none';
         successBox.style.display = 'none';
         form.reset();
 
-        // Réinitialisation de l'affichage par défaut
         credsStep.classList.remove('hidden');
         twoFaStep.classList.add('hidden');
         emailGroup.style.display = 'none';
@@ -72,51 +83,51 @@ document.addEventListener('DOMContentLoaded', () => {
         document.querySelector('.toggle-mode-container').classList.remove('hidden');
 
         if (mode === 'login') {
-            cardTitle.textContent = "Focal";
-            cardSubtitle.textContent = "Console de Supervision Sécurisée";
-            formBtn.textContent = "Entrer dans le HUB";
-            toggleText.textContent = "Première utilisation ?";
-            toggleLink.textContent = "Créer un compte";
+            cardTitle.textContent = t.login_title;
+            cardSubtitle.textContent = t.login_sub;
+            formBtn.textContent = t.login_btn;
+            toggleText.textContent = t.login_toggle;
+            toggleLink.textContent = t.login_link;
             if (forgotLink) forgotLink.style.display = 'inline';
 
-            // Interception du drapeau de validation d'email
             if (urlParams.get('verified') === 'true') {
-                successBox.textContent = "Votre adresse email a été validée avec succès ! Vous pouvez maintenant entrer dans le HUB.";
+                successBox.textContent = lang === 'fr' 
+                    ? "Votre adresse email a été validée avec succès ! Vous pouvez maintenant entrer dans le HUB."
+                    : "Your email address has been successfully verified! You can now enter the HUB.";
                 successBox.style.display = 'block';
-                // On nettoie proprement l'URL de la barre d'adresse
                 window.history.replaceState({}, document.title, "/login");
             }
         }
         else if (mode === 'register') {
-            cardTitle.textContent = "Initialisation";
-            cardSubtitle.textContent = "Création du compte Administrateur";
-            formBtn.textContent = "Créer le compte";
-            toggleText.textContent = "Déjà un compte ?";
-            toggleLink.textContent = "Se connecter";
-            emailGroup.style.display = 'block'; // L'email est requis ici !
+            cardTitle.textContent = t.reg_title;
+            cardSubtitle.textContent = t.reg_sub;
+            formBtn.textContent = t.reg_btn;
+            toggleText.textContent = t.reg_toggle;
+            toggleLink.textContent = t.reg_link;
+            emailGroup.style.display = 'block';
         }
         else if (mode === '2fa') {
             credsStep.classList.add('hidden');
             twoFaStep.classList.remove('hidden');
             document.querySelector('.toggle-mode-container').classList.add('hidden');
-            formBtn.textContent = "Valider le code";
+            formBtn.textContent = lang === 'fr' ? "Valider le code" : "Validate Code";
             setTimeout(() => document.getElementById('totp-token').focus(), 100);
         }
         else if (mode === 'forgot') {
-            cardTitle.textContent = "Mot de passe oublié";
-            cardSubtitle.textContent = "Un lien de réinitialisation vous sera envoyé.";
-            formBtn.textContent = "Envoyer le lien";
+            cardTitle.textContent = t.forgot_title;
+            cardSubtitle.textContent = t.forgot_sub;
+            formBtn.textContent = t.forgot_btn;
             usernameGroup.style.display = 'none';
             passwordGroup.style.display = 'none';
             rememberGroup.style.display = 'none';
             emailGroup.style.display = 'block';
-            toggleText.textContent = "Retour à la";
-            toggleLink.textContent = "Connexion";
+            toggleText.textContent = t.forgot_toggle;
+            toggleLink.textContent = t.forgot_link;
         }
         else if (mode === 'reset') {
-            cardTitle.textContent = "Nouveau mot de passe";
-            cardSubtitle.textContent = "Saisissez un mot de passe robuste.";
-            formBtn.textContent = "Modifier le mot de passe";
+            cardTitle.textContent = t.reset_title;
+            cardSubtitle.textContent = t.reset_sub;
+            formBtn.textContent = t.reset_btn;
             usernameGroup.style.display = 'none';
             emailGroup.style.display = 'none';
             rememberGroup.style.display = 'none';
@@ -135,7 +146,7 @@ document.addEventListener('DOMContentLoaded', () => {
             password: document.getElementById('password').value,
             email: document.getElementById('email') ? document.getElementById('email').value : '',
             remember: document.getElementById('remember')?.checked,
-            website_url: document.getElementById('website_url') ? document.getElementById('website_url').value : '' // Honeypot
+            website_url: document.getElementById('website_url') ? document.getElementById('website_url').value : ''
         };
 
         try {
@@ -163,7 +174,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 res = await fetch('/api/auth/register', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
                 data = await res.json();
                 if (res.ok && data.success) {
-                    successBox.textContent = "Compte créé ! Bascule vers la connexion...";
+                    successBox.textContent = lang === 'fr' ? "Compte créé ! Bascule..." : "Account created! Switching...";
                     successBox.style.display = 'block';
                     setTimeout(() => setMode('login'), 2000);
                 } else throw new Error(data.error);
@@ -172,7 +183,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 res = await fetch('/api/auth/forgot-password', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: payload.email }) });
                 data = await res.json();
                 if (res.ok) {
-                    successBox.textContent = "Si cet email existe, un lien vous a été envoyé.";
+                    successBox.textContent = lang === 'fr' ? "Si cet email existe, un lien vous a été envoyé." : "If this email exists, a link has been sent.";
                     successBox.style.display = 'block';
                 } else throw new Error(data.error);
             }
@@ -180,15 +191,14 @@ document.addEventListener('DOMContentLoaded', () => {
                 res = await fetch('/api/auth/reset-password', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token: resetToken, password: payload.password }) });
                 data = await res.json();
                 if (res.ok) {
-                    successBox.textContent = "Mot de passe modifié avec succès !";
+                    successBox.textContent = lang === 'fr' ? "Mot de passe modifié !" : "Password updated!";
                     successBox.style.display = 'block';
-                    // On retire le token de l'URL pour ne pas bloquer les futures connexions
                     window.history.replaceState({}, document.title, "/login");
                     setTimeout(() => setMode('login'), 2000);
                 } else throw new Error(data.error);
             }
         } catch (err) {
-            errorBox.textContent = err.message || "Une erreur est survenue.";
+            errorBox.textContent = err.message || "Error.";
             errorBox.style.display = 'block';
         } finally {
             formBtn.disabled = false;
