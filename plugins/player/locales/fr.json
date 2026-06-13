@@ -1,0 +1,20 @@
+{
+  "player": {
+    "bar_title": "Gestion des Régies Média & Écrans d'Intermède OBS",
+    "create_title": "Créer une nouvelle régie",
+    "name_label": "Nom de la configuration (Unique)",
+    "name_placeholder": "Ex: Scene Pause BRB",
+    "twitch_label": "Chaîne Twitch (Clips)",
+    "twitch_placeholder": "Ex: almeris",
+    "youtube_label": "ID de Playlist YouTube",
+    "youtube_placeholder": "Ex: PL0gI...",
+    "btn_submit": "Générer le Widget OBS",
+    "active_title": "Vos régies actives",
+    "empty_list": "Aucune régie configurée pour le moment.",
+    "sources_label": "Sources actives :",
+    "btn_copy": "Copier le lien",
+    "btn_copied": "Copié !",
+    "btn_delete": "Supprimer",
+    "confirm_delete": "Supprimer définitivement la régie \"{name}\" ?"
+  }
+}

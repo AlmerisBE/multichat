@@ -1,0 +1,19 @@
+{
+  "analytics": {
+    "bar_title": "Rapports & Statistiques des Diffusions",
+    "loading_sessions": "Chargement des sessions...",
+    "empty_sessions": "Aucune diffusion enregistrée.",
+    "kpi_audience": "Pic d'audience cumulé",
+    "kpi_messages": "Messages échangés",
+    "kpi_engagement": "Moyenne d'Engagement",
+    "map_title": "Cartographie Globale (Jour / Heure / Jeu)",
+    "bubble_viewers": "Taille des bulles : Pic de Spectateurs",
+    "bubble_messages": "Taille des bulles : Quantité de Messages",
+    "bubble_engagement": "Taille des bulles : Taux d'Engagement Moyen",
+    "chart_legend_viewers": "Spectateurs ({platform})",
+    "chart_axis_y_launch": "Heure du lancement de la session",
+    "timing_live": " (En cours...)",
+    "bubble_tooltip": "{game} - Jour: {day}, {hour}h00\nValeur: {value}",
+    "axis_days": ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"]
+  }
+}

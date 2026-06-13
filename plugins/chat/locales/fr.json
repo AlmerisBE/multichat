@@ -1,0 +1,11 @@
+{
+  "chat": {
+    "bar_title": "Flux de Discussion en Direct",
+    "panel_title": "Affichage du Chat",
+    "font_size": "Taille du texte :",
+    "show_time": "Afficher l'heure",
+    "filter_all": "Tous les messages",
+    "filter_platform": "Afficher {platform}",
+    "supported_stream": "A soutenu le stream !"
+  }
+}

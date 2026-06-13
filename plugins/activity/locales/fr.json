@@ -1,0 +1,14 @@
+{
+  "activity": {
+    "bar_title": "Flux des Événements & Interactions Récents",
+    "type_sub": "Abonnement",
+    "type_sub_gift": "Abonnement Offert",
+    "type_cheer": "Bits / Cheers",
+    "type_redeem": "Points de Chaîne",
+    "type_superchat": "Super Chat",
+    "type_live_online": "Flux en Ligne",
+    "type_live_offline": "Flux hors Ligne",
+    "TYPE_LIVE_ONLINE": "Flux en Ligne",
+    "TYPE_LIVE_OFFLINE": "Flux hors Ligne"
+  }
+}

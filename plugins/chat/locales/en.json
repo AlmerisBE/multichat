@@ -1,0 +1,11 @@
+{
+  "chat": {
+    "bar_title": "Live Chat Feed",
+    "panel_title": "Chat Display",
+    "font_size": "Text size:",
+    "show_time": "Show timestamps",
+    "filter_all": "All Platforms Messages",
+    "filter_platform": "Only {platform} Messages",
+    "supported_stream": "Supported the stream!"
+  }
+}

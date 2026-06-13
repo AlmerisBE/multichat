@@ -78,22 +78,20 @@ class I18nManager {
 
     async init() {
         try {
-            // ⚡ CORRECTION : On vérifie l'existence avec un HEAD ou on intercepte proprement l'erreur
-            // pour éviter l'affichage de l'erreur rouge d'Express dans la console.
-            let res = await fetch(`/locales/${this.locale}.json`, { method: 'GET' });
+            const cacheBuster = `?v=${Date.now()}`;
+            // ⚡ Appel à la nouvelle API d'agrégation au lieu du fichier statique
+            let res = await fetch(`/api/locales/${this.locale}${cacheBuster}`, { method: 'GET' });
             
             if (!res.ok) {
-                // Si la langue du navigateur n'existe pas, on force la langue par défaut sans lever d'exception
                 this.locale = 'fr';
-                res = await fetch(`/locales/fr.json`);
+                res = await fetch(`/api/locales/fr${cacheBuster}`);
             }
             
             this.translations = await res.json();
             this.translateDOM(); 
         } catch (e) {
-            // Fallback ultime de sécurité
             this.locale = 'fr';
-            const res = await fetch(`/locales/fr.json`);
+            const res = await fetch(`/api/locales/fr?v=${Date.now()}`);
             this.translations = await res.json();
             this.translateDOM();
         }

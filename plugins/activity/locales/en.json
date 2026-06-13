@@ -1,0 +1,14 @@
+{
+  "activity": {
+    "bar_title": "Recent Events & Interactions Feed",
+    "type_sub": "Subscription",
+    "type_sub_gift": "Gifted Subscription",
+    "type_cheer": "Bits / Cheers",
+    "type_redeem": "Channel Points",
+    "type_superchat": "Super Chat",
+    "type_live_online": "Stream Online",
+    "type_live_offline": "Stream Offline",
+    "TYPE_LIVE_ONLINE": "Stream Online",
+    "TYPE_LIVE_OFFLINE": "Stream Offline"
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "player": {
+    "bar_title": "OBS Media Control & BRB Intermission Screens",
+    "create_title": "Create a new control configuration",
+    "name_label": "Configuration Name (Unique)",
+    "name_placeholder": "e.g., Scene Pause BRB",
+    "twitch_label": "Twitch Channel (Clips)",
+    "twitch_placeholder": "e.g., almeris",
+    "youtube_label": "YouTube Playlist ID",
+    "youtube_placeholder": "e.g., PL0gI...",
+    "btn_submit": "Generate OBS Widget",
+    "active_title": "Your Active Controls",
+    "empty_list": "No control configuration setup yet.",
+    "sources_label": "Active Sources:",
+    "btn_copy": "Copy link",
+    "btn_copied": "Copied!",
+    "btn_delete": "Delete",
+    "confirm_delete": "Permanently delete control configuration \"{name}\"?"
+  }
+}

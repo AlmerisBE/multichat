@@ -48,50 +48,6 @@
     "action_keys": "Manage Keys",
     "action_view": "View"
   },
-  "chat": {
-    "bar_title": "Live Chat Feed",
-    "panel_title": "Chat Display",
-    "font_size": "Text size:",
-    "show_time": "Show timestamps",
-    "filter_all": "All Platforms Messages",
-    "filter_platform": "Only {platform} Messages",
-    "supported_stream": "Supported the stream!"
-  },
-  "viewers": {
-    "total_active": "Total Active:",
-    "search_placeholder": "Search viewer...",
-    "engagement_tooltip": "Engagement rate: {rate}% (Calculated on {count} active chatters)"
-  },
-  "activity": {
-    "bar_title": "Recent Events & Interactions Feed",
-    "type_sub": "Subscription",
-    "type_sub_gift": "Gifted Subscription",
-    "type_cheer": "Bits / Cheers",
-    "type_redeem": "Channel Points",
-    "type_superchat": "Super Chat",
-    "type_live_online": "Stream Online",
-    "type_live_offline": "Stream Offline",
-    "TYPE_LIVE_ONLINE": "Stream Online",
-    "TYPE_LIVE_OFFLINE": "Stream Offline"
-  },
-  "player": {
-    "bar_title": "OBS Media Control & BRB Intermission Screens",
-    "create_title": "Create a new control configuration",
-    "name_label": "Configuration Name (Unique)",
-    "name_placeholder": "e.g., Scene Pause BRB",
-    "twitch_label": "Twitch Channel (Clips)",
-    "twitch_placeholder": "e.g., almeris",
-    "youtube_label": "YouTube Playlist ID",
-    "youtube_placeholder": "e.g., PL0gI...",
-    "btn_submit": "Generate OBS Widget",
-    "active_title": "Your Active Controls",
-    "empty_list": "No control configuration setup yet.",
-    "sources_label": "Active Sources:",
-    "btn_copy": "Copy link",
-    "btn_copied": "Copied!",
-    "btn_delete": "Delete",
-    "confirm_delete": "Permanently delete control configuration \"{name}\"?"
-  },
   "platforms": {
     "bar_title": "API Permissions & Stream Linking Management",
     "description": "Enable API connection to allow Focal to fetch live chat alerts and messages from this platform.",
@@ -107,23 +63,6 @@
     "oauth_success_title": "🔑 {platform} Link Successful!",
     "oauth_success_desc": "Your encryption keys and access tokens have been securely synchronized with your user profile.",
     "oauth_success_loader": "Refreshing console and closing..."
-  },
-  "analytics": {
-    "bar_title": "Reports & Stream Analytics",
-    "loading_sessions": "Loading sessions...",
-    "empty_sessions": "No stream sessions recorded.",
-    "kpi_audience": "Combined Peak Viewers",
-    "kpi_messages": "Messages Exchanged",
-    "kpi_engagement": "Average Engagement",
-    "map_title": "Global Mapping (Day / Hour / Game)",
-    "bubble_viewers": "Bubble size: Peak Viewers",
-    "bubble_messages": "Bubble size: Message Count",
-    "bubble_engagement": "Bubble size: Average Engagement Rate",
-    "chart_legend_viewers": "Viewers ({platform})",
-    "chart_axis_y_launch": "Session startup hour",
-    "timing_live": " (Live now...)",
-    "bubble_tooltip": "{game} - Day: {day}, {hour}h00\nValue: {value}",
-    "axis_days": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
   },
   "superadmin": {
     "bar_title": "Super-Administrator Console — RBAC Access Control",

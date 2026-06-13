@@ -1,0 +1,7 @@
+{
+  "viewers": {
+    "total_active": "Total Active:",
+    "search_placeholder": "Search viewer...",
+    "engagement_tooltip": "Engagement rate: {rate}% (Calculated on {count} active chatters)"
+  }
+}

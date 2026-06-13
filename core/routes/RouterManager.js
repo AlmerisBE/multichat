@@ -63,7 +63,50 @@ class RouterManager {
         this.router.use('/js', express.static(path.join(__dirname, '../../public/js')));
         this.router.use('/components', express.static(path.join(__dirname, '../../public/components')));
         this.router.use('/fonts', express.static(path.join(__dirname, '../../public/fonts')));
-        this.router.use('/locales', express.static(path.join(__dirname, '../../public/locales')));
+
+        // ⚡ API : Agrégateur dynamique d'Internationalisation (Core + Plugins + Plateformes)
+        this.router.get('/api/locales/:lang', (req, res) => {
+            const lang = req.params.lang;
+            let mergedLocales = {};
+
+            // Fonction utilitaire pour fusionner les dictionnaires
+            const mergeLocales = (filePath) => {
+                if (fs.existsSync(filePath)) {
+                    try {
+                        const data = JSON.parse(fs.readFileSync(filePath, 'utf8'));
+                        mergedLocales = { ...mergedLocales, ...data };
+                    } catch (e) {
+                        console.error(`[i18n] Erreur de parsing sur ${filePath}:`, e.message);
+                    }
+                }
+            };
+
+            // 1. Dictionnaire Core (Global, Nav, Home, Admin, etc.)
+            mergeLocales(path.join(__dirname, `../../public/locales/${lang}.json`));
+
+            // 2. Dictionnaires des Plugins
+            const pluginsDir = path.join(__dirname, '../../plugins');
+            if (fs.existsSync(pluginsDir)) {
+                fs.readdirSync(pluginsDir).forEach(folder => {
+                    mergeLocales(path.join(pluginsDir, folder, 'locales', `${lang}.json`));
+                });
+            }
+
+            // 3. Dictionnaires des Plateformes
+            const platformsDir = path.join(__dirname, '../../platforms');
+            if (fs.existsSync(platformsDir)) {
+                fs.readdirSync(platformsDir).forEach(folder => {
+                    mergeLocales(path.join(platformsDir, folder, 'locales', `${lang}.json`));
+                });
+            }
+
+            // Si l'objet est vide, la langue n'existe nulle part (déclenche le Fallback)
+            if (Object.keys(mergedLocales).length === 0) {
+                return res.status(404).json({ error: "Langue introuvable" });
+            }
+
+            res.json(mergedLocales);
+        });
 
         // Montage dynamique des dossiers publics des plateformes
         const fs = require('fs');

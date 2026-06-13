@@ -48,50 +48,6 @@
     "action_keys": "Gérer les clés",
     "action_view": "Consulter"
   },
-  "chat": {
-    "bar_title": "Flux de Discussion en Direct",
-    "panel_title": "Affichage du Chat",
-    "font_size": "Taille du texte :",
-    "show_time": "Afficher l'heure",
-    "filter_all": "Tous les messages",
-    "filter_platform": "Afficher {platform}",
-    "supported_stream": "A soutenu le stream !"
-  },
-  "viewers": {
-    "total_active": "Total Actifs :",
-    "search_placeholder": "Rechercher un spectateur...",
-    "engagement_tooltip": "Taux d'engagement : {rate}% (Calculé sur {count} chatteurs actifs)"
-  },
-  "activity": {
-    "bar_title": "Flux des Événements & Interactions Récents",
-    "type_sub": "Abonnement",
-    "type_sub_gift": "Abonnement Offert",
-    "type_cheer": "Bits / Cheers",
-    "type_redeem": "Points de Chaîne",
-    "type_superchat": "Super Chat",
-    "type_live_online": "Flux en Ligne",
-    "type_live_offline": "Flux hors Ligne",
-    "TYPE_LIVE_ONLINE": "Flux en Ligne",
-    "TYPE_LIVE_OFFLINE": "Flux hors Ligne"
-  },
-  "player": {
-    "bar_title": "Gestion des Régies Média & Écrans d'Intermède OBS",
-    "create_title": "Créer une nouvelle régie",
-    "name_label": "Nom de la configuration (Unique)",
-    "name_placeholder": "Ex: Scene Pause BRB",
-    "twitch_label": "Chaîne Twitch (Clips)",
-    "twitch_placeholder": "Ex: almeris",
-    "youtube_label": "ID de Playlist YouTube",
-    "youtube_placeholder": "Ex: PL0gI...",
-    "btn_submit": "Générer le Widget OBS",
-    "active_title": "Vos régies actives",
-    "empty_list": "Aucune régie configurée pour le moment.",
-    "sources_label": "Sources actives :",
-    "btn_copy": "Copier le lien",
-    "btn_copied": "Copié !",
-    "btn_delete": "Supprimer",
-    "confirm_delete": "Supprimer définitivement la régie \"{name}\" ?"
-  },
   "platforms": {
     "bar_title": "Gestion des Autorisations API & Liaisons de Flux",
     "description": "Activez la connexion à l'API pour autoriser Focal à récupérer les alertes et les messages du tchat en direct de cette plateforme.",
@@ -107,23 +63,6 @@
     "oauth_success_title": "🔑 Liaison {platform} Réussie !",
     "oauth_success_desc": "Vos clés de chiffrement et vos jetons d'accès ont été synchronisés de manière étanche avec votre profil utilisateur.",
     "oauth_success_loader": "Actualisation de la console et fermeture..."
-  },
-  "analytics": {
-    "bar_title": "Rapports & Statistiques des Diffusions",
-    "loading_sessions": "Chargement des sessions...",
-    "empty_sessions": "Aucune diffusion enregistrée.",
-    "kpi_audience": "Pic d'audience cumulé",
-    "kpi_messages": "Messages échangés",
-    "kpi_engagement": "Moyenne d'Engagement",
-    "map_title": "Cartographie Globale (Jour / Heure / Jeu)",
-    "bubble_viewers": "Taille des bulles : Pic de Spectateurs",
-    "bubble_messages": "Taille des bulles : Quantité de Messages",
-    "bubble_engagement": "Taille des bulles : Taux d'Engagement Moyen",
-    "chart_legend_viewers": "Spectateurs ({platform})",
-    "chart_axis_y_launch": "Heure du lancement de la session",
-    "timing_live": " (En cours...)",
-    "bubble_tooltip": "{game} - Jour: {day}, {hour}h00\nValeur: {value}",
-    "axis_days": ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"]
   },
   "superadmin": {
     "bar_title": "Console Super-Administrateur — Contrôle d'accès RBAC",

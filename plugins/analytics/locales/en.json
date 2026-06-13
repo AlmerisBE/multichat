@@ -1,0 +1,19 @@
+{
+  "analytics": {
+    "bar_title": "Reports & Stream Analytics",
+    "loading_sessions": "Loading sessions...",
+    "empty_sessions": "No stream sessions recorded.",
+    "kpi_audience": "Combined Peak Viewers",
+    "kpi_messages": "Messages Exchanged",
+    "kpi_engagement": "Average Engagement",
+    "map_title": "Global Mapping (Day / Hour / Game)",
+    "bubble_viewers": "Bubble size: Peak Viewers",
+    "bubble_messages": "Bubble size: Message Count",
+    "bubble_engagement": "Bubble size: Average Engagement Rate",
+    "chart_legend_viewers": "Viewers ({platform})",
+    "chart_axis_y_launch": "Session startup hour",
+    "timing_live": " (Live now...)",
+    "bubble_tooltip": "{game} - Day: {day}, {hour}h00\nValue: {value}",
+    "axis_days": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+  }
+}
