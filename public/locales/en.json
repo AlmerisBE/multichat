@@ -163,5 +163,22 @@
     "phone_label": "Phone Number",
     "btn_submit": "Save Changes",
     "toast_email_pending": "Profile updated! A validation email has been sent to your new address."
+  },
+  "security": {
+    "bar_title": "Security Settings",
+    "password_title": "🔒 Password",
+    "current_password_label": "Current Password",
+    "new_password_label": "New Password",
+    "confirm_password_label": "Confirm New Password",
+    "btn_submit_password": "Update Password",
+    "totp_title": "📱 Two-Factor Authentication (2FA)",
+    "totp_description": "Protect your account using Google Authenticator or Authy.",
+    "btn_setup_totp": "Configure 2FA",
+    "btn_disable_totp": "Disable 2FA",
+    "setup_step_1": "1. Scan this QR code with your authenticator app:",
+    "setup_manual_key": "Or enter this key manually:",
+    "setup_step_2": "2. Enter the 6-digit code to validate:",
+    "setup_token_placeholder": "000000",
+    "btn_enable_totp": "Enable Permanently"
   }
 }
