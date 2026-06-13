@@ -12,6 +12,14 @@ module.exports = (router, context, isAuthenticated) => {
         catch (e) { res.status(500).json({ error: e.message }); }
     });
 
+    // 1.bis. Lire le statut de sécurité (A2F)
+    router.get('/api/profile/security', isAuthenticated, async (req, res) => {
+        try {
+            const user = await db.getUserByIdForAuth(req.session.userId);
+            res.json({ is_totp_enabled: user && user.is_totp_enabled === 1 });
+        } catch (e) { res.status(500).json({ error: e.message }); }
+    });
+
     // 2. Mettre à jour les infos
     router.put('/api/profile', isAuthenticated, async (req, res) => {
         try {
@@ -22,13 +30,11 @@ module.exports = (router, context, isAuthenticated) => {
             let pendingEmailConfig = null;
 
             if (emailChanged) {
-                // On vérifie que la nouvelle adresse n'appartient pas déjà à quelqu'un d'autre
                 const existingUser = await db.getUserByEmail(newEmail);
                 if (existingUser && existingUser.id !== req.session.userId) {
                     return res.status(400).json({ error: "Cette adresse email est déjà utilisée par un autre compte." });
                 }
                 
-                // Préparation de l'email en attente et du jeton
                 pendingEmailConfig = {
                     email: newEmail,
                     token: crypto.randomBytes(32).toString('hex'),
@@ -36,7 +42,6 @@ module.exports = (router, context, isAuthenticated) => {
                 };
             }
 
-            // Exécution de la mise à jour
             await db.updateUserProfile(req.session.userId, req.body, pendingEmailConfig);
 
             if (emailChanged) {
@@ -44,7 +49,6 @@ module.exports = (router, context, isAuthenticated) => {
                 const verificationLink = `${protocol}://${req.headers.host}/api/auth/verify-email?token=${pendingEmailConfig.token}`;
                 await mailer.sendEmailVerification(newEmail, verificationLink);
                 
-                // Message expliquant le statut "en attente"
                 return res.json({ success: true, message: "Profil mis à jour ! Un email de validation a été envoyé à votre nouvelle adresse (valable 1 heure). Votre ancienne adresse reste active d'ici là." });
             }
 
@@ -56,11 +60,9 @@ module.exports = (router, context, isAuthenticated) => {
     router.put('/api/profile/password', isAuthenticated, async (req, res) => {
         try {
             const user = await db.getUserByIdForAuth(req.session.userId);
-            // Vérification de l'ancien mot de passe
             const match = await bcrypt.compare(req.body.currentPassword, user.password_hash);
             if (!match) return res.status(401).json({ error: "Mot de passe actuel incorrect." });
             
-            // Hachage et sauvegarde du nouveau
             const newHash = await bcrypt.hash(req.body.newPassword, 12);
             await db.updateUserPassword(req.session.userId, newHash);
             res.json({ success: true });
@@ -71,14 +73,16 @@ module.exports = (router, context, isAuthenticated) => {
     router.post('/api/profile/2fa/generate', isAuthenticated, async (req, res) => {
         try {
             const user = await db.getUserByIdForAuth(req.session.userId);
+            if (!user) throw new Error("Utilisateur introuvable.");
+
             const secret = authenticator.generateSecret();
             
             // On sauvegarde le secret, mais l'A2F n'est PAS ENCORE ACTIVÉ (is_totp_enabled = 0)
             await db.updateTOTP(req.session.userId, secret, 0);
 
-            // Génération de l'URL pour Google Authenticator
-            const otpauth = authenticator.keyuri(user.username, 'Focal Almeris', secret);
-            const qrCodeImage = await qrcode.toDataURL(otpauth); // Image Base64
+            // ⚡ CORRECTION : Aucun espace dans le nom de l'application (compatibilité stricte avec otplib)
+            const otpauth = authenticator.keyuri(user.username, 'Focal', secret);
+            const qrCodeImage = await qrcode.toDataURL(otpauth); 
 
             res.json({ secret, qrCodeImage });
         } catch (e) { res.status(500).json({ error: e.message }); }
@@ -88,7 +92,7 @@ module.exports = (router, context, isAuthenticated) => {
     router.post('/api/profile/2fa/enable', isAuthenticated, async (req, res) => {
         try {
             const user = await db.getUserByIdForAuth(req.session.userId);
-            if (!user.totp_secret) return res.status(400).json({ error: "Aucun secret généré." });
+            if (!user || !user.totp_secret) return res.status(400).json({ error: "Aucun secret généré." });
 
             const isValid = authenticator.check(req.body.token, user.totp_secret);
             
