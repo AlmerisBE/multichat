@@ -11,20 +11,45 @@
     <div id="navbar-placeholder"></div>
     <main class="main-content">
         <div class="content-wrapper">
+            
             <div class="stats-bar">
                 <span class="stats-text" data-i18n="analytics.bar_title_velocity">Vélocité du Chat</span>
                 <button id="onair-toggle" class="onair-btn">
                     <span class="onair-indicator"></span><span class="onair-label" data-i18n="global.status_offline">HORS LIGNE</span>
                 </button>
             </div>
-            
-            <div class="hub-card" style="text-align: center; padding: 60px 20px; max-width: none;">
-                <i class="bi bi-tools" style="font-size: 3rem; color: var(--almeris-bright); margin-bottom: 15px; display: inline-block;"></i>
-                <h3 data-i18n="analytics.wip_title">Module en construction</h3>
-                <p style="color: var(--text-muted);" data-i18n="analytics.wip_desc">L'algorithme d'analyse d'attrition et de retour d'audience est en cours d'élaboration.</p>
+
+            <!-- SÉLECTEUR DE SESSION -->
+            <div class="analytics-controls">
+                <select id="session-selector" class="session-selector">
+                    <option value="" data-i18n="analytics.loading_sessions">Chargement des sessions...</option>
+                </select>
             </div>
+
+            <!-- KPI DE VÉLOCITÉ -->
+            <div class="kpi-grid">
+                <div class="kpi-card">
+                    <div class="kpi-title" data-i18n="analytics.kpi_peak_velocity">Vélocité Max (Msg/min)</div>
+                    <div class="kpi-value" id="kpi-peak-velocity" style="color: #ff007f;">0</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-title" data-i18n="analytics.kpi_avg_velocity">Vélocité Moyenne</div>
+                    <div class="kpi-value" id="kpi-avg-velocity" style="color: #00ffcc;">0</div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-title" data-i18n="analytics.kpi_msg_per_chatter">Ratio (Msg/Chatteur)</div>
+                    <div class="kpi-value" id="kpi-msg-per-chatter" style="color: #ffd700;">0</div>
+                </div>
+            </div>
+
+            <!-- GRAPHIQUE EN BARRES -->
+            <div class="chart-container" style="height: 450px;">
+                <canvas id="velocityChart"></canvas>
+            </div>
+
         </div>
     </main>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="/socket.io/socket.io.js"></script>
     <script src="/js/AppCore.js?v=APP_VERSION"></script>
     <script src="/assets/analytics/analytics-velocity.js"></script>

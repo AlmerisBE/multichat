@@ -24,6 +24,10 @@
     "kpi_avg_retention": "Rétention Moyenne",
     "kpi_final_churn": "Abandon Final (Churn)",
     "kpi_time_to_peak": "Temps avant le Pic",
-    "chart_retention_y": "Rétention d'audience (% du pic max)"
+    "chart_retention_y": "Rétention d'audience (% du pic max)",
+    "kpi_peak_velocity": "Vélocité Max (Msg/min)",
+    "kpi_avg_velocity": "Vélocité Moyenne",
+    "kpi_msg_per_chatter": "Ratio (Msg/Chatteur)",
+    "chart_velocity_y": "Messages par minute"
   }
 }

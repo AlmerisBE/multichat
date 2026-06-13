@@ -24,6 +24,10 @@
     "kpi_avg_retention": "Average Retention",
     "kpi_final_churn": "Final Drop-off (Churn)",
     "kpi_time_to_peak": "Time to Peak",
-    "chart_retention_y": "Audience Retention (% of peak)"
+    "chart_retention_y": "Audience Retention (% of peak)",
+    "kpi_peak_velocity": "Peak Velocity (Msg/min)",
+    "kpi_avg_velocity": "Average Velocity",
+    "kpi_msg_per_chatter": "Ratio (Msg/Chatter)",
+    "chart_velocity_y": "Messages per minute"
   }
 }
