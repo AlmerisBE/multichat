@@ -1,5 +1,5 @@
-const SessionManager = require('../core/auth/SessionManager');
-const Logger = require('../core/utils/Logger');
+const SessionManager = require('../SessionManager');
+const Logger = require('../../utils/Logger');
 
 // 🛑 MOCK 1 : On empêche la création du fichier sessions.db et on simule un écouteur d'événements
 jest.mock('connect-sqlite3', () => {
@@ -14,7 +14,7 @@ jest.mock('connect-sqlite3', () => {
 });
 
 // 🤫 MOCK 2 : On remplace le vrai Logger par des espions
-jest.mock('../core/utils/Logger', () => ({
+jest.mock('../../utils/Logger', () => ({
     info: jest.fn(),
     warn: jest.fn(),
     error: jest.fn()

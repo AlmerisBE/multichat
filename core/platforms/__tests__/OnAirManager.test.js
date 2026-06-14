@@ -1,5 +1,5 @@
-const OnAirManager = require('../core/platforms/OnAirManager');
-const EventBus = require('../core/events/EventBus');
+const OnAirManager = require('../OnAirManager');
+const EventBus = require('../../events/EventBus');
 
 describe('OnAirManager - Gestion globale du direct', () => {
     let onAirManager;

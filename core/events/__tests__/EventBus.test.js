@@ -1,4 +1,4 @@
-const EventBus = require('../core/events/EventBus');
+const EventBus = require('../EventBus');
 
 describe('EventBus - Cœur de communication', () => {
     let eventBus;

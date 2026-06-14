@@ -48,11 +48,11 @@ jest.mock('sqlite3', () => {
 });
 
 // Mock du Logger
-jest.mock('../core/utils/Logger', () => ({
+jest.mock('../../utils/Logger', () => ({
     info: jest.fn(), warn: jest.fn(), error: jest.fn()
 }));
 
-const { DatabaseManager } = require('../core/database/DatabaseManager');
+const { DatabaseManager } = require('../DatabaseManager');
 
 describe('DatabaseManager - Tests Unitaires Isolés (Mocks)', () => {
     let dbManager;

@@ -1,8 +1,8 @@
-const SocketManager = require('../core/sockets/SocketManager');
+const SocketManager = require('../SocketManager');
 const { Server } = require('socket.io');
 
 // 🤫 MOCK 1 : On remplace le vrai Logger pour garder une console propre
-jest.mock('../core/utils/Logger', () => ({
+jest.mock('../../utils/Logger', () => ({
     info: jest.fn(),
     warn: jest.fn(),
     error: jest.fn()

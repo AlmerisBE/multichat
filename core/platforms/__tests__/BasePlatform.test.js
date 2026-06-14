@@ -1,8 +1,8 @@
-const BasePlatform = require('../core/platforms/BasePlatform');
-const EventBus = require('../core/events/EventBus');
+const BasePlatform = require('../BasePlatform');
+const EventBus = require('../../events/EventBus');
 
 // 🤫 Mock du Logger pour éviter de polluer la console de test
-jest.mock('../core/utils/Logger', () => ({
+jest.mock('../../utils/Logger', () => ({
     info: jest.fn(),
     warn: jest.fn(),
     error: jest.fn()

@@ -1,15 +1,15 @@
 const request = require('supertest');
 const express = require('express');
-const authRoutes = require('../core/auth/authRoutes'); // ⚡ Le router global a été retiré d'ici
+const authRoutes = require('../authRoutes'); // ⚡ Le router global a été retiré d'ici
 
 // Mock des dépendances globales
-const db = require('../core/database/DatabaseManager');
+const db = require('../../database/DatabaseManager');
 const bcrypt = require('bcrypt');
-const mailer = require('../core/utils/Mailer');
+const mailer = require('../../utils/Mailer');
 
-jest.mock('../core/database/DatabaseManager');
+jest.mock('../../database/DatabaseManager');
 jest.mock('bcrypt');
-jest.mock('../core/utils/Mailer');
+jest.mock('../../utils/Mailer');
 
 // Bouchonnage de otplib pour éviter la panique ESM/CommonJS de Jest
 jest.mock('otplib', () => ({
