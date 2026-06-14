@@ -1,17 +1,16 @@
 const BasePlugin = require('../../core/plugins/BasePlugin');
 const ActivityController = require('./classes/ActivityController');
+const ActivityDispatcher = require('./classes/ActivityDispatcher');
 const express = require('express');
 const path = require('path');
 
 class ActivityPlugin extends BasePlugin {
     constructor(context) {
         super(context);
-        this.context.eventBus.on('streamEvent', async ({ userId, event }) => {
-            await this.context.db.logStreamEvent(userId, event);
-            this.context.sockets.broadcastEvent(userId, event);
+        this.dispatcher = new ActivityDispatcher(this.context);
 
-            if (event.type === 'live_online') this.context.onAirManager.toggleState(userId, true);
-            else if (event.type === 'live_offline') this.context.onAirManager.toggleState(userId, false);
+        this.context.eventBus.on('streamEvent', async ({ userId, event }) => {
+            await this.dispatcher.handleEvent(userId, event);
         });
     }
     
@@ -28,13 +27,7 @@ class ActivityPlugin extends BasePlugin {
 
     getDispatchers() {
         return {
-            event: async (userId, event) => {
-                await this.context.db.logStreamEvent(userId, event);
-                this.context.sockets.broadcastEvent(userId, event);
-
-                if (event.type === 'live_online') this.context.onAirManager.toggleState(userId, true);
-                else if (event.type === 'live_offline') this.context.onAirManager.toggleState(userId, false);
-            }
+            event: async (userId, event) => await this.dispatcher.handleEvent(userId, event)
         };
     }
 

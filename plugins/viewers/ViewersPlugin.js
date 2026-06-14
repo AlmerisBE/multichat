@@ -1,5 +1,6 @@
 const BasePlugin = require('../../core/plugins/BasePlugin');
-const ViewersController = require('./ViewersController');
+const ViewersController = require('./classes/ViewersController');
+const ViewersDispatcher = require('./classes/ViewersDispatcher');
 const express = require('express');
 const path = require('path');
 
@@ -8,18 +9,16 @@ class ViewersPlugin extends BasePlugin {
         super(context);
         this.activeViewersDB = new Map(); 
         
+        // Instanciation du dispatcher en lui passant la Map
+        this.dispatcher = new ViewersDispatcher(this.context, this.activeViewersDB);
+        
         this.context.eventBus.on('memberListUpdate', ({ userId, payload }) => {
-            this._processMembers(userId, payload.platform, payload.members);
+            this.dispatcher.processMembers(userId, payload.platform, payload.members);
         });
         
         this.context.eventBus.on('chatMessage', ({ userId, msg }) => {
-            if (msg.author && msg.platform) this._processMembers(userId, msg.platform, [msg.author]);
+            this.dispatcher.handleMessage(userId, msg);
         });
-    }
-
-    _getViewerMap(userId) {
-        if (!this.activeViewersDB.has(userId)) this.activeViewersDB.set(userId, new Map());
-        return this.activeViewersDB.get(userId);
     }
 
     registerRoutes(router, isAuthenticated, requirePermission) {
@@ -31,21 +30,9 @@ class ViewersPlugin extends BasePlugin {
 
     getDispatchers() {
         return {
-            members: (userId, { platform, members }) => this._processMembers(userId, platform, members),
-            message: (userId, msg) => {
-                if (msg.author && msg.platform) this._processMembers(userId, msg.platform, [msg.author]);
-            }
+            members: (userId, { platform, members }) => this.dispatcher.processMembers(userId, platform, members),
+            message: (userId, msg) => this.dispatcher.handleMessage(userId, msg)
         };
-    }
-
-    _processMembers(userId, platform, members) {
-        const viewerMap = this._getViewerMap(userId);
-        const now = Date.now();
-        
-        members.forEach(m => viewerMap.set(`${platform}-${m.toLowerCase()}`, { name: m, platform, lastSeen: now }));
-        
-        const list = Array.from(viewerMap.values()).filter(v => (now - v.lastSeen) <= 5 * 60 * 1000);
-        this.context.sockets.broadcastMemberList(userId, { viewers: list, count: list.length });
     }
 
     onUserInactive(userId) {

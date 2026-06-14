@@ -1,7 +1,9 @@
 class PlayerController {
-    constructor(context) {
+    // ⚡ On injecte le dispatcher dans le constructeur
+    constructor(context, dispatcher) {
         this.context = context;
         this.db = context.db;
+        this.dispatcher = dispatcher;
     }
 
     async getPlayers(req, res) {
@@ -37,10 +39,8 @@ class PlayerController {
         try {
             const config = await this.db.getPlayerConfigByUuid(req.params.uuid);
             if (config) {
-                this.context.eventBus.emit('mediaPlayed', { 
-                    userId: config.user_id, 
-                    platform: req.body.platform 
-                });
+                // ⚡ Délégation propre de l'événementiel au Dispatcher
+                this.dispatcher.dispatchMediaPlayed(config.user_id, req.body.platform);
                 res.json({ success: true });
             } else {
                 res.status(404).json({ error: "Invalide" });

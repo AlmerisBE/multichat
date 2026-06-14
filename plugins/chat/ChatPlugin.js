@@ -1,29 +1,33 @@
 const BasePlugin = require('../../core/plugins/BasePlugin');
 const ChatController = require('./classes/ChatController');
+const ChatDispatcher = require('./classes/ChatDispatcher');
 const express = require('express');
 const path = require('path');
 
 class ChatPlugin extends BasePlugin {
     constructor(context) {
         super(context);
+        this.dispatcher = new ChatDispatcher(this.context);
+        
+        // Câblage de l'écouteur global
         this.context.eventBus.on('chatMessage', ({ userId, msg }) => {
-            this.context.sockets.broadcastMessage(userId, msg);
+            this.dispatcher.handleMessage(userId, msg);
         });
     }
     
     registerRoutes(router, isAuthenticated, requirePermission) {
-        const chatController = new ChatController(this.context);
+        const controller = new ChatController(this.context);
 
         router.use('/assets/chat', express.static(path.join(__dirname, 'public')));
         router.get('/chat', isAuthenticated, requirePermission('basic_features'), (req, res) => res.sendFile(path.join(__dirname, 'public/chat.html')));
         
-        // Délégation au contrôleur métier
-        router.post('/api/chat/send', isAuthenticated, requirePermission('basic_features'), express.json(), (req, res) => chatController.sendMessage(req, res));
+        router.post('/api/chat/send', isAuthenticated, requirePermission('basic_features'), express.json(), (req, res) => controller.sendMessage(req, res));
     }
 
     getDispatchers() {
         return {
-            message: (userId, msg) => this.context.sockets.broadcastMessage(userId, msg)
+            // Délégation au dispatcher dédié
+            message: (userId, msg) => this.dispatcher.handleMessage(userId, msg)
         };
     }
 

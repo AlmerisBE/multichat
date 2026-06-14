@@ -1,11 +1,18 @@
 const BasePlugin = require('../../core/plugins/BasePlugin');
 const PlayerController = require('./classes/PlayerController');
+const PlayerDispatcher = require('./classes/PlayerDispatcher');
 const express = require('express');
 const path = require('path');
 
 class PlayerPlugin extends BasePlugin {
+    constructor(context) {
+        super(context);
+        this.dispatcher = new PlayerDispatcher(this.context);
+    }
+
     registerRoutes(router, isAuthenticated, requirePermission) {
-        const controller = new PlayerController(this.context);
+        // On passe le dispatcher au contrôleur
+        const controller = new PlayerController(this.context, this.dispatcher);
 
         router.use('/assets/player', express.static(path.join(__dirname, 'public')));
         
