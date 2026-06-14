@@ -21,7 +21,6 @@ document.addEventListener('DOMContentLoaded', async () => {
                 const capitalizedWeekday = appCore.time.formatDayName(s.start_time);
                 const dateStr = appCore.time.formatDate(s.start_time);
                 const startTimeStr = appCore.time.formatTime(s.start_time);
-                
                 let timingInfo = `${startTimeStr}${appCore.i18n.t('analytics.timing_live')}`;
 
                 if (s.end_time) {
@@ -30,7 +29,6 @@ document.addEventListener('DOMContentLoaded', async () => {
                     const diffMs = Math.max(0, endObj - startObj);
                     const h = Math.floor((diffMs / 60000) / 60);
                     const m = Math.floor(diffMs / 60000) % 60;
-                    
                     const durationStr = h > 0 ? `${h}h${m > 0 ? m.toString().padStart(2, '0') : '00'}` : `${m}min`;
                     timingInfo = `${startTimeStr} - ${endTimeStr} (${durationStr})`;
                 }
@@ -57,56 +55,92 @@ document.addEventListener('DOMContentLoaded', async () => {
     function renderRetentionDashboard(metrics) {
         if (!metrics || metrics.length === 0) return;
 
-        // 1. Agréger les spectateurs de toutes les plateformes par fenêtre de 5 minutes
+        // 1. Agréger les spectateurs ET les jeux dominants par fenêtre de 5 min
         const aggregated = {};
         metrics.forEach(m => {
             const t = new Date(m.timestamp).getTime();
-            const roundedTime = Math.round(t / 300000) * 300000; // Arrondi aux 5 minutes les plus proches
+            const roundedTime = Math.round(t / 300000) * 300000;
             
-            if (!aggregated[roundedTime]) aggregated[roundedTime] = { viewers: 0 };
+            if (!aggregated[roundedTime]) aggregated[roundedTime] = { viewers: 0, games: {} };
             aggregated[roundedTime].viewers += m.true_viewer_count;
+            
+            if (m.game_name) {
+                aggregated[roundedTime].games[m.game_name] = (aggregated[roundedTime].games[m.game_name] || 0) + 1;
+            }
         });
 
         const sortedTimes = Object.keys(aggregated).sort((a, b) => a - b);
         if (sortedTimes.length === 0) return;
-
         const startTime = parseInt(sortedTimes[0]);
 
-        // 2. Extraire le pic absolu
+        // 2. Extraire la courbe brute et les changements de jeu
+        const rawDataPoints = [];
+        const gameTransitions = [];
         let peakViewers = 0;
         let peakMinutes = 0;
-        let totalViewersSum = 0;
+        let lastGame = null;
 
-        const dataPoints = sortedTimes.map(timeStr => {
-            const t = parseInt(timeStr);
-            const minutesElapsed = Math.floor((t - startTime) / 60000);
+        sortedTimes.forEach(timeStr => {
+            const minutesElapsed = Math.floor((parseInt(timeStr) - startTime) / 60000);
             const viewers = aggregated[timeStr].viewers;
 
             if (viewers > peakViewers) {
                 peakViewers = viewers;
                 peakMinutes = minutesElapsed;
             }
-            totalViewersSum += viewers;
 
-            return { x: minutesElapsed, y: viewers };
+            // Détermination du jeu dominant de cet intervalle
+            let dominantGame = null;
+            let maxGameOccurrences = 0;
+            for (const [game, count] of Object.entries(aggregated[timeStr].games)) {
+                if (count > maxGameOccurrences) {
+                    maxGameOccurrences = count;
+                    dominantGame = game;
+                }
+            }
+
+            // Détection de transition (Churn Tracking)
+            if (dominantGame && dominantGame !== lastGame && lastGame !== null) {
+                gameTransitions.push({ x: minutesElapsed, gameName: dominantGame });
+            }
+            if (dominantGame) lastGame = dominantGame;
+
+            rawDataPoints.push({ x: minutesElapsed, y: viewers });
         });
 
-        // 3. Calculer les KPIs
-        const avgViewers = totalViewersSum / dataPoints.length;
-        const avgRetention = peakViewers > 0 ? Math.round((avgViewers / peakViewers) * 100) : 0;
+        if (peakViewers === 0) peakViewers = 1; // Évite la division par zéro
+
+        // 3. Application du Lissage Exponentiel (EMA)
+        const alpha = 0.3; // Facteur de lissage (30% nouveau, 70% historique)
+        let currentEma = rawDataPoints[0].y;
         
-        const finalViewers = dataPoints[dataPoints.length - 1].y;
-        const finalChurn = peakViewers > 0 ? Math.round(100 - ((finalViewers / peakViewers) * 100)) : 0;
+        const emaDataPoints = rawDataPoints.map((dp, index) => {
+            if (index === 0) return { x: dp.x, y: (dp.y / peakViewers) * 100 };
+            currentEma = (alpha * dp.y) + ((1 - alpha) * currentEma);
+            return { x: dp.x, y: (currentEma / peakViewers) * 100 };
+        });
+
+        // 4. Calcul des KPI sur la courbe lissée (plus fiable)
+        const totalEmaSum = emaDataPoints.reduce((sum, dp) => sum + dp.y, 0);
+        const avgRetention = Math.round(totalEmaSum / emaDataPoints.length);
+        const finalChurn = Math.round(100 - emaDataPoints[emaDataPoints.length - 1].y);
 
         document.getElementById('kpi-avg-retention').textContent = `${avgRetention}%`;
         document.getElementById('kpi-final-churn').textContent = `${finalChurn}%`;
         document.getElementById('kpi-time-to-peak').textContent = `T+${peakMinutes} min`;
 
-        // 4. Normaliser la courbe en pourcentages (100% = Peak)
-        const labels = dataPoints.map(dp => `T+${dp.x}m`);
-        const retentionCurve = dataPoints.map(dp => peakViewers > 0 ? ((dp.y / peakViewers) * 100).toFixed(1) : 0);
+        // 5. Normaliser les données de transitions pour Chart.js (Scatter Dataset)
+        const transitionData = gameTransitions.map(gt => {
+            // On place le point exactement sur la courbe EMA
+            const pointOnCurve = emaDataPoints.find(dp => dp.x === gt.x);
+            return { x: gt.x, y: pointOnCurve ? pointOnCurve.y : 50, gameName: gt.gameName };
+        });
 
-        // 5. Générer le graphique
+        // 6. Rendu du graphique
+        const labels = rawDataPoints.map(dp => `T+${dp.x}m`);
+        const rawCurve = rawDataPoints.map(dp => ((dp.y / peakViewers) * 100).toFixed(1));
+        const smoothCurve = emaDataPoints.map(dp => dp.y.toFixed(1));
+
         const ctx = document.getElementById('retentionChart').getContext('2d');
         if (chartInstance) chartInstance.destroy();
 
@@ -114,17 +148,43 @@ document.addEventListener('DOMContentLoaded', async () => {
             type: 'line',
             data: {
                 labels: labels,
-                datasets: [{
-                    label: appCore.i18n.t('analytics.chart_retention_y'),
-                    data: retentionCurve,
-                    borderColor: '#4169e1',
-                    backgroundColor: 'rgba(65, 105, 225, 0.2)',
-                    fill: true,
-                    tension: 0.4,
-                    pointBackgroundColor: '#fff',
-                    pointBorderColor: '#4169e1',
-                    pointRadius: 4
-                }]
+                datasets: [
+                    {
+                        type: 'scatter',
+                        label: 'Changement de Jeu',
+                        data: transitionData,
+                        backgroundColor: '#ff007f',
+                        borderColor: '#ffffff',
+                        borderWidth: 2,
+                        pointRadius: 8,
+                        pointHoverRadius: 10,
+                        zIndex: 10
+                    },
+                    {
+                        type: 'line',
+                        label: 'Tendance (EMA)',
+                        data: smoothCurve,
+                        borderColor: '#4169e1',
+                        backgroundColor: 'rgba(65, 105, 225, 0.2)',
+                        fill: true,
+                        tension: 0.4,
+                        pointRadius: 0,
+                        borderWidth: 3,
+                        zIndex: 5
+                    },
+                    {
+                        type: 'line',
+                        label: 'Données Brutes',
+                        data: rawCurve,
+                        borderColor: 'rgba(255, 255, 255, 0.2)',
+                        borderDash: [5, 5],
+                        fill: false,
+                        tension: 0.1,
+                        pointRadius: 0,
+                        borderWidth: 1,
+                        zIndex: 1
+                    }
+                ]
             },
             options: {
                 responsive: true, maintainAspectRatio: false,
@@ -132,17 +192,18 @@ document.addEventListener('DOMContentLoaded', async () => {
                     legend: { labels: { color: '#ffffff', font: { family: 'Exo' } } },
                     tooltip: {
                         callbacks: {
-                            label: (ctx) => `${ctx.raw}% (${appCore.i18n.t('analytics.bubble_viewers').split(' : ')[0]})`
+                            label: function(ctx) {
+                                if (ctx.dataset.type === 'scatter') {
+                                    return ` 🎮 Transition vers : ${ctx.raw.gameName}`;
+                                }
+                                return `${ctx.raw}% (${appCore.i18n.t('analytics.bubble_viewers').split(' : ')[0]})`;
+                            }
                         }
                     }
                 },
                 scales: {
                     x: { ticks: { color: 'rgba(255,255,255,0.6)' }, grid: { color: 'rgba(255,255,255,0.05)' } },
-                    y: { 
-                        min: 0, max: 105, 
-                        ticks: { color: '#ffffff', callback: (val) => val + '%' }, 
-                        grid: { color: 'rgba(255,255,255,0.1)' } 
-                    }
+                    y: { min: 0, max: 105, ticks: { color: '#ffffff', callback: (val) => val + '%' }, grid: { color: 'rgba(255,255,255,0.1)' } }
                 }
             }
         });

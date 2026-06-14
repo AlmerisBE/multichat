@@ -21,7 +21,6 @@ document.addEventListener('DOMContentLoaded', async () => {
                 const capitalizedWeekday = appCore.time.formatDayName(s.start_time);
                 const dateStr = appCore.time.formatDate(s.start_time);
                 const startTimeStr = appCore.time.formatTime(s.start_time);
-                
                 let timingInfo = `${startTimeStr}${appCore.i18n.t('analytics.timing_live')}`;
 
                 if (s.end_time) {
@@ -30,7 +29,6 @@ document.addEventListener('DOMContentLoaded', async () => {
                     const diffMs = Math.max(0, endObj - startObj);
                     const h = Math.floor((diffMs / 60000) / 60);
                     const m = Math.floor(diffMs / 60000) % 60;
-                    
                     const durationStr = h > 0 ? `${h}h${m > 0 ? m.toString().padStart(2, '0') : '00'}` : `${m}min`;
                     timingInfo = `${startTimeStr} - ${endTimeStr} (${durationStr})`;
                 }
@@ -57,7 +55,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     function renderVelocityDashboard(metrics) {
         if (!metrics || metrics.length === 0) return;
 
-        // 1. Agréger les données par fenêtre de 5 minutes
+        // 1. Agrégation
         const aggregated = {};
         let totalMessages = 0;
         
@@ -80,29 +78,73 @@ document.addEventListener('DOMContentLoaded', async () => {
         let sumRatio = 0;
         let ratioCount = 0;
 
-        // 2. Extraire la vélocité et construire les points du graphique
+        // Variables pour la Détection de Hype (SMA)
+        const velocityHistory = [];
+        const barColors = [];
+        const barBorders = [];
+        const customTooltips = [];
+
+        // 2. Moteur Mathématique : SMA et Intensité
         const dataPoints = sortedTimes.map(timeStr => {
             const t = parseInt(timeStr);
             const minutesElapsed = Math.floor((t - startTime) / 60000);
             
             const msgsIn5Min = aggregated[timeStr].messages;
             const chatters = aggregated[timeStr].chatters;
-            
-            // Les données Backend sont des blocs de 5 minutes. On divise pour avoir le Msg/Min.
             const velocityPerMin = (msgsIn5Min / 5); 
 
             if (velocityPerMin > peakVelocity) peakVelocity = velocityPerMin;
             
-            // Calcul du ratio de messages par personne active pour évaluer l'intensité
+            // Calcul de l'Intensité Organique (It = M / C)
+            const intensity = chatters > 0 ? (msgsIn5Min / chatters) : 0;
             if (chatters > 0) {
-                sumRatio += (msgsIn5Min / chatters);
+                sumRatio += intensity;
                 ratioCount++;
             }
+
+            // A. Analyse du Spam via l'Intensité
+            let color = 'rgba(154, 34, 184, 0.6)'; // Violet de base (Sain)
+            let border = '#9a22b8';
+            let tooltipTag = "";
+
+            if (intensity > 8) {
+                // SPAM DÉTECTÉ : Trop de messages par personne
+                color = 'rgba(230, 33, 23, 0.6)'; // Rouge
+                border = '#e62117';
+                tooltipTag = "⚠️ Alerte Spam (Intensité anormale)";
+            } else if (intensity >= 4 && intensity <= 8) {
+                // HYPE SAINE : Forte activité organique
+                color = 'rgba(0, 255, 204, 0.6)'; // Vert Cyan
+                border = '#00ffcc';
+                tooltipTag = "✨ Forte interactivité";
+            }
+
+            // B. Détection de Pic (SMA)
+            let isSpike = false;
+            if (velocityHistory.length >= 3) {
+                // SMA sur les 3 dernières fenêtres (15 min)
+                const sma = (velocityHistory[velocityHistory.length-1] + velocityHistory[velocityHistory.length-2] + velocityHistory[velocityHistory.length-3]) / 3;
+                // Si la vélocité actuelle dépasse de 50% la moyenne récente, et qu'il y a un volume minimum
+                if (velocityPerMin > (sma * 1.5) && velocityPerMin > 5) {
+                    isSpike = true;
+                }
+            }
+
+            if (isSpike && intensity <= 8) {
+                color = 'rgba(255, 215, 0, 0.8)'; // Doré pour une vraie Hype
+                border = '#ffd700';
+                tooltipTag = "🔥 PIC DE HYPE DÉTECTÉ !";
+            }
+
+            velocityHistory.push(velocityPerMin);
+            barColors.push(color);
+            barBorders.push(border);
+            customTooltips.push(tooltipTag);
 
             return { x: minutesElapsed, y: velocityPerMin.toFixed(1) };
         });
 
-        // 3. Calculs des KPI totaux
+        // 3. Mise à jour HTML
         const totalMinutes = (dataPoints[dataPoints.length - 1].x - dataPoints[0].x) + 5; 
         const avgVelocity = totalMinutes > 0 ? (totalMessages / totalMinutes) : 0;
         const avgMsgPerChatter = ratioCount > 0 ? (sumRatio / ratioCount) : 0;
@@ -111,7 +153,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         document.getElementById('kpi-avg-velocity').textContent = avgVelocity.toFixed(1);
         document.getElementById('kpi-msg-per-chatter').textContent = avgMsgPerChatter.toFixed(1);
 
-        // 4. Générer le graphique en barres
+        // 4. Génération Chart.js avec coloration dynamique
         const labels = dataPoints.map(dp => `T+${dp.x}m`);
         const velocityCurve = dataPoints.map(dp => dp.y);
 
@@ -125,8 +167,8 @@ document.addEventListener('DOMContentLoaded', async () => {
                 datasets: [{
                     label: appCore.i18n.t('analytics.chart_velocity_y'),
                     data: velocityCurve,
-                    backgroundColor: 'rgba(255, 0, 127, 0.6)',
-                    borderColor: '#ff007f',
+                    backgroundColor: barColors, // Injection du tableau de couleurs intelligentes
+                    borderColor: barBorders,
                     borderWidth: 1,
                     borderRadius: 4
                 }]
@@ -134,15 +176,19 @@ document.addEventListener('DOMContentLoaded', async () => {
             options: {
                 responsive: true, maintainAspectRatio: false,
                 plugins: {
-                    legend: { labels: { color: '#ffffff', font: { family: 'Exo' } } }
+                    legend: { labels: { color: '#ffffff', font: { family: 'Exo' } } },
+                    tooltip: {
+                        callbacks: {
+                            afterLabel: function(context) {
+                                const index = context.dataIndex;
+                                return customTooltips[index] ? `\n${customTooltips[index]}` : '';
+                            }
+                        }
+                    }
                 },
                 scales: {
                     x: { ticks: { color: 'rgba(255,255,255,0.6)' }, grid: { display: false } },
-                    y: { 
-                        beginAtZero: true, 
-                        ticks: { color: '#ffffff' }, 
-                        grid: { color: 'rgba(255,255,255,0.1)' } 
-                    }
+                    y: { beginAtZero: true, ticks: { color: '#ffffff' }, grid: { color: 'rgba(255,255,255,0.1)' } }
                 }
             }
         });
