@@ -1,0 +1,15 @@
+{
+  "landing": {
+    "hero_title": "Reprenez le contrôle de votre Stream",
+    "hero_subtitle": "Focal centralise vos chats Twitch et YouTube, unifie vos spectateurs et analyse votre audience avec une précision chirurgicale. Une véritable régie de supervision en temps réel.",
+    "btn_start": "Créer un compte gratuitement",
+    "btn_login": "Accéder au HUB",
+    "feat_chat_title": "Chat Combiné & RGPD",
+    "feat_chat_desc": "Fusionnez Twitch et YouTube dans une interface unique, claire et réactive. Protégez la vie privée de votre audience.",
+    "feat_analytics_title": "Intelligence Statistique",
+    "feat_analytics_desc": "Mesurez la rétention, la vélocité organique et le ROI réel de vos jeux après chaque diffusion.",
+    "feat_obs_title": "Régie & Intégration OBS",
+    "feat_obs_desc": "Générez des widgets dynamiques et lancez vos médias (MP4, YouTube) directement depuis la console.",
+    "footer": "Focal Almeris © 2026. Pensé et conçu pour les créateurs de contenu."
+  }
+}

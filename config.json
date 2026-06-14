@@ -22,6 +22,7 @@
     "widgetRoutes": true
   },
 "plugins": {
+    "Landing": true,
     "Chat": true,
     "Viewers": true,
     "Activity": true,

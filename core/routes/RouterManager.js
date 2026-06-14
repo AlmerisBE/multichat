@@ -153,7 +153,6 @@ class RouterManager {
         // Pages HTML "Core" avec injection de version
         // ⚡ APPLICATION DU MIDDLEWARE : _redirectIfAuthenticated sur /login
         this.router.get('/login', this._redirectIfAuthenticated, renderHtml(path.join(__dirname, '../../public/login.html')));
-        this.router.get('/', this._redirectIfAuthenticated, renderHtml(path.join(__dirname, '../../public/landing.html')));
         this.router.get('/home', this._isAuthenticated, renderHtml(path.join(__dirname, '../../public/index.html')));
         this.router.get('/platforms', this._isAuthenticated, renderHtml(path.join(__dirname, '../../public/platforms.html')));
         this.router.get('/profile', this._isAuthenticated, renderHtml(path.join(__dirname, '../../public/profile.html')));
