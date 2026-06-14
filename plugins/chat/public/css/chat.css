@@ -1,32 +1,21 @@
 /* plugins/chat/public/css/chat.css */
 
-body.page-chat {
-    height: 100vh;
-    overflow: hidden;
-}
-
-body.page-chat .main-content {
-    height: 100vh;
-    padding-bottom: 30px; /* Aère le bas de la page */
-    display: flex;
-    flex-direction: column;
-}
-
+/* ⚡ Rendre le conteneur global du chat flexible */
 body.page-chat .content-wrapper {
-    flex: 1;
+    height: calc(100vh - 80px); /* 100vh - 40px padding top - 40px padding bottom */
     display: flex;
     flex-direction: column;
-    min-height: 0;
 }
 
 .chat-container {
     display: flex;
     flex-direction: column;
-    flex: 1; /* ⚡ PREND TOUT L'ESPACE RESTANT (Remplace height: 65vh) */
-    min-height: 0; /* ⚡ VITAL : Empêche l'étirement infini si le chat est surchargé */
+    flex: 1; /* ⚡ S'étire pour remplir tout l'espace disponible */
+    min-height: 0; /* ⚡ Empêche le chat de déborder de l'écran s'il y a trop de messages */
     background: rgba(255, 255, 255, 0.03);
     border: 2px solid var(--almeris-medium);
     border-radius: 8px;
+    margin-top: 20px;
     overflow: hidden;
 }
 

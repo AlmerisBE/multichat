@@ -60,20 +60,21 @@ body {
     color: var(--text-muted);
     margin: 0;
     padding: 0;
-    min-height: 100vh;
-    overflow-x: hidden;
+    height: 100vh;
+    width: 100vw;
+    overflow: hidden;
     -webkit-font-smoothing: antialiased;
-    
-    /* ⚡ APPAREILLAGE LAYOUT : Sidebar à gauche, contenu à droite */
     display: flex; 
 }
 
 /* Zone de contenu principale décalée à droite de la Sidebar */
 .main-content {
     flex: 1;
+    height: 100vh;
+    overflow-y: auto;
     padding: 40px;
     box-sizing: border-box;
-    max-width: 0;
+    min-width: 0;
 }
 
 /* Remplacement de l'ancien .container par .content-wrapper pour l'alignement */
@@ -109,14 +110,12 @@ h1 {
    ========================================================================== */
 
 /* Conteneur vertical de la Sidebar */
-.nav-menu {
+#navbar-placeholder {
     width: var(--sidebar-width);
     min-width: var(--sidebar-width);
     background: var(--almeris-medium);
     border-right: 1px solid var(--border-subtle);
     height: 100vh;
-    position: sticky;
-    top: 0;
     display: flex;
     flex-direction: column;
     padding: 30px 15px;
