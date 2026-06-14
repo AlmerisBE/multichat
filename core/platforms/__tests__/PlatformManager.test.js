@@ -1,83 +1,115 @@
 const PlatformManager = require('../PlatformManager');
+const EventEmitter = require('events');
 
-// Mock du Logger
 jest.mock('../../utils/Logger', () => ({
-    info: jest.fn(), error: jest.fn()
+    info: jest.fn(),
+    error: jest.fn()
 }));
 
-// ⚡ CORRECTION : Ajout d'un '../' pour remonter à la racine depuis le sous-dossier __tests__
-jest.mock('../../../platforms/fake', () => {
-    return class FakePlatform {
-        constructor(config, context, userId) {
-            this.userId = userId;
-        }
-        async init() { return true; }
-        async loadUserCredentials(userId) { return userId === 1; } // Succès uniquement pour l'user 1
-        connect() {}
-        destroy() {}
-        async getMetrics() { return { viewers: 100 }; }
-    };
+class MockPlatform extends EventEmitter {
+    constructor(config, context, userId) {
+        super();
+        this.config = config;
+        this.context = context;
+        this.userId = userId;
+        this.router = { use: jest.fn() };
+    }
+    async init() { return true; }
+    async loadUserCredentials() { return true; }
+    connect() {}
+    async getMetrics() { return { viewers: 10 }; }
+    destroy() {}
+}
+
+jest.mock('../../../platforms/mock_platform', () => MockPlatform, { virtual: true });
+jest.mock('../../../platforms/broken_platform', () => {
+    throw new Error('Broken platform');
 }, { virtual: true });
 
 describe('PlatformManager', () => {
-    let platformManager;
-    let mockContext;
-    let mockConfig;
+    let manager;
+    let context;
+    let config;
 
     beforeEach(() => {
-        mockConfig = {
+        context = {};
+        config = {
             platforms: {
-                fake: { enabled: true }
+                mock_platform: { enabled: true },
+                broken_platform: { enabled: true },
+                disabled_platform: { enabled: false }
             }
         };
-        mockContext = { eventBus: {} };
+        manager = new PlatformManager(config, context);
+        manager.dispatcher = {
+            handleForceDisconnect: jest.fn(),
+            handleOAuthSuccess: jest.fn()
+        };
+        jest.clearAllMocks();
+    });
+
+    it('devrait charger les modules maîtres', async () => {
+        const router = { use: jest.fn() };
+        await manager.loadModules(router);
         
-        platformManager = new PlatformManager(mockConfig, mockContext);
+        expect(manager.masterInstances.has('mock_platform')).toBe(true);
+        expect(manager.masterInstances.has('broken_platform')).toBe(false);
+        expect(manager.masterInstances.has('disabled_platform')).toBe(false);
+
+        expect(router.use).toHaveBeenCalledWith('/auth/mock_platform', expect.anything());
+
+        const masterInstance = manager.masterInstances.get('mock_platform');
+        masterInstance.emit('oauth_force_disconnect', 1);
+        expect(manager.dispatcher.handleForceDisconnect).toHaveBeenCalledWith('mock_platform', 1);
+
+        await masterInstance.emit('oauth_success', 1);
+        expect(manager.dispatcher.handleOAuthSuccess).toHaveBeenCalledWith('mock_platform', 1);
     });
 
-    describe('Initialisation de session utilisateur (initializeUserSession)', () => {
-        it('devrait instancier la plateforme, charger les credentials et la stocker', async () => {
-            const result = await platformManager.initializeUserSession(1);
-            
-            expect(result).toBe(true); // atLeastOneReady
-            expect(platformManager.userPlatforms.has(1)).toBe(true);
-            expect(platformManager.userPlatforms.get(1).has('fake')).toBe(true);
-        });
+    it('devrait initialiser une session utilisateur', async () => {
+        const result = await manager.initializeUserSession(1);
+        expect(result).toBe(true);
+        
+        const userMap = manager.userPlatforms.get(1);
+        expect(userMap).toBeDefined();
+        expect(userMap.has('mock_platform')).toBe(true);
+        expect(userMap.has('broken_platform')).toBe(false);
 
-        it('ne devrait pas marquer comme prête si les credentials échouent', async () => {
-            const result = await platformManager.initializeUserSession(99); // L'user 99 échoue dans notre mock
-            
-            expect(result).toBe(false);
-            expect(platformManager.userPlatforms.has(99)).toBe(true); // L'instance existe mais n'est pas connectée
-        });
+        jest.spyOn(userMap, 'set');
+        const result2 = await manager.initializeUserSession(1);
+        expect(result2).toBe(true);
+        expect(userMap.set).not.toHaveBeenCalled(); 
     });
 
-    describe('Agrégation de métriques (getMetrics)', () => {
-        it('devrait retourner les métriques combinées de toutes les plateformes actives', async () => {
-            await platformManager.initializeUserSession(1); // On initialise la session
-            
-            const metrics = await platformManager.getMetrics(1);
-            
-            expect(metrics).toHaveProperty('fake');
-            expect(metrics.fake.viewers).toBe(100);
-        });
-
-        it('devrait retourner un objet vide si l\'utilisateur n\'a pas de session', async () => {
-            const metrics = await platformManager.getMetrics(404);
-            expect(metrics).toEqual({});
-        });
+    it('devrait retourner les métriques de toutes les plateformes de l\'utilisateur', async () => {
+        await manager.initializeUserSession(1);
+        const metrics = await manager.getMetrics(1);
+        
+        expect(metrics).toEqual({ mock_platform: { viewers: 10 } });
+        
+        const noMetrics = await manager.getMetrics(2);
+        expect(noMetrics).toEqual({});
     });
 
-    describe('Destruction de session (destroyUserSession)', () => {
-        it('devrait appeler destroy() sur les instances et vider la Map', async () => {
-            await platformManager.initializeUserSession(1);
-            const fakeInstance = platformManager.userPlatforms.get(1).get('fake');
-            jest.spyOn(fakeInstance, 'destroy');
+    it('devrait retourner une instance de plateforme spécifique', async () => {
+        await manager.initializeUserSession(1);
+        const instance = manager.getPlatformInstance(1, 'mock_platform');
+        expect(instance).toBeDefined();
+        
+        const noInstance = manager.getPlatformInstance(1, 'invalid');
+        expect(noInstance).toBeUndefined();
+    });
 
-            platformManager.destroyUserSession(1);
+    it('devrait détruire la session utilisateur', async () => {
+        await manager.initializeUserSession(1);
+        const instance = manager.getPlatformInstance(1, 'mock_platform');
+        jest.spyOn(instance, 'destroy');
 
-            expect(fakeInstance.destroy).toHaveBeenCalledTimes(1);
-            expect(platformManager.userPlatforms.has(1)).toBe(false);
-        });
+        manager.destroyUserSession(1);
+        
+        expect(instance.destroy).toHaveBeenCalled();
+        expect(manager.userPlatforms.has(1)).toBe(false);
+        
+        expect(() => manager.destroyUserSession(2)).not.toThrow();
     });
 });

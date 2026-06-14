@@ -135,4 +135,94 @@ describe('DatabaseManager - Tests Unitaires Isolés (Mocks)', () => {
             expect(result).toBe(true);
         });
     });
+
+    describe('Méthodes Utilisateurs étendues', () => {
+        it('devrait récupérer le profil, par ID, email et reset token', async () => {
+            await expect(dbManager.getUserProfile(1)).resolves.toBeDefined();
+            await expect(dbManager.getUserByIdForAuth(1)).resolves.toBeDefined();
+            await expect(dbManager.getUserById(1)).resolves.toBeDefined();
+            await expect(dbManager.getUserByEmail('test@test.com')).resolves.toBeDefined();
+            await expect(dbManager.getUserByResetToken('token')).resolves.toBeDefined();
+        });
+
+        it('devrait mettre à jour le profil avec et sans email en attente', async () => {
+            await expect(dbManager.updateUserProfile(1, { first_name: 'A' })).resolves.toBe(true);
+            await expect(dbManager.updateUserProfile(1, { first_name: 'A' }, { email: 'test', token: '123', expires: 456 })).resolves.toBe(true);
+        });
+
+        it('devrait mettre à jour le mot de passe et totp', async () => {
+            await expect(dbManager.updateUserPassword(1, 'hash')).resolves.toBe(true);
+            await expect(dbManager.updateTOTP(1, 'secret', 1)).resolves.toBe(true);
+        });
+
+        it('devrait gérer les tokens de réinitialisation et validation', async () => {
+            await expect(dbManager.setResetToken(1, 'token', 123)).resolves.toBe(true);
+            await expect(dbManager.clearResetToken(1)).resolves.toBe(true);
+            await expect(dbManager.setVerificationToken(1, 'token', 123)).resolves.toBe(true);
+            
+            // On bypass temporairement le mock global pour tester verifyUserEmail et getPlatformStatus
+            const originalGet = dbManager.db.get;
+            dbManager.db.get = jest.fn((q, p, cb) => cb(null, { id: 1, pending_email: 'new@test.com', is_enabled: 1 }));
+            await expect(dbManager.verifyUserEmail('token')).resolves.toBe(1);
+            await expect(dbManager.getPlatformStatus(1, 'twitch')).resolves.toBe(true);
+            dbManager.db.get = originalGet;
+        });
+
+        it('devrait récupérer les permissions et la liste des admins', async () => {
+            const originalGet = dbManager.db.get;
+            dbManager.db.get = jest.fn((q, p, cb) => cb(null, { role_name: 'admin', permissions: '["*"]' }));
+            await expect(dbManager.getUserPermissions(1)).resolves.toEqual({ role_name: 'admin', permissions: ['*'] });
+            dbManager.db.get = originalGet;
+        });
+
+        it('devrait récupérer la liste des utilisateurs pour admin', async () => {
+            const originalAll = dbManager.db.all;
+            dbManager.db.all = jest.fn((q, p, cb) => cb(null, [{ id: 1, email: 'admin@almeris.com', phone: '+33 6 12 34 56 78' }]));
+            const users = await dbManager.getUsersListForAdmin();
+            expect(users[0].email).toContain('***@almeris.com');
+            expect(users[0].phone).toContain('*** *** 78');
+            dbManager.db.all = originalAll;
+        });
+
+        it('devrait interdire le ban du super admin', async () => {
+            await expect(dbManager.toggleUserBan(1, true)).rejects.toThrow();
+            await expect(dbManager.toggleUserBan(2, true)).resolves.toBe(true);
+        });
+    });
+
+    describe('OAuth et Plateformes', () => {
+        it('devrait sauvegarder, récupérer et supprimer les tokens', async () => {
+            await expect(dbManager.saveTokens(1, 'twitch', { access: 'token' })).resolves.toBe(true);
+            await expect(dbManager.deleteTokens(1, 'twitch')).resolves.toBeUndefined();
+            await expect(dbManager.updatePlatformStatus(1, 'twitch', 1)).resolves.toBe(true);
+            
+            const originalGet = dbManager.db.get;
+            dbManager.db.get = jest.fn((q, p, cb) => cb(null, { tokens_json: '{"access": "token"}' }));
+            await expect(dbManager.getTokens(1, 'twitch')).resolves.toEqual({ access: 'token' });
+            await expect(dbManager.getPlatformOAuthConfig(1, 'twitch')).resolves.toBeDefined();
+            dbManager.db.get = originalGet;
+        });
+    });
+
+    describe('Analytics et Evènements', () => {
+        it('devrait logger et récupérer les évènements', async () => {
+            await expect(dbManager.logStreamEvent(1, { platform: 'twitch', type: 'sub', username: 'user', detail_text: '', timestamp: 123 })).resolves.toBe(42);
+            await expect(dbManager.getRecentEvents(1)).resolves.toEqual([]);
+        });
+
+        it('devrait gérer les sessions de stream', async () => {
+            await expect(dbManager.startStreamSession(1)).resolves.toBe(42);
+            await expect(dbManager.endStreamSession(1)).resolves.toBeUndefined();
+            await expect(dbManager.logStreamMetric(1, 'twitch', 'Game', 10, 5, 20, 0, 0, 0)).resolves.toBeUndefined();
+            await expect(dbManager.getStreamSessions(1)).resolves.toEqual([]);
+            await expect(dbManager.getSessionMetrics(1)).resolves.toEqual([]);
+            await expect(dbManager.getGlobalSessionStats(1)).resolves.toEqual([]);
+            
+            // Test getSessionEvents
+            const originalGet = dbManager.db.get;
+            dbManager.db.get = jest.fn((q, p, cb) => cb(null, { start_time: 123, end_time: 456 }));
+            await expect(dbManager.getSessionEvents(1, 1)).resolves.toEqual([]);
+            dbManager.db.get = originalGet;
+        });
+    });
 });

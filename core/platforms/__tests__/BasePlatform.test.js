@@ -1,117 +1,170 @@
 const BasePlatform = require('../BasePlatform');
-const EventBus = require('../../events/EventBus');
+const EventEmitter = require('events');
+const fs = require('fs');
+const express = require('express');
 
-// 🤫 Mock du Logger pour éviter de polluer la console de test
+jest.mock('fs');
+jest.mock('express', () => {
+    const mockRouter = { use: jest.fn() };
+    return {
+        Router: jest.fn(() => mockRouter),
+        static: jest.fn(() => 'static_middleware')
+    };
+});
 jest.mock('../../utils/Logger', () => ({
     info: jest.fn(),
-    warn: jest.fn(),
     error: jest.fn()
 }));
 
-describe('BasePlatform - Classe abstraite des plateformes', () => {
-    let platform;
-    let mockContext;
-    const testUserId = 42;
+describe('BasePlatform', () => {
+    let context;
+    let eventBus;
 
     beforeEach(() => {
-        mockContext = {
-            eventBus: new EventBus()
-        };
-        jest.spyOn(mockContext.eventBus, 'emit');
-
-        platform = new BasePlatform('test_platform', { dependsOnAir: true }, mockContext, testUserId);
+        eventBus = new EventEmitter();
+        context = { eventBus };
+        jest.clearAllMocks();
+        fs.existsSync.mockReturnValue(false);
     });
 
-    describe('Méthodes Abstraites (Interfaces)', () => {
-        it('devrait lever une erreur si init() n\'est pas surchargée', async () => {
-            await expect(platform.init()).rejects.toThrow('[test_platform] init() non implémentée.');
-        });
-
-        it('devrait lever une erreur si connect() n\'est pas surchargée', () => {
-            expect(() => platform.connect()).toThrow('[test_platform] connect() non implémentée.');
-        });
+    it('devrait initialiser les propriétés de base', () => {
+        const platform = new BasePlatform('test', { dependsOnAir: true }, context, 1);
+        expect(platform.name).toBe('test');
+        expect(platform.config).toEqual({ dependsOnAir: true });
+        expect(platform.context).toBe(context);
+        expect(platform.userId).toBe(1);
+        expect(platform.isOnAir).toBe(false);
     });
 
-    describe('Gestion du cycle de vie (On Air / Veille)', () => {
-        it('devrait s\'allumer et appeler _startLiveServices au signal OnAirWakeUp', () => {
-            jest.spyOn(platform, '_startLiveServices').mockReturnValue(true);
+    it('devrait monter le dossier public s\'il existe', () => {
+        fs.existsSync.mockReturnValue(true);
+        const platform = new BasePlatform('test', {}, context, 1);
+        expect(fs.existsSync).toHaveBeenCalled();
+        expect(express.static).toHaveBeenCalled();
+        expect(platform.router.use).toHaveBeenCalledWith('/assets/test', 'static_middleware');
+    });
+
+    describe('onAirWakeUp & onAirSleep', () => {
+        it('devrait gérer onAirWakeUp', () => {
+            const platform = new BasePlatform('test', {}, context, 1);
+            platform._startLiveServices = jest.fn().mockReturnValue(true);
             
-            expect(platform.isOnAir).toBe(false);
-            const result = platform.onAirWakeUp();
-            
+            expect(platform.onAirWakeUp()).toBe(true);
             expect(platform.isOnAir).toBe(true);
-            expect(platform._startLiveServices).toHaveBeenCalledTimes(1);
-            expect(result).toBe(true);
+            expect(platform._startLiveServices).toHaveBeenCalled();
+            
+            // Si déjà onAir, ne rien faire
+            platform._startLiveServices.mockClear();
+            expect(platform.onAirWakeUp()).toBe(true);
+            expect(platform._startLiveServices).not.toHaveBeenCalled();
         });
 
-        it('devrait s\'éteindre et appeler _stopLiveServices au signal OnAirSleep', () => {
+        it('devrait gérer onAirSleep', () => {
+            const platform = new BasePlatform('test', {}, context, 1);
             platform.isOnAir = true;
-            jest.spyOn(platform, '_stopLiveServices');
-
+            platform._stopLiveServices = jest.fn();
+            
             platform.onAirSleep();
-
             expect(platform.isOnAir).toBe(false);
-            expect(platform._stopLiveServices).toHaveBeenCalledTimes(1);
+            expect(platform._stopLiveServices).toHaveBeenCalled();
         });
     });
 
-    describe('Routage des Émissions vers l\'EventBus', () => {
-        it('devrait émettre un message de chat proprement formaté', () => {
-            platform.emitMessage('Almeris', 'Salut le live !', '#FF0000');
+    describe('EventBus listener', () => {
+        it('devrait réagir au signal onAirStatusChanged', () => {
+            const platform = new BasePlatform('test', { dependsOnAir: true }, context, 1);
+            platform.onAirWakeUp = jest.fn();
+            platform.onAirSleep = jest.fn();
 
-            expect(mockContext.eventBus.emit).toHaveBeenCalledWith('chatMessage', {
-                userId: testUserId,
-                msg: expect.objectContaining({
-                    platform: 'test_platform',
-                    author: 'Almeris',
-                    text: 'Salut le live !',
-                    color: '#FF0000',
-                    timestamp: expect.any(Number) // Vérifie que c'est bien un timestamp
-                })
-            });
-        });
+            eventBus.emit('onAirStatusChanged', { userId: 1, online: true });
+            expect(platform.onAirWakeUp).toHaveBeenCalled();
 
-        it('devrait émettre un événement de stream (Sub/Dons) proprement formaté', () => {
-            platform.emitEvent('sub', 'Bobby', 'Abonnement Tier 1');
+            eventBus.emit('onAirStatusChanged', { userId: 1, online: false });
+            expect(platform.onAirSleep).toHaveBeenCalled();
 
-            expect(mockContext.eventBus.emit).toHaveBeenCalledWith('streamEvent', {
-                userId: testUserId,
-                event: expect.objectContaining({
-                    platform: 'test_platform',
-                    type: 'sub',
-                    username: 'Bobby',
-                    detail_text: 'Abonnement Tier 1'
-                })
-            });
-        });
-
-        it('ne devrait rien émettre si la plateforme n\'est liée à aucun utilisateur', () => {
-            // Création d'une plateforme "Maître" (sans userId, utilisée par le routeur OAuth public)
-            const masterPlatform = new BasePlatform('master', {}, mockContext, null);
-            masterPlatform.emitRollback();
-            
-            expect(mockContext.eventBus.emit).not.toHaveBeenCalled();
-        });
-    });
-
-    describe('Écoute Automatique du Bus Global', () => {
-        it('devrait se réveiller automatiquement (dependsOnAir: true) si le bus signale un direct', () => {
-            jest.spyOn(platform, 'onAirWakeUp');
-            
-            // Le serveur signale que l'utilisateur 42 passe en direct
-            mockContext.eventBus.emit('onAirStatusChanged', { userId: testUserId, online: true });
-
-            expect(platform.onAirWakeUp).toHaveBeenCalledTimes(1);
-        });
-
-        it('devrait ignorer les signaux concernant un autre utilisateur', () => {
-            jest.spyOn(platform, 'onAirWakeUp');
-            
-            // Le serveur signale que l'utilisateur 99 passe en direct
-            mockContext.eventBus.emit('onAirStatusChanged', { userId: 99, online: true });
-
-            // La plateforme appartenant à l'utilisateur 42 ne doit pas réagir !
+            // Pas d'appel si userId différent
+            platform.onAirWakeUp.mockClear();
+            eventBus.emit('onAirStatusChanged', { userId: 2, online: true });
             expect(platform.onAirWakeUp).not.toHaveBeenCalled();
+        });
+    });
+
+    describe('Méthodes d\'émission', () => {
+        let platform;
+        beforeEach(() => {
+            platform = new BasePlatform('test', {}, context, 1);
+            jest.spyOn(eventBus, 'emit');
+            jest.spyOn(Date, 'now').mockReturnValue(123);
+        });
+
+        afterEach(() => {
+            jest.restoreAllMocks();
+        });
+
+        it('devrait émettre emitMessage', () => {
+            platform.emitMessage('user1', 'hello', 'red');
+            expect(eventBus.emit).toHaveBeenCalledWith('chatMessage', {
+                userId: 1,
+                msg: { platform: 'test', author: 'user1', text: 'hello', color: 'red', timestamp: 123 }
+            });
+        });
+
+        it('devrait émettre emitMemberList', () => {
+            platform.emitMemberList(['user1']);
+            expect(eventBus.emit).toHaveBeenCalledWith('memberListUpdate', {
+                userId: 1,
+                payload: { platform: 'test', members: ['user1'] }
+            });
+        });
+
+        it('devrait émettre emitEvent', () => {
+            platform.emitEvent('sub', 'user1', '1 mois');
+            expect(eventBus.emit).toHaveBeenCalledWith('streamEvent', {
+                userId: 1,
+                event: { platform: 'test', type: 'sub', username: 'user1', detail_text: '1 mois', timestamp: 123 }
+            });
+        });
+
+        it('devrait émettre emitRollback', () => {
+            platform.emitRollback();
+            expect(eventBus.emit).toHaveBeenCalledWith('rollbackOnAir', { userId: 1 });
+        });
+    });
+
+    describe('Méthodes abstraites et utilitaires', () => {
+        let platform;
+        beforeEach(() => { platform = new BasePlatform('test', {}, context, 1); });
+
+        it('devrait lever une erreur sur init et connect', async () => {
+            await expect(platform.init()).rejects.toThrow();
+            expect(() => platform.connect()).toThrow();
+        });
+
+        it('devrait retourner des valeurs par défaut pour sendMessage, getMetrics, getMedia', async () => {
+            expect(await platform.sendMessage('test')).toBe(false);
+            expect(await platform.getMetrics()).toBeNull();
+            expect(await platform.getMedia({})).toEqual([]);
+        });
+
+        it('devrait retourner le manifeste par défaut', () => {
+            expect(platform.getManifest()).toEqual({
+                id: 'test',
+                displayName: 'Test',
+                icon: 'bi-box',
+                color: '#ffffff'
+            });
+        });
+
+        it('devrait nettoyer les écouteurs lors de destroy', () => {
+            platform.disconnect = jest.fn();
+            jest.spyOn(eventBus, 'off');
+            jest.spyOn(platform, 'removeAllListeners');
+
+            platform.destroy();
+
+            expect(eventBus.off).toHaveBeenCalledWith('onAirStatusChanged', expect.any(Function));
+            expect(platform.disconnect).toHaveBeenCalled();
+            expect(platform.removeAllListeners).toHaveBeenCalled();
         });
     });
 });

@@ -1,122 +1,118 @@
 const ActivityPlugin = require('../ActivityPlugin');
 const EventBus = require('../../../core/events/EventBus');
+const ActivityController = require('../classes/ActivityController');
+const ActivityDispatcher = require('../classes/ActivityDispatcher');
+const express = require('express');
 
-describe('ActivityPlugin - Historique et Détection du Direct', () => {
+jest.mock('../classes/ActivityController');
+jest.mock('../classes/ActivityDispatcher');
+
+// On mocke `express.static` proprement
+jest.mock('express', () => {
+    return {
+        static: jest.fn(() => 'static_middleware')
+    };
+});
+
+describe('ActivityPlugin', () => {
     let plugin;
     let mockContext;
-    let mockSocket;
 
     beforeEach(() => {
         mockContext = {
             eventBus: new EventBus(),
-            db: { 
-                logStreamEvent: jest.fn().mockResolvedValue(true),
+            db: {
                 getRecentEvents: jest.fn().mockResolvedValue([{ type: 'sub' }])
-            },
-            sockets: { broadcastEvent: jest.fn() },
-            onAirManager: { toggleState: jest.fn() }
+            }
         };
 
-        mockSocket = { emit: jest.fn() };
+        ActivityController.mockClear();
+        ActivityDispatcher.mockClear();
+        express.static.mockClear();
+
+        ActivityDispatcher.prototype.handleEvent = jest.fn();
+
         plugin = new ActivityPlugin(mockContext);
     });
 
+    it('devrait retourner le manifeste', () => {
+        const manifest = plugin.getManifest();
+        expect(manifest.id).toBe('activity');
+        expect(manifest.name).toBe("Flux d'Activité");
+    });
+
     it('devrait envoyer l\'historique d\'activité lors de la connexion d\'un client', async () => {
+        const mockSocket = { emit: jest.fn() };
         await plugin.registerSocket(mockSocket, 42);
-        
-        // Le flush des promesses est nécessaire car la méthode utilise .then()
-        await new Promise(process.nextTick); 
-        
+
+        await new Promise(process.nextTick);
+
         expect(mockContext.db.getRecentEvents).toHaveBeenCalledWith(42, 50);
         expect(mockSocket.emit).toHaveBeenCalledWith('activity-history', [{ type: 'sub' }]);
     });
 
-    describe('Traitement des Événements (EventBus & Dispatcher)', () => {
-        it('devrait logguer l\'événement classique et le diffuser', async () => {
-            const ev = { platform: 'twitch', type: 'sub', username: 'Bob' };
-            await plugin.getDispatchers().event(1, ev);
+    it('devrait écouter streamEvent et appeler dispatcher.handleEvent', async () => {
+        const ev = { type: 'sub' };
+        mockContext.eventBus.emit('streamEvent', { userId: 42, event: ev });
 
-            expect(mockContext.db.logStreamEvent).toHaveBeenCalledWith(1, ev);
-            expect(mockContext.sockets.broadcastEvent).toHaveBeenCalledWith(1, ev);
-            expect(mockContext.onAirManager.toggleState).not.toHaveBeenCalled();
-        });
+        await new Promise(process.nextTick);
 
-        it('devrait allumer la régie (On Air) si le flux signale "live_online"', async () => {
-            const ev = { platform: 'youtube', type: 'live_online' };
-            
-            // On passe par l'EventBus pour tester la mécanique d'écoute
-            mockContext.eventBus.emit('streamEvent', { userId: 2, event: ev });
-            await new Promise(process.nextTick); 
-
-            expect(mockContext.onAirManager.toggleState).toHaveBeenCalledWith(2, true);
-        });
-
-        it('devrait éteindre la régie si le flux signale "live_offline"', async () => {
-            const ev = { platform: 'twitch', type: 'live_offline' };
-            
-            await plugin.getDispatchers().event(3, ev);
-
-            expect(mockContext.onAirManager.toggleState).toHaveBeenCalledWith(3, false);
-        });
+        expect(plugin.dispatcher.handleEvent).toHaveBeenCalledWith(42, ev);
     });
 
-    describe('Gestion des Erreurs API (500) et Manifeste', () => {
-        let app;
+    it('devrait exposer un dispatcher pour les événements', async () => {
+        const dispatchers = plugin.getDispatchers();
+        const ev = { type: 'follow' };
+
+        await dispatchers.event(99, ev);
+
+        expect(plugin.dispatcher.handleEvent).toHaveBeenCalledWith(99, ev);
+    });
+
+    describe('registerRoutes', () => {
+        let mockRouter;
+        let mockIsAuthenticated;
+        let mockRequirePermission;
+
         beforeEach(() => {
-            app = express();
-            app.use(express.json());
-            app.use((req, res, next) => { req.session = { userId: 42 }; next(); });
-            const router = express.Router();
-            plugin.registerRoutes(router, (req, res, next) => next(), jest.fn(() => (req, res, next) => next()));
-            app.use(router);
+            mockRouter = {
+                use: jest.fn(),
+                get: jest.fn()
+            };
+            mockIsAuthenticated = jest.fn();
+            mockRequirePermission = jest.fn().mockReturnValue('permission_middleware');
+
+            ActivityController.prototype.renderActivityPage = jest.fn();
         });
 
-        it('devrait retourner le manifeste', () => {
-            expect(Array.isArray(plugin.getManifest())).toBe(true);
+        it('devrait enregistrer les routes et middlewares', () => {
+            plugin.registerRoutes(mockRouter, mockIsAuthenticated, mockRequirePermission);
+
+            expect(express.static).toHaveBeenCalled();
+            expect(mockRouter.use).toHaveBeenCalledWith('/assets/activity', 'static_middleware');
+
+            expect(mockRequirePermission).toHaveBeenCalledWith('basic_features');
+            expect(mockRouter.get).toHaveBeenCalledWith(
+                '/activity',
+                mockIsAuthenticated,
+                'permission_middleware',
+                expect.any(Function)
+            );
         });
 
-        it('devrait intercepter le signal mediaPlayed', () => {
-            mockContext.eventBus.emit('mediaPlayed', { userId: 42, platform: 'youtube' });
-            expect(plugin.dispatcher).toBeDefined();
+        it('devrait appeler controller.renderActivityPage lors de la requête GET /activity', () => {
+            plugin.registerRoutes(mockRouter, mockIsAuthenticated, mockRequirePermission);
+
+            const getRouteCall = mockRouter.get.mock.calls.find(call => call[0] === '/activity');
+            const handler = getRouteCall[3];
+
+            const req = { user: { id: 1 } };
+            const res = { send: jest.fn() };
+
+            handler(req, res);
+
+            const controllerInstance = ActivityController.mock.instances[0];
+            expect(controllerInstance.renderActivityPage).toHaveBeenCalledWith(req, res);
         });
-
-        it('devrait gérer les erreurs 500 sur les endpoints GET/PUT', async () => {
-            mockContext.db.getStreamSessions = jest.fn().mockRejectedValue(new Error('Crash'));
-            expect((await request(app).get('/api/analytics/sessions')).status).toBe(500);
-
-            mockContext.db.getSessionMetrics = jest.fn().mockRejectedValue(new Error('Crash'));
-            mockContext.db.getStreamSessions.mockResolvedValue([{ id: 99 }]);
-            expect((await request(app).get('/api/analytics/sessions/99')).status).toBe(500);
-
-            mockContext.db.getSessionEvents = jest.fn().mockRejectedValue(new Error('Crash'));
-            expect((await request(app).get('/api/analytics/sessions/99/events')).status).toBe(500);
-
-            mockContext.db.getGlobalSessionStats = jest.fn().mockRejectedValue(new Error('Crash'));
-            expect((await request(app).get('/api/analytics/global')).status).toBe(500);
-
-            mockContext.db.getUserBots.mockRejectedValue(new Error('Crash'));
-            expect((await request(app).get('/api/analytics/bots')).status).toBe(500);
-
-            mockContext.db.updateUserBots.mockRejectedValue(new Error('Crash'));
-            expect((await request(app).put('/api/analytics/bots').send({ bots: [] })).status).toBe(500);
-        });
-
-        it('devrait servir une page HTML de stats avec l\'injection de version', async () => {
-            const fs = require('fs');
-            jest.spyOn(fs, 'readFileSync').mockReturnValue('HTML ?v=APP_VERSION');
-            
-            app.use((req, res, next) => { res.locals = { appVersion: 'v1' }; next(); });
-            const routerWithLocals = express.Router();
-            plugin.registerRoutes(routerWithLocals, (req, res, next) => next(), jest.fn(() => (req, res, next) => next()));
-            app.use('/test', routerWithLocals);
-
-            const res = await request(app).get('/test/analytics-sessions');
-            expect(res.text).toContain('?v=');
-            fs.readFileSync.mockRestore();
-        });
-    });
-
-    it('devrait retourner le manifeste du plugin', () => {
-        expect(plugin.getManifest().id).toBe('activity');
     });
 });

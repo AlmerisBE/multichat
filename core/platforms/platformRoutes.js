@@ -1,4 +1,4 @@
-const PlatformController = require('./classes/PlatformController');
+const PlatformController = require('../../modules/platforms/classes/PlatformController');
 
 module.exports = (router, context, isAuthenticated) => {
     const controller = new PlatformController(context);
