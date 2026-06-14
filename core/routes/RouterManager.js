@@ -1,5 +1,6 @@
 const express = require('express');
 const path = require('path');
+const fs = require('fs'); // ⚡ Import remonté ici
 const requirePermission = require('../auth/rbac');
 
 class RouterManager {
@@ -38,7 +39,7 @@ class RouterManager {
                 { id: 'logout', name: 'Déconnexion', icon: '🚪', path: '#', hideCard: true, category: 'Mon compte', order: 3 }
             ];
 
-            // ⚡ FUSION MAGIQUE : On récupère les manifestes des Modules ET des Plugins
+            // FUSION MAGIQUE : On récupère les manifestes des Modules ET des Plugins
             const allExtensions = [
                 ...this.context.moduleManager.modules, 
                 ...this.context.pluginManager.plugins
@@ -65,7 +66,7 @@ class RouterManager {
         this.router.use('/components', express.static(path.join(__dirname, '../../public/components')));
         this.router.use('/fonts', express.static(path.join(__dirname, '../../public/fonts')));
 
-        // ⚡ API : Agrégateur dynamique d'Internationalisation (Core + Plugins + Plateformes)
+        // API : Agrégateur dynamique d'Internationalisation (Core + Plugins + Plateformes)
         this.router.get('/api/locales/:lang', (req, res) => {
             const lang = req.params.lang;
             let mergedLocales = {};
@@ -101,11 +102,11 @@ class RouterManager {
                 });
             }
 
-            // 4. Dictionnaires des Modules
-            const platformsDir = path.join(__dirname, '../../modules');
-            if (fs.existsSync(platformsDir)) {
-                fs.readdirSync(platformsDir).forEach(folder => {
-                    mergeLocales(path.join(platformsDir, folder, 'locales', `${lang}.json`));
+            // 4. Dictionnaires des Modules (⚡ CORRIGÉ ICI)
+            const modulesDir = path.join(__dirname, '../../modules');
+            if (fs.existsSync(modulesDir)) {
+                fs.readdirSync(modulesDir).forEach(folder => {
+                    mergeLocales(path.join(modulesDir, folder, 'locales', `${lang}.json`));
                 });
             }
 
@@ -118,7 +119,6 @@ class RouterManager {
         });
 
         // Montage dynamique des dossiers publics des plateformes
-        const fs = require('fs');
         const platformsDir = path.join(__dirname, '../../platforms');
         if (fs.existsSync(platformsDir)) {
             fs.readdirSync(platformsDir).forEach(folder => {
@@ -152,11 +152,9 @@ class RouterManager {
         };
 
         // Pages HTML "Core" avec injection de version
-        // ⚡ APPLICATION DU MIDDLEWARE : _redirectIfAuthenticated sur /login
+        // APPLICATION DU MIDDLEWARE : _redirectIfAuthenticated sur /login
         this.router.get('/login', this._redirectIfAuthenticated, renderHtml(path.join(__dirname, '../../public/login.html')));
         this.router.get('/home', this._isAuthenticated, renderHtml(path.join(__dirname, '../../public/index.html')));
-
-        this.context.moduleManager.registerRoutes(this.router, this._isAuthenticated, requirePermission);
 
         // Injection des modules de domaine isolés
         require('../auth/authRoutes')(this.router, this.context, this._isAuthenticated);
