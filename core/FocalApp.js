@@ -2,12 +2,13 @@ const express = require('express');
 const http = require('http');
 const db = require('./database/DatabaseManager');
 
-const SocketManager = require('./sockets/SocketManager');
+const SocketHandler = require('./sockets/SocketHandler');
 const PlatformManager = require('./platforms/PlatformManager');
 const SessionManager = require('./auth/SessionManager');
 const OnAirManager = require('./platforms/OnAirManager');
 const RouterManager = require('./routes/RouterManager');
 const PluginManager = require('./plugins/PluginManager');
+const ModuleManager = require('./modules/ModuleManager');
 const EventBus = require('./events/EventBus');
 const Logger = require('./utils/Logger');
 
@@ -50,7 +51,7 @@ class FocalApp {
      */
     _initializeManagers() {
         this.eventBus = new EventBus(); // ⚡ Création du Bus Global
-        this.sockets = new SocketManager(this.httpServer);
+        this.sockets = new SocketHandler(this.httpServer);
         
         this.sessionManager = new SessionManager();
         
@@ -74,6 +75,9 @@ class FocalApp {
         this.platforms = new PlatformManager(this.config, this.appContext);
         this.appContext.platforms = this.platforms;
 
+        this.moduleManager = new ModuleManager(this.appContext);
+        this.appContext.moduleManager = this.moduleManager;
+
         this.pluginManager = new PluginManager(this.appContext, this.config.plugins);
         this.appContext.pluginManager = this.pluginManager;
     }
@@ -83,11 +87,10 @@ class FocalApp {
      * @private
      */
     _setupMiddlewares() {
+        this.sessionMiddleware = this.sessionManager.createMiddleware();
         // On augmente la limite à 5MB pour tolérer les images Base64
         this.expressApp.use(express.json({ limit: '5mb' }));
         this.expressApp.use(express.urlencoded({ extended: true, limit: '5mb' }));
-
-        this.sessionMiddleware = this.sessionManager.createMiddleware();
         this.expressApp.use(this.sessionMiddleware);
     }
 
@@ -112,14 +115,14 @@ class FocalApp {
             (userId) => this.onAirManager.toggleState(userId, !this.onAirManager.getState(userId)),
             (userId) => {
                 this.sessionManager.handleUserActive(userId);
+                this.moduleManager.onUserActive(userId);
                 this.pluginManager.onUserActive(userId);
-                
-                // Réveille les machines matérielles si le serveur a redémarré
                 this.platforms.initializeUserSession(userId);
             },
             (userId) => this.sessionManager.handleUserInactive(userId, (id) => {
                 this.onAirManager.toggleState(id, false);
                 this.platforms.destroyUserSession(id);
+                this.moduleManager.onUserInactive(id);
                 this.pluginManager.onUserInactive(id);
             })
         );
@@ -127,6 +130,7 @@ class FocalApp {
         // Connexion des WebSockets aux plugins
         this.sockets.io.on('connection', (socket) => {
             if (socket.request.session?.userId) {
+                this.moduleManager.registerSocket(socket, socket.request.session.userId);
                 this.pluginManager.registerSocket(socket, socket.request.session.userId);
             }
         });

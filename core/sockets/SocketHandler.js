@@ -1,7 +1,7 @@
 const { Server } = require('socket.io');
 const Logger = require('../utils/Logger');
 
-class SocketManager {
+class SocketHandler {
     constructor(httpServer) {
         this.io = new Server(httpServer);
     }
@@ -94,4 +94,4 @@ class SocketManager {
     }
 }
 
-module.exports = SocketManager;
+module.exports = SocketHandler;

@@ -158,12 +158,13 @@ class RouterManager {
         this.router.get('/profile', this._isAuthenticated, renderHtml(path.join(__dirname, '../../public/profile.html')));
         this.router.get('/security', this._isAuthenticated, renderHtml(path.join(__dirname, '../../public/security.html')));
 
+        this.context.moduleManager.registerRoutes(this.router, this._isAuthenticated, requirePermission);
+
         // Injection des modules de domaine isolés
         require('../auth/authRoutes')(this.router, this.context, this._isAuthenticated);
         require('./profileRoutes')(this.router, this.context, this._isAuthenticated);
         require('../platforms/platformRoutes')(this.router, this.context, this._isAuthenticated);
         require('./superAdminRoutes')(this.router, this.context, this._isAuthenticated);
-        require('./adminRoutes')(this.router, this.context, this._isAuthenticated);
     }
 }
 module.exports = RouterManager;
