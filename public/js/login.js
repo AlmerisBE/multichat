@@ -32,7 +32,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     };
 
-    cconst lang = localDic[currentLang] ? currentLang : 'fr';
+    const lang = localDic[currentLang] ? currentLang : 'fr';
     const t = localDic[lang];
 
     // ⚡ TRADUCTION DU HEADER NOUVELLEMENT INJECTÉ
