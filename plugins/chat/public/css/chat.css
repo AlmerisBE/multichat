@@ -100,6 +100,10 @@ body.page-chat .content-wrapper {
 /* COMPORTEMENT OBS STUDIO */
 body.obs-mode.page-chat .stats-bar { display: none !important; }
 
+body.obs-mode.page-chat .main-content {
+    padding: 0 !important;
+}
+
 /* Suppression des bordures et marges pour un rendu bord à bord */
 body.obs-mode.page-chat .chat-container {
     flex: 1; 
@@ -115,7 +119,6 @@ body.obs-mode.page-chat .chat-messages {
     padding: 8px 10px;
 }
 
-/* --- OPTIMISATION DE LA ZONE D'ENVOI POUR OBS --- */
 /* --- OPTIMISATION DE LA ZONE D'ENVOI POUR OBS --- */
 body.obs-mode.page-chat .chat-input-area {
     display: flex !important;
