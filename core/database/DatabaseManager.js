@@ -632,14 +632,16 @@ class DatabaseManager {
         });
     }
 
-    // Récupère les agrégats de toutes les sessions pour le graphique à bulles
+    // Récupère les agrégats de toutes les sessions pour le graphique à bulles et le gestionnaire
     getGlobalSessionStats(userId) {
         return new Promise((resolve, reject) => {
             const query = `
                 SELECT 
                     s.id,
                     s.start_time,
+                    s.end_time,
                     (SELECT GROUP_CONCAT(game, ' / ') FROM (SELECT DISTINCT game_name as game FROM stream_metrics_log WHERE session_id = s.id AND game_name IS NOT NULL)) as games,
+                    (SELECT GROUP_CONCAT(plat, ', ') FROM (SELECT DISTINCT platform as plat FROM stream_metrics_log WHERE session_id = s.id AND platform IS NOT NULL)) as platforms,
                     MAX(m.true_viewer_count) as max_viewers,
                     SUM(m.messages_count) as total_messages,
                     AVG(m.active_chatters_count) as avg_chatters
@@ -647,10 +649,24 @@ class DatabaseManager {
                 LEFT JOIN stream_metrics_log m ON m.session_id = s.id
                 WHERE s.user_id = ?
                 GROUP BY s.id
+                ORDER BY s.start_time DESC
             `;
             this.db.all(query, [userId], (err, rows) => {
                 if (err) reject(err);
                 else resolve(rows || []);
+            });
+        });
+    }
+
+    /**
+     * Supprime définitivement une session et ses métriques associées (via CASCADE)
+     */
+    deleteStreamSession(sessionId, userId) {
+        return new Promise((resolve, reject) => {
+            const query = `DELETE FROM stream_sessions WHERE id = ? AND user_id = ?`;
+            this.db.run(query, [sessionId, userId], (err) => {
+                if (err) reject(err);
+                else resolve(true);
             });
         });
     }

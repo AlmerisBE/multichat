@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Focal - Gestion des Sessions</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="/assets/analytics/css/analytics.css">
+</head>
+<body>
+    <div id="navbar-placeholder"></div>
+
+    <main class="main-content">
+        <div class="content-wrapper">
+            <div class="stats-bar">
+                <span class="stats-text" data-i18n="analytics.bar_title_manager">Gestion de l'historique des sessions</span>
+                <button id="onair-toggle" class="onair-btn">
+                    <span class="onair-indicator"></span><span class="onair-label" data-i18n="global.status_offline">HORS LIGNE</span>
+                </button>
+            </div>
+
+            <div class="hub-card" style="width: 100%; justify-content: flex-start; max-width: none;">
+                <div class="table-container" style="overflow-x: auto; width: 100%;">
+                    <table class="analytics-table" style="width: 100%; border-collapse: collapse; text-align: left;">
+                        <thead>
+                            <tr style="border-bottom: 2px solid rgba(255,255,255,0.1);">
+                                <th style="padding: 12px; color: var(--almeris-bright);" data-i18n="analytics.th_date">Date & Heure</th>
+                                <th style="padding: 12px;" data-i18n="analytics.th_duration">Durée</th>
+                                <th style="padding: 12px;" data-i18n="analytics.th_games">Catégories</th>
+                                <th style="padding: 12px;" data-i18n="analytics.th_platforms">Plateformes</th>
+                                <th style="padding: 12px;" data-i18n="analytics.th_stats">Statistiques</th>
+                                <th style="padding: 12px; text-align: center;" data-i18n="analytics.th_actions">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="sessions-tbody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="/js/AppCore.js?v=APP_VERSION"></script>
+    <script src="/assets/analytics/sessions-manager.js"></script>
+</body>
+</html>

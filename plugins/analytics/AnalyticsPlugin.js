@@ -113,6 +113,15 @@ class AnalyticsPlugin extends BasePlugin {
         router.get('/analytics-retention', isAuthenticated, requirePermission('view_analytics'), renderHtml('analytics-retention.html'));
         router.get('/analytics-velocity', isAuthenticated, requirePermission('view_analytics'), renderHtml('analytics-velocity.html'));
         router.get('/analytics-conversion', isAuthenticated, requirePermission('view_analytics'), renderHtml('analytics-conversion.html'));
+        router.get('/sessions-manager', isAuthenticated, requirePermission('view_analytics'), renderHtml('sessions-manager.html')); // ⚡ NOUVELLE VUE
+
+        // ⚡ ROUTE DE SUPPRESSION
+        router.delete('/api/analytics/sessions/:id', isAuthenticated, requirePermission('view_analytics'), async (req, res) => {
+            try {
+                await this.context.db.deleteStreamSession(req.params.id, req.session.userId);
+                res.json({ success: true });
+            } catch (e) { res.status(500).json({ error: e.message }); }
+        });
         
         // Protocoles REST API (Partagés)
         router.get('/api/analytics/sessions', isAuthenticated, requirePermission('view_analytics'), async (req, res) => {
@@ -174,6 +183,12 @@ class AnalyticsPlugin extends BasePlugin {
                 description: 'Croisez vos données d\'audience avec vos revenus (Subs, Cheers) pour identifier vos jeux et segments les plus rentables.',
                 actionText: 'Suivre la conversion', requiredPermission: 'view_analytics',
                 category: 'Statistiques', order: 5
+            },
+            {
+                id: 'sessions_manager', name: 'Gestion des Sessions', icon: '🗑️', path: '/sessions-manager',
+                description: 'Gérez l\'historique de vos sessions de stream et purgez les données erronées ou les tests inutiles.',
+                actionText: 'Gérer les données', requiredPermission: 'view_analytics',
+                category: 'Réglages', order: 3
             }
         ];
     }
