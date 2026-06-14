@@ -1084,11 +1084,17 @@ input:disabled+.slider {
 }
 
 /* ==========================================================================
-   🌐 18. SÉLECTEUR DE LANGUE (i18n)
+   🌐 18. ACTIONS FIXES ET SÉLECTEUR DE LANGUE (i18n)
    ========================================================================== */
+.sidebar-bottom-actions {
+    margin-top: auto; /* ⚡ Pousse tout ce bloc tout en bas de la barre latérale */
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
 .lang-selector-container {
-    padding: 10px;
-    margin-top: 20px;
+    padding-top: 15px;
     display: flex;
     align-items: center;
     gap: 8px;

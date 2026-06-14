@@ -262,12 +262,16 @@ class AppCore {
                     return true;
                 });
 
+                // ⚡ EXTRACTION : On retire le bouton de déconnexion pour le traiter à part
+                const logoutItem = allowedItems.find(i => i.id === 'logout');
+                const menuItems = allowedItems.filter(i => i.id !== 'logout');
+
                 // 2. L'ordre absolu d'affichage des catégories demandé
                 const categories = ['root', 'Outils en direct', 'Réglages', 'Statistiques', 'Administration', 'Mon compte'];
 
-                // 3. Rendu
+                // 3. Rendu des tiroirs et liens standards
                 categories.forEach(cat => {
-                    const items = allowedItems.filter(i => i.category === cat).sort((a, b) => a.order - b.order);
+                    const items = menuItems.filter(i => i.category === cat).sort((a, b) => a.order - b.order);
                     
                     if (items.length > 0) {
                         let targetContainer = navContainer;
@@ -277,30 +281,25 @@ class AppCore {
                             const catHeader = document.createElement('div');
                             catHeader.className = 'nav-category-header';
                             
-                            // Traduction de la catégorie
                             const catKey = `nav.cat_${cat.toLowerCase().replace(' ', '_').replace('é', 'e')}`;
                             const translatedCat = this.i18n.t(catKey) !== `[${catKey}]` ? this.i18n.t(catKey) : cat;
                             
-                            // Ajout de l'icône chevron
                             catHeader.innerHTML = `<span>${translatedCat}</span> <i class="bi bi-chevron-down chevron-icon"></i>`;
                             
                             const catContent = document.createElement('div');
                             catContent.className = 'nav-category-content';
                             
-                            // ⚡ ERGONOMIE : On vérifie si un lien de ce tiroir est la page active
                             const hasActiveLink = items.some(item => {
                                 const itemPath = item.path.split('#')[0];
                                 const itemHash = item.path.split('#')[1] ? '#' + item.path.split('#')[1] : '';
                                 return itemPath === currentPath && (!itemHash || itemHash === currentHash);
                             });
 
-                            // Si on est sur une page de ce tiroir, on l'ouvre par défaut
                             if (hasActiveLink) {
                                 catHeader.classList.add('open');
                                 catContent.classList.add('open');
                             }
 
-                            // Mécanique d'ouverture/fermeture au clic
                             catHeader.addEventListener('click', () => {
                                 catHeader.classList.toggle('open');
                                 catContent.classList.toggle('open');
@@ -308,7 +307,7 @@ class AppCore {
 
                             navContainer.appendChild(catHeader);
                             navContainer.appendChild(catContent);
-                            targetContainer = catContent; // Les liens iront dans ce conteneur masqué
+                            targetContainer = catContent;
                         }
 
                         // Injection des liens
@@ -318,43 +317,51 @@ class AppCore {
                             a.className = 'nav-link';
                             a.setAttribute('data-path', item.path);
                             
-                            // Traduction du nom du lien
                             const linkKey = `nav.link_${item.id.toLowerCase().replace('-', '_')}`;
                             const displayName = this.i18n.t(linkKey) !== `[${linkKey}]` ? this.i18n.t(linkKey) : item.name;
                             
                             a.innerHTML = `${item.icon} ${displayName}`;
 
-                            // Cas spécial pour le bouton Déconnexion
-                            if (item.id === 'logout') {
-                                a.id = 'logout-btn';
-                                this.logoutBtn = a;
-                                a.addEventListener('click', (e) => {
-                                    e.preventDefault();
-                                    this.handleLogout();
-                                });
-                            } else {
-                                // Surbrillance active
-                                const itemPath = item.path.split('#')[0];
-                                const itemHash = item.path.split('#')[1] ? '#' + item.path.split('#')[1] : '';
-                                
-                                if (itemPath === currentPath) {
-                                    if (!itemHash || itemHash === currentHash) {
-                                        a.style.borderColor = 'var(--almeris-bright)';
-                                        a.style.color = '#fff';
-                                    }
+                            // Surbrillance active
+                            const itemPath = item.path.split('#')[0];
+                            const itemHash = item.path.split('#')[1] ? '#' + item.path.split('#')[1] : '';
+                            
+                            if (itemPath === currentPath) {
+                                if (!itemHash || itemHash === currentHash) {
+                                    a.style.borderColor = 'var(--almeris-bright)';
+                                    a.style.color = '#fff';
                                 }
                             }
                             
-                            // ⚡ On injecte dans targetContainer (qui est soit navContainer, soit le tiroir)
                             targetContainer.appendChild(a);
                         });
                     }
                 });
                 
-                // 4. Injection du sélecteur de langue global en bas de la Sidebar
+                // 4. ⚡ NOUVEAU : Injection des actions fixes en bas (Déconnexion + Langue)
+                const bottomContainer = document.createElement('div');
+                bottomContainer.className = 'sidebar-bottom-actions';
+                
+                if (logoutItem) {
+                    const a = document.createElement('a');
+                    a.href = '#';
+                    a.className = 'nav-link';
+                    a.id = 'logout-btn';
+                    
+                    const linkKey = `nav.link_logout`;
+                    const displayName = this.i18n.t(linkKey) !== `[${linkKey}]` ? this.i18n.t(linkKey) : logoutItem.name;
+                    a.innerHTML = `${logoutItem.icon} ${displayName}`;
+                    
+                    this.logoutBtn = a;
+                    a.addEventListener('click', (e) => {
+                        e.preventDefault();
+                        this.handleLogout();
+                    });
+                    bottomContainer.appendChild(a);
+                }
+
                 const langContainer = document.createElement('div');
                 langContainer.className = 'lang-selector-container';
-                
                 langContainer.innerHTML = `
                     <select class="lang-select" id="global-lang-select" aria-label="Changer de langue">
                         <option value="fr" ${this.i18n.locale === 'fr' ? 'selected' : ''}>🇫🇷 Français</option>
@@ -362,7 +369,8 @@ class AppCore {
                     </select>
                 `;
                 
-                navContainer.appendChild(langContainer);
+                bottomContainer.appendChild(langContainer);
+                navContainer.appendChild(bottomContainer);
 
                 // Écouteur pour changer la langue à la volée
                 document.getElementById('global-lang-select').addEventListener('change', (e) => {
