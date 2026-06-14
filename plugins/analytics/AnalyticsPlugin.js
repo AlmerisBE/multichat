@@ -1,4 +1,5 @@
 const BasePlugin = require('../../core/plugins/BasePlugin');
+const AnalyticsController = require('./classes/AnalyticsController');
 const Logger = require('../../core/utils/Logger');
 const express = require('express');
 const path = require('path');

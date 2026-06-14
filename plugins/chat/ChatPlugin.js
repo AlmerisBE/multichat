@@ -1,5 +1,5 @@
 const BasePlugin = require('../../core/plugins/BasePlugin');
-const ChatController = require('./ChatController');
+const ChatController = require('./classes/ChatController');
 const express = require('express');
 const path = require('path');
 

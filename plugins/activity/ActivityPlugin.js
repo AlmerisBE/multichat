@@ -1,5 +1,5 @@
 const BasePlugin = require('../../core/plugins/BasePlugin');
-const ActivityController = require('./ActivityController');
+const ActivityController = require('./classes/ActivityController');
 const express = require('express');
 const path = require('path');
 

@@ -1,5 +1,5 @@
 const BasePlugin = require('../../core/plugins/BasePlugin');
-const PlayerController = require('./PlayerController');
+const PlayerController = require('./classes/PlayerController');
 const express = require('express');
 const path = require('path');
 
