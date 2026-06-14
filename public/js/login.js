@@ -33,6 +33,10 @@ document.addEventListener('DOMContentLoaded', () => {
     const lang = localDic[currentLang] ? currentLang : 'fr';
     const t = localDic[lang];
 
+    // ⚡ TRADUCTION DU HEADER NOUVELLEMENT INJECTÉ
+    const navBtnLogin = document.getElementById('nav-btn-login');
+    if (navBtnLogin) navBtnLogin.textContent = t.nav_btn_login;
+
     // ⚡ TRADUCTION DES LABELS ET PLACEHOLDERS STATIQUES
     document.querySelector('label[for="email"]').textContent = t.email_label;
     document.getElementById('email').placeholder = t.email_ph;

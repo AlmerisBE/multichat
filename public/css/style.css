@@ -127,6 +127,8 @@ h1 {
 
 /* Titre de l'application ancré en haut de la Sidebar */
 .sidebar-brand {
+    display: block; /* ⚡ Permet au lien de prendre toute la largeur */
+    text-decoration: none; /* ⚡ Retire le soulignement du lien */
     font-family: 'Exo', sans-serif;
     font-weight: 800;
     font-size: 1.6rem;
@@ -534,14 +536,26 @@ body.obs-mode .platform-badge {
 /* ==========================================================================
    🔐 11. MODULE : AUTHENTIFICATION (/login)
    ========================================================================== */
+/* ==========================================================================
+   🔐 11. MODULE : AUTHENTIFICATION (/login)
+   ========================================================================== */
 .login-body {
+    display: flex;
+    flex-direction: column; /* ⚡ Aligne le header et le contenu verticalement */
+    min-height: 100vh;
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    background: radial-gradient(circle at center, var(--almeris-medium) 0%, var(--almeris-dark) 100%);
+}
+
+.login-content {
+    flex: 1;
     display: flex;
     align-items: center;
     justify-content: center;
-    min-height: 100vh;
     padding: 20px;
     box-sizing: border-box;
-    background: radial-gradient(circle at center, var(--almeris-medium) 0%, var(--almeris-dark) 100%);
 }
 
 .login-card {
@@ -1124,19 +1138,6 @@ input:disabled+.slider {
     border-color: var(--almeris-bright);
 }
 
-/* Version spécifique pour l'écran de connexion */
-.login-card .lang-selector-container {
-    margin-top: 20px;
-    padding-top: 15px;
-    border-top: 1px solid rgba(255, 255, 255, 0.05);
-    justify-content: center;
-}
-
-.login-card .lang-select {
-    max-width: 150px;
-    background: rgba(0, 0, 0, 0.4);
-}
-
 /* ==========================================================================
    🚀 19. PAGE DE PRÉSENTATION PUBLIQUE (LANDING PAGE)
    ========================================================================== */
@@ -1163,6 +1164,7 @@ input:disabled+.slider {
 }
 
 .landing-brand {
+    text-decoration: none;
     font-family: 'Exo', sans-serif;
     font-size: 1.8rem;
     font-weight: 800;
