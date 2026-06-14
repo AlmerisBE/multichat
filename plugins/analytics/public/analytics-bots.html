@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Focal - Exclusion de Bots</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="/assets/analytics/css/analytics.css">
+</head>
+<body>
+    <div id="navbar-placeholder"></div>
+
+    <main class="main-content">
+        <div class="content-wrapper">
+            <div class="stats-bar">
+                <span class="stats-text" data-i18n="analytics.bar_title_bots">Filtre d'Exclusion des Bots</span>
+            </div>
+
+            <div class="hub-grid">
+                <div class="hub-card" style="justify-content: flex-start;">
+                    <h2 data-i18n="analytics.bots_title">🤖 Liste Noire Analytique</h2>
+                    <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 25px; line-height: 1.5;" data-i18n="analytics.bots_desc"></p>
+                    
+                    <form id="bots-form">
+                        <div class="form-group">
+                            <label for="bots-list" data-i18n="analytics.bots_label">Comptes à ignorer</label>
+                            <input type="text" id="bots-list" class="login-input" data-i18n="analytics.bots_placeholder" placeholder="Ex: nightbot, streamelements, moobot">
+                        </div>
+                        <button type="submit" class="submit-btn" style="background: rgba(255,255,255,0.1); border-color: rgba(255,255,255,0.2);" data-i18n="analytics.bots_btn_save">Appliquer l'exclusion</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="/js/AppCore.js?v=APP_VERSION"></script>
+    <script src="/assets/analytics/analytics-bots.js"></script>
+</body>
+</html>

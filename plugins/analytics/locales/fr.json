@@ -44,6 +44,12 @@
     "th_actions": "Actions",
     "btn_delete": "Supprimer",
     "confirm_delete_session": "Êtes-vous sûr de vouloir supprimer cette session ?\n\nDurée : {duration}\nCatégorie(s) : {games}\nPlateforme(s) : {platforms}\nPic spectateurs : {viewers}\nMessages : {messages}\n\nCette action est irréversible et supprimera toutes les statistiques d'audience associées.",
-    "not_specified": "Non spécifié"
+    "not_specified": "Non spécifié",
+    "bar_title_bots": "Filtre d'Exclusion des Bots",
+    "bots_title": "🤖 Liste Noire Analytique",
+    "bots_desc": "Saisissez les noms d'utilisateurs des bots à exclure des calculs de Rétention et de Vélocité (séparés par des virgules). Les modifications prendront effet lors de votre prochain live.",
+    "bots_label": "Comptes à ignorer",
+    "bots_placeholder": "Ex: nightbot, streamelements, moobot",
+    "bots_btn_save": "Appliquer l'exclusion"
   }
 }

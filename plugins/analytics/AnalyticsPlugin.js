@@ -230,6 +230,12 @@ class AnalyticsPlugin extends BasePlugin {
                 description: 'Gérez l\'historique de vos sessions de stream et purgez les données erronées ou les tests inutiles.',
                 actionText: 'Gérer les données', requiredPermission: 'view_analytics',
                 category: 'Réglages', order: 3
+            },
+            {
+                id: 'analytics_bots', name: 'Filtre d\'Exclusion (Bots)', icon: '🤖', path: '/analytics-bots',
+                description: 'Excluez les bots (Nightbot, etc.) de vos statistiques pour garantir des métriques 100% organiques.',
+                actionText: 'Gérer la liste', requiredPermission: 'view_analytics',
+                category: 'Réglages', order: 4
             }
         ];
     }
