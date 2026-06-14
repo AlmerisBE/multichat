@@ -29,6 +29,19 @@ class UsersModule {
         router.get('/api/admin/users', isAuthenticated, requirePermission('view_users'), (req, res) => controller.getUsers(req, res));
         router.put('/api/admin/users/:id/ban', isAuthenticated, requirePermission('ban_users'), (req, res) => controller.toggleUserBan(req, res));
     }
+
+    getManifest() {
+        return { 
+            id: 'admin', 
+            name: 'Modération', 
+            icon: '👮', 
+            path: '/admin', 
+            hideCard: true, 
+            requiredPermission: 'view_users', 
+            category: 'Administration', 
+            order: 1 
+        };
+    }
 }
 
 module.exports = UsersModule;
