@@ -104,6 +104,10 @@ body.obs-mode.page-chat .main-content {
     padding: 0 !important;
 }
 
+body.obs-mode.page-chat .content-wrapper {
+    height: 100vh !important;
+}
+
 /* Suppression des bordures et marges pour un rendu bord à bord */
 body.obs-mode.page-chat .chat-container {
     flex: 1; 
