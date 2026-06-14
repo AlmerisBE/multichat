@@ -1,4 +1,5 @@
 const BasePlugin = require('../../core/plugins/BasePlugin');
+const ActivityController = require('./ActivityController');
 const express = require('express');
 const path = require('path');
 
@@ -15,9 +16,10 @@ class ActivityPlugin extends BasePlugin {
     }
     
     registerRoutes(router, isAuthenticated, requirePermission) {
+        const controller = new ActivityController(this.context);
+        
         router.use('/assets/activity', express.static(path.join(__dirname, 'public')));
-        // Protection de la route par la permission 'basic_features'
-        router.get('/activity', isAuthenticated, requirePermission('basic_features'), (req, res) => res.sendFile(path.join(__dirname, 'public/activity.html')));
+        router.get('/activity', isAuthenticated, requirePermission('basic_features'), (req, res) => controller.renderActivityPage(req, res));
     }
 
     registerSocket(socket, userId) {

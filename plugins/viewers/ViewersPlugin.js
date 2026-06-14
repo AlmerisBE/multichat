@@ -1,4 +1,5 @@
 const BasePlugin = require('../../core/plugins/BasePlugin');
+const ViewersController = require('./ViewersController');
 const express = require('express');
 const path = require('path');
 
@@ -22,9 +23,10 @@ class ViewersPlugin extends BasePlugin {
     }
 
     registerRoutes(router, isAuthenticated, requirePermission) {
+        const controller = new ViewersController(this.context);
+        
         router.use('/assets/viewers', express.static(path.join(__dirname, 'public')));
-        // Protection de la route
-        router.get('/viewers', isAuthenticated, requirePermission('basic_features'), (req, res) => res.sendFile(path.join(__dirname, 'public/viewers.html')));
+        router.get('/viewers', isAuthenticated, requirePermission('basic_features'), (req, res) => controller.renderViewersPage(req, res));
     }
 
     getDispatchers() {
