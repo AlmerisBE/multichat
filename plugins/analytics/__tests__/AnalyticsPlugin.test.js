@@ -21,7 +21,7 @@ describe('AnalyticsPlugin - Moteur de Collecte de Données', () => {
                 startStreamSession: jest.fn().mockResolvedValue(99),
                 endStreamSession: jest.fn().mockResolvedValue(),
                 logStreamMetric: jest.fn().mockResolvedValue(),
-                getUserBots: jest.fn().mockResolvedValue(['nightbot']), // ⚡ Ajout du mock de bots
+                getUserBots: jest.fn().mockResolvedValue(['nightbot']),
                 updateUserBots: jest.fn().mockResolvedValue(),
                 deleteStreamSession: jest.fn().mockResolvedValue()
             },
@@ -56,12 +56,15 @@ describe('AnalyticsPlugin - Moteur de Collecte de Données', () => {
 
             expect(mockContext.db.startStreamSession).toHaveBeenCalledWith(42);
             expect(mockContext.db.getUserBots).toHaveBeenCalledWith(42);
-            expect(plugin.sessions.has(42)).toBe(true);
-            expect(plugin.sessions.get(42).ignoredBots).toEqual(['nightbot']);
+            
+            // ⚡ Cible le dispatcher
+            expect(plugin.dispatcher.sessions.has(42)).toBe(true);
+            expect(plugin.dispatcher.sessions.get(42).ignoredBots).toEqual(['nightbot']);
         });
 
         it('devrait clôturer la session lors du signal OffAir', async () => {
-            plugin.sessions.set(42, { sessionId: 99, intervalId: 123 });
+            // ⚡ Cible le dispatcher
+            plugin.dispatcher.sessions.set(42, { sessionId: 99, intervalId: 123 });
             
             mockContext.eventBus.emit('onAirStatusChanged', { userId: 42, online: false });
             
@@ -69,13 +72,14 @@ describe('AnalyticsPlugin - Moteur de Collecte de Données', () => {
             await Promise.resolve();
 
             expect(mockContext.db.endStreamSession).toHaveBeenCalledWith(99);
-            expect(plugin.sessions.has(42)).toBe(false);
+            expect(plugin.dispatcher.sessions.has(42)).toBe(false); // ⚡ Cible le dispatcher
         });
     });
 
     describe('Agrégation et Filtrage des Bots (Soft Delete)', () => {
         it('devrait séparer les messages des bots dans ignoredMessagesCount', () => {
-            plugin.sessions.set(10, { 
+            // ⚡ Cible le dispatcher
+            plugin.dispatcher.sessions.set(10, { 
                 messagesCount: {}, activeUsers: {}, 
                 ignoredMessagesCount: {}, ignoredUsers: {}, 
                 ignoredBots: ['nightbot'] 
@@ -84,13 +88,10 @@ describe('AnalyticsPlugin - Moteur de Collecte de Données', () => {
             mockContext.eventBus.emit('chatMessage', { userId: 10, msg: { platform: 'twitch', author: 'Nightbot' } });
             mockContext.eventBus.emit('chatMessage', { userId: 10, msg: { platform: 'twitch', author: 'Alice' } });
 
-            const session = plugin.sessions.get(10);
+            const session = plugin.dispatcher.sessions.get(10); // ⚡ Cible le dispatcher
             
-            // Alice est comptée comme organique
             expect(session.messagesCount['twitch']).toBe(1);
             expect(session.activeUsers['twitch'].has('alice')).toBe(true);
-
-            // Nightbot est isolé et flaggé
             expect(session.ignoredMessagesCount['twitch']).toBe(1);
             expect(session.ignoredUsers['twitch'].has('nightbot')).toBe(true);
         });
@@ -98,7 +99,8 @@ describe('AnalyticsPlugin - Moteur de Collecte de Données', () => {
 
     describe('Sondage des métriques (Tick)', () => {
         it('devrait fusionner les audiences, les logs et les stats ignorées en base de données', async () => {
-            plugin.sessions.set(1, { 
+            // ⚡ Cible le dispatcher
+            plugin.dispatcher.sessions.set(1, { 
                 sessionId: 99, 
                 messagesCount: { twitch: 10 }, 
                 mediaPlayedCount: { youtube: 2 }, 
@@ -107,15 +109,15 @@ describe('AnalyticsPlugin - Moteur de Collecte de Données', () => {
                 ignoredUsers: { twitch: new Set(['nightbot']) }
             });
 
-            await plugin._collectMetricsTick(1, 99);
+            // ⚡ Cible le dispatcher
+            await plugin.dispatcher._collectMetricsTick(1, 99);
 
-            // ⚡ Vérification avec la nouvelle signature de logStreamMetric incluant les 0, 0
             expect(mockContext.db.logStreamMetric).toHaveBeenCalledWith(
-                99, 'twitch', 'Elden Ring', 150, 2, 10, 0, 1, 50 // Inclus 1 bot, 50 messages
+                99, 'twitch', 'Elden Ring', 150, 2, 10, 0, 1, 50
             );
 
             expect(mockContext.db.logStreamMetric).toHaveBeenCalledWith(
-                99, 'youtube', 'Just Chatting', 50, 0, 0, 2, 0, 0 // Aucun bot ici
+                99, 'youtube', 'Just Chatting', 50, 0, 0, 2, 0, 0
             );
 
             expect(mockContext.sockets.io.to).toHaveBeenCalledWith('user_room_1');
