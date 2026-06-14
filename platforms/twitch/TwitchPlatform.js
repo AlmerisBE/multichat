@@ -53,12 +53,21 @@ class TwitchPlatform extends BasePlatform {
     // ✂️ Ligne supprimée : _stopLiveServices() {} (Twitch ne s'endort jamais en OnAirSleep)
 
     /**
+     * 🔌 INTERCEPTION INTERNE : Réveil du module en sortie de veille
+     */
+    _startLiveServices() {
+        Logger.info("[TWITCH] Rallumage des services IRC et EventSub.");
+        this.eventManager.start(this.userId);
+        return true;
+    }
+
+    /**
      * 🔌 INTERCEPTION INTERNE : Invoqué par la classe mère lors d'un onAirSleep()
      * Déconnecte proprement le WebSocket EventSub pour éviter les doublons au réveil
      * @protected
      */
     _stopLiveServices() {
-        Logger.info("[TWITCH] Nettoyage des services EventSub en période de veille.");
+        Logger.info("[TWITCH] Nettoyage des services EventSub et IRC en période de veille.");
         this.eventManager.stop();
     }
 

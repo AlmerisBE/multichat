@@ -113,19 +113,26 @@ class TwitchEventManager {
         });
     }
 
+    /**
+     * ⚡ ENVOI : Poste un message sur le chat IRC Twitch
+     */
     async sendChatMessage(text) {
         const channelName = this.config.channelId.toLowerCase().trim();
-        if (this.client && this.client.readyState() === "OPEN") {
-            try {
-                // ⚡ On attend que tmi.js confirme l'envoi au serveur IRC
-                await this.client.say(channelName, text);
-                return true;
-            } catch (e) {
-                Logger.error("[TWITCH-EVENTS] Échec say :", e);
-                return false;
-            }
+        
+        // 1. On vérifie que le client existe et est bien connecté au serveur Twitch
+        if (!this.client || this.client.readyState() !== "OPEN") {
+            Logger.warn("[TWITCH-EVENTS] Impossible d'envoyer le message : le client IRC est déconnecté ou en veille.");
+            return false;
         }
-        return false;
+
+        try {
+            // 2. On attend la confirmation d'envoi de la part de tmi.js
+            await this.client.say(channelName, text);
+            return true;
+        } catch (e) {
+            Logger.error("[TWITCH-EVENTS] Échec de l'envoi du message :", e.message || e);
+            return false;
+        }
     }
 
     stop() {
