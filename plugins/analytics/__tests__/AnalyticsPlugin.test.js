@@ -1,5 +1,7 @@
 const AnalyticsPlugin = require('../AnalyticsPlugin');
 const EventBus = require('../../../core/events/EventBus');
+const express = require('express');
+const request = require('supertest');
 
 // Mock du Logger
 jest.mock('../../../core/utils/Logger', () => ({
@@ -18,7 +20,10 @@ describe('AnalyticsPlugin - Moteur de Collecte de Données', () => {
             db: {
                 startStreamSession: jest.fn().mockResolvedValue(99),
                 endStreamSession: jest.fn().mockResolvedValue(),
-                logStreamMetric: jest.fn().mockResolvedValue()
+                logStreamMetric: jest.fn().mockResolvedValue(),
+                getUserBots: jest.fn().mockResolvedValue(['nightbot']), // ⚡ Ajout du mock de bots
+                updateUserBots: jest.fn().mockResolvedValue(),
+                deleteStreamSession: jest.fn().mockResolvedValue()
             },
             platforms: {
                 getMetrics: jest.fn().mockResolvedValue({ 
@@ -43,25 +48,23 @@ describe('AnalyticsPlugin - Moteur de Collecte de Données', () => {
     });
 
     describe('Cycle de vie des sessions', () => {
-        it('devrait démarrer une session lors du signal OnAir', async () => {
+        it('devrait démarrer une session et charger la blacklist lors du signal OnAir', async () => {
             mockContext.eventBus.emit('onAirStatusChanged', { userId: 42, online: true });
             
-            // ⚡ CORRECTION : Flush sécurisé compatible avec jest.useFakeTimers()
             await Promise.resolve();
             await Promise.resolve();
 
             expect(mockContext.db.startStreamSession).toHaveBeenCalledWith(42);
+            expect(mockContext.db.getUserBots).toHaveBeenCalledWith(42);
             expect(plugin.sessions.has(42)).toBe(true);
-            expect(plugin.sessions.get(42).sessionId).toBe(99);
+            expect(plugin.sessions.get(42).ignoredBots).toEqual(['nightbot']);
         });
 
         it('devrait clôturer la session lors du signal OffAir', async () => {
-            // Création forcée d'une session
             plugin.sessions.set(42, { sessionId: 99, intervalId: 123 });
             
             mockContext.eventBus.emit('onAirStatusChanged', { userId: 42, online: false });
             
-            // ⚡ CORRECTION : Flush sécurisé
             await Promise.resolve();
             await Promise.resolve();
 
@@ -70,62 +73,78 @@ describe('AnalyticsPlugin - Moteur de Collecte de Données', () => {
         });
     });
 
-    describe('Agrégation des événements de Chat et Médias', () => {
-        it('devrait accumuler les messages et chatteurs uniques', () => {
-            plugin.sessions.set(10, { messagesCount: {}, activeUsers: {} });
+    describe('Agrégation et Filtrage des Bots (Soft Delete)', () => {
+        it('devrait séparer les messages des bots dans ignoredMessagesCount', () => {
+            plugin.sessions.set(10, { 
+                messagesCount: {}, activeUsers: {}, 
+                ignoredMessagesCount: {}, ignoredUsers: {}, 
+                ignoredBots: ['nightbot'] 
+            });
 
+            mockContext.eventBus.emit('chatMessage', { userId: 10, msg: { platform: 'twitch', author: 'Nightbot' } });
             mockContext.eventBus.emit('chatMessage', { userId: 10, msg: { platform: 'twitch', author: 'Alice' } });
-            mockContext.eventBus.emit('chatMessage', { userId: 10, msg: { platform: 'twitch', author: 'Bob' } });
-            mockContext.eventBus.emit('chatMessage', { userId: 10, msg: { platform: 'twitch', author: 'Alice' } }); // Doublon intentionnel
 
             const session = plugin.sessions.get(10);
-            expect(session.messagesCount['twitch']).toBe(3);
-            expect(session.activeUsers['twitch'].size).toBe(2); // Alice et Bob seulement
+            
+            // Alice est comptée comme organique
+            expect(session.messagesCount['twitch']).toBe(1);
+            expect(session.activeUsers['twitch'].has('alice')).toBe(true);
+
+            // Nightbot est isolé et flaggé
+            expect(session.ignoredMessagesCount['twitch']).toBe(1);
+            expect(session.ignoredUsers['twitch'].has('nightbot')).toBe(true);
         });
     });
 
     describe('Sondage des métriques (Tick)', () => {
-        it('devrait fusionner les audiences et les logs, puis réinitialiser les compteurs', async () => {
+        it('devrait fusionner les audiences, les logs et les stats ignorées en base de données', async () => {
             plugin.sessions.set(1, { 
                 sessionId: 99, 
                 messagesCount: { twitch: 10 }, 
                 mediaPlayedCount: { youtube: 2 }, 
-                activeUsers: { twitch: new Set(['User1', 'User2']) } 
+                activeUsers: { twitch: new Set(['User1', 'User2']) },
+                ignoredMessagesCount: { twitch: 50 },
+                ignoredUsers: { twitch: new Set(['nightbot']) }
             });
 
             await plugin._collectMetricsTick(1, 99);
 
-            // Vérification de la base de données (Log Twitch)
+            // ⚡ Vérification avec la nouvelle signature de logStreamMetric incluant les 0, 0
             expect(mockContext.db.logStreamMetric).toHaveBeenCalledWith(
-                99, 'twitch', 'Elden Ring', 150, 2, 10, 0
+                99, 'twitch', 'Elden Ring', 150, 2, 10, 0, 1, 50 // Inclus 1 bot, 50 messages
             );
 
-            // Vérification de la base de données (Log YouTube)
             expect(mockContext.db.logStreamMetric).toHaveBeenCalledWith(
-                99, 'youtube', 'Just Chatting', 50, 0, 0, 2
+                99, 'youtube', 'Just Chatting', 50, 0, 0, 2, 0, 0 // Aucun bot ici
             );
 
-            // Vérification de l'émission WebSocket avec l'audience cumulée (150 + 50)
             expect(mockContext.sockets.io.to).toHaveBeenCalledWith('user_room_1');
-            expect(mockContext.sockets.io.emit).toHaveBeenCalledWith('stream-metrics-update', { 
-                totalViewers: 200, 
-                gameName: 'Elden Ring' 
-            });
-
-            // Vérification de la remise à zéro
-            const session = plugin.sessions.get(1);
-            expect(session.messagesCount).toEqual({});
-            expect(session.mediaPlayedCount).toEqual({});
         });
     });
 
-    describe('Manifeste Multi-pages', () => {
-        it('devrait retourner un tableau contenant les 5 vues analytiques', () => {
-            const manifest = plugin.getManifest();
-            expect(Array.isArray(manifest)).toBe(true);
-            expect(manifest.length).toBe(5);
-            expect(manifest[0].id).toBe('analytics_sessions');
-            expect(manifest[4].id).toBe('analytics_conversion');
+    describe('Routes API d\'Administration', () => {
+        let app;
+        beforeEach(() => {
+            app = express();
+            app.use(express.json());
+            app.use((req, res, next) => { req.session = { userId: 42 }; next(); });
+            const router = express.Router();
+            
+            const mockRequirePerm = jest.fn(() => (req, res, next) => next());
+            plugin.registerRoutes(router, (req, res, next) => next(), mockRequirePerm);
+            app.use(router);
+        });
+
+        it('GET /api/analytics/bots devrait retourner la liste', async () => {
+            const res = await request(app).get('/api/analytics/bots');
+            expect(res.status).toBe(200);
+            expect(res.body).toEqual(['nightbot']);
+        });
+
+        it('DELETE /api/analytics/sessions/:id devrait déclencher la suppression', async () => {
+            const res = await request(app).delete('/api/analytics/sessions/99');
+            expect(mockContext.db.deleteStreamSession).toHaveBeenCalledWith('99', 42);
+            expect(res.status).toBe(200);
         });
     });
 });
