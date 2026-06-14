@@ -18,7 +18,8 @@ document.addEventListener('DOMContentLoaded', () => {
             forgot_title: "Mot de passe oublié", forgot_sub: "Un lien de réinitialisation vous sera envoyé.", forgot_btn: "Envoyer le lien", forgot_toggle: "Retour à la", forgot_link: "Connexion",
             reset_title: "Nouveau mot de passe", reset_sub: "Saisissez un mot de passe robuste.", reset_btn: "Modifier le mot de passe",
             email_label: "Adresse Email", email_ph: "vous@exemple.com", user_label: "Identifiant", user_ph: "Votre nom d'utilisateur",
-            pwd_label: "Mot de passe", pwd_ph: "••••••••", remember: "Se souvenir de moi", totp_label: "🔒 Code Authenticator (A2F)"
+            pwd_label: "Mot de passe", pwd_ph: "••••••••", remember: "Se souvenir de moi", totp_label: "🔒 Code Authenticator (A2F)",
+            nav_btn_back: "Retour à l'accueil"
         },
         en: {
             login_title: "Focal", login_sub: "Secure Supervision Console", login_btn: "Enter the HUB", login_toggle: "First time here?", login_link: "Create an account",
@@ -26,16 +27,17 @@ document.addEventListener('DOMContentLoaded', () => {
             forgot_title: "Forgot Password", forgot_sub: "A restoration link will be sent to your email.", forgot_btn: "Send Link", forgot_toggle: "Return to", forgot_link: "Sign In",
             reset_title: "New Password", reset_sub: "Enter a robust and secure password.", reset_btn: "Update Password",
             email_label: "Email Address", email_ph: "you@example.com", user_label: "Username", user_ph: "Your username",
-            pwd_label: "Password", pwd_ph: "••••••••", remember: "Remember me", totp_label: "🔒 Authenticator Code (2FA)"
+            pwd_label: "Password", pwd_ph: "••••••••", remember: "Remember me", totp_label: "🔒 Authenticator Code (2FA)",
+            nav_btn_back: "Back to Home"
         }
     };
 
-    const lang = localDic[currentLang] ? currentLang : 'fr';
+    cconst lang = localDic[currentLang] ? currentLang : 'fr';
     const t = localDic[lang];
 
     // ⚡ TRADUCTION DU HEADER NOUVELLEMENT INJECTÉ
-    const navBtnLogin = document.getElementById('nav-btn-login');
-    if (navBtnLogin) navBtnLogin.textContent = t.nav_btn_login;
+    const navBtnBack = document.getElementById('nav-btn-back');
+    if (navBtnBack) navBtnBack.textContent = t.nav_btn_back;
 
     // ⚡ TRADUCTION DES LABELS ET PLACEHOLDERS STATIQUES
     document.querySelector('label[for="email"]').textContent = t.email_label;
