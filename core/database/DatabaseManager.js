@@ -347,6 +347,29 @@ class DatabaseManager {
         });
     }
 
+    /**
+     * Récupère la liste des bots ignorés par un utilisateur
+     */
+    getUserBots(userId) {
+        return new Promise((resolve, reject) => {
+            this.db.get(`SELECT ignored_bots FROM users WHERE id = ?`, [userId], (err, row) => {
+                if (err) return reject(err);
+                try { resolve(JSON.parse(row.ignored_bots || '[]')); } catch (e) { resolve([]); }
+            });
+        });
+    }
+
+    /**
+     * Met à jour la liste des bots
+     */
+    updateUserBots(userId, botsArray) {
+        return new Promise((resolve, reject) => {
+            this.db.run(`UPDATE users SET ignored_bots = ? WHERE id = ?`, [JSON.stringify(botsArray), userId], (err) => {
+                if (err) reject(err); else resolve(true);
+            });
+        });
+    }
+
     // ==========================================================================
     // 🔏 GESTION DES JETONS OAUTH ET COUCHE D'ACTIVATION DES MODULES
     // ==========================================================================
@@ -571,16 +594,15 @@ class DatabaseManager {
         });
     }
 
-    logStreamMetric(sessionId, platform, gameName, trueViewers, activeChatters, messagesCount, mediaPlayedCount) {
+    logStreamMetric(sessionId, platform, gameName, trueViewers, activeChatters, messagesCount, mediaPlayedCount, ignoredChatters = 0, ignoredMessages = 0) {
         return new Promise((resolve, reject) => {
             const query = `
                 INSERT INTO stream_metrics_log 
-                (session_id, platform, game_name, true_viewer_count, active_chatters_count, messages_count, media_played_count) 
-                VALUES (?, ?, ?, ?, ?, ?, ?)
+                (session_id, platform, game_name, true_viewer_count, active_chatters_count, messages_count, media_played_count, ignored_chatters_count, ignored_messages_count) 
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
             `;
-            this.db.run(query, [sessionId, platform, gameName, trueViewers, activeChatters, messagesCount, mediaPlayedCount], (err) => {
-                if (err) reject(err);
-                else resolve();
+            this.db.run(query, [sessionId, platform, gameName, trueViewers, activeChatters, messagesCount, mediaPlayedCount, ignoredChatters, ignoredMessages], (err) => {
+                if (err) reject(err); else resolve();
             });
         });
     }

@@ -44,29 +44,44 @@ document.addEventListener('DOMContentLoaded', async () => {
         } catch (e) { console.error("Erreur de chargement des sessions", e); }
     }
 
+    let currentMetrics = []; // Pour garder en mémoire les données du fetch
+    const includeBotsToggle = document.getElementById('include-bots-toggle');
+
     async function loadSessionData(sessionId) {
         try {
             const res = await fetch(`/api/analytics/sessions/${sessionId}`);
-            const metrics = await res.json();
-            renderVelocityDashboard(metrics);
-        } catch (e) { console.error("Erreur de chargement des métriques", e); }
+            currentMetrics = await res.json(); // On stocke globalement
+            renderVelocityDashboard(currentMetrics);
+        } catch (e) { console.error("Erreur", e); }
     }
+
+    // On re-rend le graphique si on coche/décoche la case
+    includeBotsToggle.addEventListener('change', () => renderVelocityDashboard(currentMetrics));
 
     function renderVelocityDashboard(metrics) {
         if (!metrics || metrics.length === 0) return;
+        const includeBots = includeBotsToggle.checked; // ⚡ Lecture de l'état
 
-        // 1. Agrégation
         const aggregated = {};
         let totalMessages = 0;
         
         metrics.forEach(m => {
             const t = new Date(m.timestamp).getTime();
             const roundedTime = Math.round(t / 300000) * 300000;
-            
             if (!aggregated[roundedTime]) aggregated[roundedTime] = { messages: 0, chatters: 0 };
-            aggregated[roundedTime].messages += m.messages_count;
-            aggregated[roundedTime].chatters += m.active_chatters_count;
-            totalMessages += m.messages_count;
+            
+            // ⚡ MATHS : On additionne dynamiquement selon le choix !
+            let msgs = m.messages_count;
+            let chats = m.active_chatters_count;
+            
+            if (includeBots) {
+                msgs += (m.ignored_messages_count || 0);
+                chats += (m.ignored_chatters_count || 0);
+            }
+
+            aggregated[roundedTime].messages += msgs;
+            aggregated[roundedTime].chatters += chats;
+            totalMessages += msgs;
         });
 
         const sortedTimes = Object.keys(aggregated).sort((a, b) => a - b);

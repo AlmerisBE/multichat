@@ -15,10 +15,20 @@ class AnalyticsPlugin extends BasePlugin {
 
         this.context.eventBus.on('chatMessage', ({ userId, msg }) => {
             const session = this.sessions.get(userId);
-            if (session && msg.platform) {
-                session.messagesCount[msg.platform] = (session.messagesCount[msg.platform] || 0) + 1;
-                if (!session.activeUsers[msg.platform]) session.activeUsers[msg.platform] = new Set();
-                if (msg.author) session.activeUsers[msg.platform].add(msg.author);
+            if (session && msg.platform && msg.author) {
+                const authorLower = msg.author.toLowerCase();
+                const isIgnored = session.ignoredBots && session.ignoredBots.includes(authorLower);
+
+                // ⚡ TRI : On sépare les organiques des bots
+                if (isIgnored) {
+                    session.ignoredMessagesCount[msg.platform] = (session.ignoredMessagesCount[msg.platform] || 0) + 1;
+                    if (!session.ignoredUsers[msg.platform]) session.ignoredUsers[msg.platform] = new Set();
+                    session.ignoredUsers[msg.platform].add(authorLower);
+                } else {
+                    session.messagesCount[msg.platform] = (session.messagesCount[msg.platform] || 0) + 1;
+                    if (!session.activeUsers[msg.platform]) session.activeUsers[msg.platform] = new Set();
+                    session.activeUsers[msg.platform].add(authorLower);
+                }
             }
         });
 
@@ -34,11 +44,19 @@ class AnalyticsPlugin extends BasePlugin {
         if (this.sessions.has(userId)) return;
         try {
             const sessionId = await this.context.db.startStreamSession(userId);
-            Logger.info(`[ANALYTICS] 📊 Nouvelle session de collecte initiée (ID: ${sessionId})`);
+            const ignoredBots = await this.context.db.getUserBots(userId);
+
+            Logger.info(`[ANALYTICS] 📊 Nouvelle session (ID: ${sessionId}). Bots filtrés : ${ignoredBots.length}`);
             const intervalId = setInterval(() => this._collectMetricsTick(userId, sessionId), 5 * 60 * 1000);
-            this.sessions.set(userId, { sessionId, intervalId, messagesCount: {}, mediaPlayedCount: {}, activeUsers: {} });
+            
+            // ⚡ RAM : Ajout des structures de données pour les bots
+            this.sessions.set(userId, { 
+                sessionId, intervalId, 
+                messagesCount: {}, mediaPlayedCount: {}, activeUsers: {},
+                ignoredMessagesCount: {}, ignoredUsers: {}, ignoredBots
+            });
             setTimeout(() => this._collectMetricsTick(userId, sessionId), 30000);
-        } catch (err) { Logger.error("[ANALYTICS] Erreur au démarrage de la session :", err.message); }
+        } catch (err) { Logger.error("[ANALYTICS] Erreur au démarrage :", err.message); }
     }
 
     async _stopSession(userId) {
@@ -56,32 +74,39 @@ class AnalyticsPlugin extends BasePlugin {
         const session = this.sessions.get(userId);
         if (!session) return;
 
+        // Copie de l'état
         const messagesCount = { ...session.messagesCount };
         const mediaPlayedCount = { ...session.mediaPlayedCount };
+        const ignoredMessagesCount = { ...session.ignoredMessagesCount };
+        
         const activeUsers = {};
         for (const [plat, set] of Object.entries(session.activeUsers)) { activeUsers[plat] = set.size; }
         
-        session.messagesCount = {};
-        session.mediaPlayedCount = {};
-        session.activeUsers = {};
+        const ignoredUsers = {};
+        for (const [plat, set] of Object.entries(session.ignoredUsers)) { ignoredUsers[plat] = set.size; }
+        
+        // Reset RAM
+        session.messagesCount = {}; session.mediaPlayedCount = {}; session.activeUsers = {};
+        session.ignoredMessagesCount = {}; session.ignoredUsers = {};
 
-        let totalLiveViewers = 0;
-        let combinedGameName = "Just Chatting";
-
+        let totalLiveViewers = 0; let combinedGameName = "Just Chatting";
         const externalMetrics = await this.context.platforms.getMetrics(userId);
-        const allPlatforms = new Set([...Object.keys(messagesCount), ...Object.keys(mediaPlayedCount), ...Object.keys(externalMetrics)]);
+        const allPlatforms = new Set([...Object.keys(messagesCount), ...Object.keys(ignoredMessagesCount), ...Object.keys(externalMetrics)]);
 
         for (const platformName of allPlatforms) {
             const ext = externalMetrics[platformName] || { viewers: 0, gameName: null };
             const msgs = messagesCount[platformName] || 0;
             const media = mediaPlayedCount[platformName] || 0;
             const chatters = activeUsers[platformName] || 0;
+            const iMsgs = ignoredMessagesCount[platformName] || 0;
+            const iChatters = ignoredUsers[platformName] || 0;
 
             totalLiveViewers += ext.viewers;
             if (ext.gameName) combinedGameName = ext.gameName;
 
-            if (ext.viewers > 0 || msgs > 0 || media > 0) {
-                await this.context.db.logStreamMetric(sessionId, platformName, ext.gameName || 'Just Chatting', ext.viewers, chatters, msgs, media);
+            // ⚡ BDD : On enregistre si n'importe laquelle des statistiques a bougé
+            if (ext.viewers > 0 || msgs > 0 || media > 0 || iMsgs > 0) {
+                await this.context.db.logStreamMetric(sessionId, platformName, ext.gameName || 'Just Chatting', ext.viewers, chatters, msgs, media, iChatters, iMsgs);
             }
         }
 
@@ -146,6 +171,22 @@ class AnalyticsPlugin extends BasePlugin {
         router.get('/api/analytics/global', isAuthenticated, requirePermission('view_analytics'), async (req, res) => {
             try { res.json(await this.context.db.getGlobalSessionStats(req.session.userId)); }
             catch (e) { res.status(500).json({ error: e.message }); }
+        });
+
+        router.get('/analytics-bots', isAuthenticated, requirePermission('view_analytics'), renderHtml('analytics-bots.html')); // ⚡ VUE
+
+        // ⚡ API LECTURE/ÉCRITURE
+        router.get('/api/analytics/bots', isAuthenticated, requirePermission('view_analytics'), async (req, res) => {
+            try { res.json(await this.context.db.getUserBots(req.session.userId)); }
+            catch (e) { res.status(500).json({ error: e.message }); }
+        });
+
+        router.put('/api/analytics/bots', isAuthenticated, requirePermission('view_analytics'), express.json(), async (req, res) => {
+            try {
+                const bots = Array.isArray(req.body.bots) ? req.body.bots.map(b => b.toLowerCase().trim()) : [];
+                await this.context.db.updateUserBots(req.session.userId, bots);
+                res.json({ success: true });
+            } catch (e) { res.status(500).json({ error: e.message }); }
         });
     }
 

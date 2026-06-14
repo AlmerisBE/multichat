@@ -22,8 +22,12 @@
             <!-- SÉLECTEUR DE SESSION -->
             <div class="analytics-controls">
                 <select id="session-selector" class="session-selector">
-                    <option value="" data-i18n="analytics.loading_sessions">Chargement des sessions...</option>
+                    <option value="">Chargement des sessions...</option>
                 </select>
+                <div style="display:flex; align-items:center; gap:10px; background:rgba(255,255,255,0.05); padding: 0 15px; border-radius:6px; border:1px solid rgba(255,255,255,0.1);">
+                    <input type="checkbox" id="include-bots-toggle" style="accent-color: #00ffcc; cursor: pointer;">
+                    <label for="include-bots-toggle" style="color:var(--text-muted); cursor: pointer; font-size:0.9rem;">Inclure l'activité des bots</label>
+                </div>
             </div>
 
             <!-- KPI DE VÉLOCITÉ -->
