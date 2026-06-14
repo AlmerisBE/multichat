@@ -122,6 +122,7 @@ h1 {
     box-sizing: border-box;
     gap: 8px;
     box-shadow: 4px 0 15px rgba(0, 0, 0, 0.15);
+    overflow-y: auto;
 }
 
 /* Titre de l'application ancré en haut de la Sidebar */
@@ -1087,7 +1088,7 @@ input:disabled+.slider {
    ========================================================================== */
 .lang-selector-container {
     padding: 10px;
-    margin-top: auto; /* Pousse le sélecteur en bas de la Sidebar */
+    margin-top: 20px;
     display: flex;
     align-items: center;
     gap: 8px;
