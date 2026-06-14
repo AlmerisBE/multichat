@@ -6,7 +6,7 @@ class ActivityController {
     }
 
     renderActivityPage(req, res) {
-        res.sendFile(path.join(__dirname, 'public/activity.html'));
+        res.sendFile(path.join(__dirname, '../public/activity.html'));
     }
 }
 
