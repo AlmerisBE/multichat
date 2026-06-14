@@ -20,7 +20,7 @@ class TwitchOAuthManager extends BaseOAuthPlatform {
             client_id: this.clientId,
             redirect_uri: this.redirectUri,
             response_type: 'code',
-            scope: 'chat:read channel:read:redemptions channel:read:subscriptions channel:read:cheers bits:read channel:read:stream_key'
+            scope: 'chat:read chat:edit channel:read:redemptions channel:read:subscriptions channel:read:cheers bits:read channel:read:stream_key'
         });
         return `${this.authEndpoint}?${params.toString()}`;
     }

@@ -113,11 +113,19 @@ class TwitchEventManager {
         });
     }
 
-    sendChatMessage(text) {
+    async sendChatMessage(text) {
         const channelName = this.config.channelId.toLowerCase().trim();
         if (this.client && this.client.readyState() === "OPEN") {
-            this.client.say(channelName, text).catch(e => Logger.error("[TWITCH-EVENTS] Échec say :", e));
+            try {
+                // ⚡ On attend que tmi.js confirme l'envoi au serveur IRC
+                await this.client.say(channelName, text);
+                return true;
+            } catch (e) {
+                Logger.error("[TWITCH-EVENTS] Échec say :", e);
+                return false;
+            }
         }
+        return false;
     }
 
     stop() {

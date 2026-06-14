@@ -65,8 +65,8 @@ class TwitchPlatform extends BasePlatform {
     /**
      * Envoi d'un message vers le chat externe
      */
-    sendMessage(text) {
-        this.eventManager.sendChatMessage(text);
+    async sendMessage(text) {
+        return await this.eventManager.sendChatMessage(text);
     }
 
     /**
