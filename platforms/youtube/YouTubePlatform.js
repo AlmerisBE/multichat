@@ -16,6 +16,10 @@ class YouTubePlatform extends BasePlatform {
         
         this.router = this.oauthManager.router;
 
+        // ⚡ RELAIS VITAL : On fait remonter les événements OAuth vers le PlatformManager
+        this.oauthManager.on('oauth_success', (id) => this.emit('oauth_success', id));
+        this.oauthManager.on('oauth_force_disconnect', (id) => this.emit('oauth_force_disconnect', id));
+
         // Cache mémoire pour éviter le spam OBS Studio
         this.mediaCache = new Map();
     }

@@ -11,35 +11,31 @@ class TwitchPlatform extends BasePlatform {
         super('twitch', config, context, userId);
         
         this.oauthManager = new TwitchOAuthManager(config, this.context);
-        this.apiClient = new TwitchApiClient(this.userId, this.oauthManager); // ⚡ Instanciation
-        
-        // On passe apiClient à l'EventManager qui le passera à l'EventSub
+        this.apiClient = new TwitchApiClient(this.userId, this.oauthManager);
         this.eventManager = new TwitchEventManager(config, this.oauthManager, this.apiClient, (type, payload) => this._handleSubManagerEvents(type, payload));
-        this.analyticsManager = new TwitchAnalyticsManager(this.userId, this.apiClient); // ⚡ Passage du client
+        this.analyticsManager = new TwitchAnalyticsManager(this.userId, this.apiClient);
         
         this.router = this.oauthManager.router;
+
+        // ⚡ RELAIS VITAL : On fait remonter les événements OAuth vers le PlatformManager
+        this.oauthManager.on('oauth_success', (id) => this.emit('oauth_success', id));
+        this.oauthManager.on('oauth_force_disconnect', (id) => this.emit('oauth_force_disconnect', id));
     }
 
-    /**
-     * Délégation de l'initialisation BDD au manager OAuth dédié
-     */
     async init() {
         return await this.oauthManager.init();
     }
 
-    /**
-     * Pont de transmission de l'identifiant utilisateur vers la couche OAuth parente
-     */
     async loadUserCredentials(userId) {
         return await this.oauthManager.loadUserCredentials(userId);
     }
 
-/**
+    /**
      * Lancement de la machine IRC + EventSub
-     * @param {number} [userId=1] - Id de secours si appelé au boot global
      */
-    connect(userId = 1) {
-        this.eventManager.start(userId);
+    connect() {
+        // Indispensable pour la stabilité multi-utilisateurs !
+        this.eventManager.start(this.userId);
     }
 
     /**
