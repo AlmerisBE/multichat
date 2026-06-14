@@ -1,0 +1,57 @@
+const AdminController = require('../classes/AdminController');
+
+describe('AdminController - Modération des Utilisateurs', () => {
+    let controller;
+    let mockContext;
+    let req;
+    let res;
+
+    beforeEach(() => {
+        mockContext = {
+            db: {
+                getUsersListForAdmin: jest.fn().mockResolvedValue([{ id: 1, username: 'Almeris' }]),
+                toggleUserBan: jest.fn().mockResolvedValue(true)
+            },
+            platforms: {
+                destroyUserSession: jest.fn()
+            }
+        };
+
+        controller = new AdminController(mockContext);
+
+        req = { params: {}, body: {} };
+        res = {
+            json: jest.fn(),
+            status: jest.fn().mockReturnThis()
+        };
+    });
+
+    it('devrait récupérer la liste des utilisateurs pour l\'administration', async () => {
+        await controller.getUsers(req, res);
+        
+        expect(mockContext.db.getUsersListForAdmin).toHaveBeenCalledTimes(1);
+        expect(res.json).toHaveBeenCalledWith([{ id: 1, username: 'Almeris' }]);
+    });
+
+    it('devrait bannir un utilisateur et détruire sa session de stream active', async () => {
+        req.params.id = 42;
+        req.body.is_banned = true;
+
+        await controller.toggleUserBan(req, res);
+
+        expect(mockContext.db.toggleUserBan).toHaveBeenCalledWith(42, true);
+        expect(mockContext.platforms.destroyUserSession).toHaveBeenCalledWith(42);
+        expect(res.json).toHaveBeenCalledWith({ success: true, message: "Utilisateur banni." });
+    });
+
+    it('devrait réhabiliter un utilisateur sans détruire de session', async () => {
+        req.params.id = 42;
+        req.body.is_banned = false; // Réhabilitation
+
+        await controller.toggleUserBan(req, res);
+
+        expect(mockContext.db.toggleUserBan).toHaveBeenCalledWith(42, false);
+        expect(mockContext.platforms.destroyUserSession).not.toHaveBeenCalled();
+        expect(res.json).toHaveBeenCalledWith({ success: true, message: "Utilisateur réhabilité." });
+    });
+});

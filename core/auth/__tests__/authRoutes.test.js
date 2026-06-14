@@ -47,6 +47,7 @@ describe("Routes API - Authentification (/api/auth)", () => {
         });
 
         mockContext = {
+            db,
             platforms: {
                 initializeUserSession: jest.fn().mockResolvedValue(true)
             }
