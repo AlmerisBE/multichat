@@ -117,6 +117,8 @@ class AnalyticsPlugin extends BasePlugin {
      * ⚡ EXPOSITION DES INTERFACES ET ROUTAGES DU MODULE
      */
     registerRoutes(router, isAuthenticated, requirePermission) {
+        const controller = new AnalyticsController(this.context);
+
         router.use('/assets/analytics', express.static(path.join(__dirname, 'public')));
         
         const renderHtml = (fileName) => {
@@ -130,64 +132,23 @@ class AnalyticsPlugin extends BasePlugin {
             };
         };
 
-        // Vues existantes
+        // --- VUES ---
         router.get('/analytics-sessions', isAuthenticated, requirePermission('view_analytics'), renderHtml('analytics-sessions.html'));
         router.get('/analytics-time', isAuthenticated, requirePermission('view_analytics'), renderHtml('analytics-time.html'));
-        
-        // ⚡ NOUVELLES VUES ARCHITECTURALES
         router.get('/analytics-retention', isAuthenticated, requirePermission('view_analytics'), renderHtml('analytics-retention.html'));
         router.get('/analytics-velocity', isAuthenticated, requirePermission('view_analytics'), renderHtml('analytics-velocity.html'));
         router.get('/analytics-conversion', isAuthenticated, requirePermission('view_analytics'), renderHtml('analytics-conversion.html'));
-        router.get('/sessions-manager', isAuthenticated, requirePermission('view_analytics'), renderHtml('sessions-manager.html')); // ⚡ NOUVELLE VUE
+        router.get('/sessions-manager', isAuthenticated, requirePermission('view_analytics'), renderHtml('sessions-manager.html'));
+        router.get('/analytics-bots', isAuthenticated, requirePermission('view_analytics'), renderHtml('analytics-bots.html'));
 
-        // ⚡ ROUTE DE SUPPRESSION
-        router.delete('/api/analytics/sessions/:id', isAuthenticated, requirePermission('view_analytics'), async (req, res) => {
-            try {
-                await this.context.db.deleteStreamSession(req.params.id, req.session.userId);
-                res.json({ success: true });
-            } catch (e) { res.status(500).json({ error: e.message }); }
-        });
-        
-        // Protocoles REST API (Partagés)
-        router.get('/api/analytics/sessions', isAuthenticated, requirePermission('view_analytics'), async (req, res) => {
-            try { res.json(await this.context.db.getStreamSessions(req.session.userId)); }
-            catch (e) { res.status(500).json({ error: e.message }); }
-        });
-
-        router.get('/api/analytics/sessions/:id', isAuthenticated, requirePermission('view_analytics'), async (req, res) => {
-            try {
-                const sessions = await this.context.db.getStreamSessions(req.session.userId, 100);
-                if (!sessions.find(s => s.id == req.params.id)) return res.status(403).json({ error: "Accès refusé" });
-                res.json(await this.context.db.getSessionMetrics(req.params.id));
-            } catch (e) { res.status(500).json({ error: e.message }); }
-        });
-
-        // API : Événements financiers et sociaux liés à une session précise
-        router.get('/api/analytics/sessions/:id/events', isAuthenticated, requirePermission('view_analytics'), async (req, res) => {
-            try { res.json(await this.context.db.getSessionEvents(req.params.id, req.session.userId)); }
-            catch (e) { res.status(500).json({ error: e.message }); }
-        });
-
-        router.get('/api/analytics/global', isAuthenticated, requirePermission('view_analytics'), async (req, res) => {
-            try { res.json(await this.context.db.getGlobalSessionStats(req.session.userId)); }
-            catch (e) { res.status(500).json({ error: e.message }); }
-        });
-
-        router.get('/analytics-bots', isAuthenticated, requirePermission('view_analytics'), renderHtml('analytics-bots.html')); // ⚡ VUE
-
-        // ⚡ API LECTURE/ÉCRITURE
-        router.get('/api/analytics/bots', isAuthenticated, requirePermission('view_analytics'), async (req, res) => {
-            try { res.json(await this.context.db.getUserBots(req.session.userId)); }
-            catch (e) { res.status(500).json({ error: e.message }); }
-        });
-
-        router.put('/api/analytics/bots', isAuthenticated, requirePermission('view_analytics'), express.json(), async (req, res) => {
-            try {
-                const bots = Array.isArray(req.body.bots) ? req.body.bots.map(b => b.toLowerCase().trim()) : [];
-                await this.context.db.updateUserBots(req.session.userId, bots);
-                res.json({ success: true });
-            } catch (e) { res.status(500).json({ error: e.message }); }
-        });
+        // --- API REST DÉLÉGUÉE AU CONTRÔLEUR ---
+        router.delete('/api/analytics/sessions/:id', isAuthenticated, requirePermission('view_analytics'), (req, res) => controller.deleteSession(req, res));
+        router.get('/api/analytics/sessions', isAuthenticated, requirePermission('view_analytics'), (req, res) => controller.getSessions(req, res));
+        router.get('/api/analytics/sessions/:id', isAuthenticated, requirePermission('view_analytics'), (req, res) => controller.getSessionById(req, res));
+        router.get('/api/analytics/sessions/:id/events', isAuthenticated, requirePermission('view_analytics'), (req, res) => controller.getSessionEvents(req, res));
+        router.get('/api/analytics/global', isAuthenticated, requirePermission('view_analytics'), (req, res) => controller.getGlobalStats(req, res));
+        router.get('/api/analytics/bots', isAuthenticated, requirePermission('view_analytics'), (req, res) => controller.getBots(req, res));
+        router.put('/api/analytics/bots', isAuthenticated, requirePermission('view_analytics'), express.json(), (req, res) => controller.updateBots(req, res));
     }
 
     /**
