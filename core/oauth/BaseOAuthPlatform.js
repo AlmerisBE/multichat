@@ -41,7 +41,7 @@ class BaseOAuthPlatform extends BasePlatform {
     async loadUserCredentials(userId) {
         if (!this.config.useOAuth) return true;
         try {
-            this.tokens = await db.getTokens(userId, this.name);
+            this.tokens = await this.context.db.getTokens(userId, this.name);
             if (this.tokens) {
                 Logger.info(`[${this.name.toUpperCase()}] Jetons OAuth chargés pour l'utilisateur ID: ${userId}`);
                 this._applyCredentials(); // Méthode spécifique à surcharger (ex: pour Google API)
