@@ -99,11 +99,47 @@ body.page-chat .content-wrapper {
 
 /* COMPORTEMENT OBS STUDIO */
 body.obs-mode.page-chat .stats-bar { display: none !important; }
+
+/* Suppression des bordures et marges pour un rendu bord à bord */
 body.obs-mode.page-chat .chat-container {
     flex: 1; 
     height: auto;
-    margin-top: 5px;
-    margin-bottom: 5px;
+    margin: 0;
+    border: none;
+    border-radius: 0;
+    background: transparent;
+}
+
+/* Réduction drastique des marges autour des messages */
+body.obs-mode.page-chat .chat-messages {
+    padding: 8px 10px;
+}
+
+/* --- OPTIMISATION DE LA ZONE D'ENVOI POUR OBS --- */
+body.obs-mode.page-chat .chat-input-area {
+    padding: 8px;
+    gap: 8px;
+    border-top: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+body.obs-mode.page-chat .chat-platform-targets {
+    gap: 4px;
+}
+
+body.obs-mode.page-chat .target-btn {
+    width: 32px;
+    height: 32px;
+    font-size: 1rem;
+}
+
+body.obs-mode.page-chat .chat-input-form input {
+    padding: 8px 12px;
+    font-size: 0.9rem;
+}
+
+body.obs-mode.page-chat .btn-send-chat {
+    padding: 0 12px;
+    font-size: 1rem;
 }
 
 /* --- ZONE D'ENVOI DE MESSAGES --- */

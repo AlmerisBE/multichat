@@ -465,6 +465,11 @@ body.obs-mode {
     overflow: hidden;
 }
 
+/* On retire totalement les marges du body pour le Chat */
+body.obs-mode.page-chat {
+    padding: 0 !important;
+}
+
 /* ⚡ EFFACEMENT PHYSIQUE ET STRICT DE LA SIDEBAR SUR OBS */
 body.obs-mode #navbar-placeholder,
 body.obs-mode .nav-menu { 
