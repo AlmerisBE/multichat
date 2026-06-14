@@ -17,9 +17,9 @@ class RouterManager {
         res.redirect('/login');
     }
 
-    // ⚡ NOUVEAU MIDDLEWARE : Redirige vers l'accueil si une session existe
+    // Redirige vers le nouveau HUB (/home) si une session existe
     _redirectIfAuthenticated = (req, res, next) => {
-        if (req.session && req.session.userId) return res.redirect('/');
+        if (req.session && req.session.userId) return res.redirect('/home');
         next();
     }
 
