@@ -61,6 +61,7 @@ body {
     margin: 0;
     padding: 0;
     min-height: 100vh;
+    overflow-x: hidden;
     -webkit-font-smoothing: antialiased;
     
     /* ⚡ APPAREILLAGE LAYOUT : Sidebar à gauche, contenu à droite */
@@ -72,7 +73,7 @@ body {
     flex: 1;
     padding: 40px;
     box-sizing: border-box;
-    max-width: calc(100vw - var(--sidebar-width));
+    max-width: 0;
 }
 
 /* Remplacement de l'ancien .container par .content-wrapper pour l'alignement */
