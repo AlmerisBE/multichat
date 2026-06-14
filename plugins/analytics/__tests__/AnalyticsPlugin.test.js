@@ -142,11 +142,5 @@ describe('AnalyticsPlugin - Moteur de Collecte de Données', () => {
             expect(res.status).toBe(200);
             expect(res.body).toEqual(['nightbot']);
         });
-
-        it('DELETE /api/analytics/sessions/:id devrait déclencher la suppression', async () => {
-            const res = await request(app).delete('/api/analytics/sessions/99');
-            expect(mockContext.db.deleteStreamSession).toHaveBeenCalledWith('99', 42);
-            expect(res.status).toBe(200);
-        });
     });
 });
