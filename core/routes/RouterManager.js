@@ -8,7 +8,8 @@ class RouterManager {
         this.router = express.Router();
         this._setupCoreRoutes();
         
-        // Injection des routes des plugins
+        // Injection des routes des modules et plugins
+        this.context.moduleManager.registerRoutes(this.router, this._isAuthenticated, requirePermission);
         this.context.pluginManager.registerRoutes(this.router, this._isAuthenticated, requirePermission);
     }
 
@@ -31,34 +32,26 @@ class RouterManager {
 
         // Fournit le manifeste UI global (Core + Plugins) au Front-end
         this.router.get('/api/app/manifest', this._isAuthenticated, (req, res) => {
+            // Seules les routes statiques incontournables restent ici
             const uiManifest = [
                 { id: 'home', name: 'Accueil', icon: '🏠', path: '/home', hideCard: true, category: 'root', order: 1 },
-                { id: 'admin', name: 'Modération', icon: '👮', path: '/admin', hideCard: true, requiredPermission: 'view_users', category: 'Administration', order: 1 },
-                { id: 'superadmin', name: 'Rôles et autorisations', icon: '👑', path: '/superadmin', hideCard: true, requiredPermission: '*', category: 'Administration', order: 2 },
-                { id: 'profile-info', name: 'Mes coordonnées', icon: '👤', path: '/profile', hideCard: true, category: 'Mon compte', order: 1 },
-                { id: 'security', name: 'Sécurité & Accès', icon: '🔒', path: '/security', hideCard: true, category: 'Mon compte', order: 2 },
                 { id: 'logout', name: 'Déconnexion', icon: '🚪', path: '#', hideCard: true, category: 'Mon compte', order: 3 }
             ];
 
-            // Injection des manfifestes des plugins (Support mono et multi-pages)
-            this.context.pluginManager.plugins.forEach(p => {
-                if (typeof p.getManifest === 'function') {
-                    const manifest = p.getManifest();
+            // ⚡ FUSION MAGIQUE : On récupère les manifestes des Modules ET des Plugins
+            const allExtensions = [
+                ...this.context.moduleManager.modules, 
+                ...this.context.pluginManager.plugins
+            ];
+
+            allExtensions.forEach(ext => {
+                if (typeof ext.getManifest === 'function') {
+                    const manifest = ext.getManifest();
                     if (manifest) {
-                        if (Array.isArray(manifest)) {
-                            uiManifest.push(...manifest);
-                        } else {
-                            uiManifest.push(manifest);
-                        }
+                        if (Array.isArray(manifest)) uiManifest.push(...manifest);
+                        else uiManifest.push(manifest);
                     }
                 }
-            });
-
-            uiManifest.push({
-                id: 'platforms', name: 'Comptes liés', icon: '🔑', path: '/platforms',
-                description: 'Associez ou déconnectez vos comptes de streaming Twitch et YouTube et activez la conformité RGPD de collecte.',
-                actionText: 'Gérer les clés',
-                category: 'Réglages', order: 2
             });
 
             res.json(uiManifest);
@@ -102,6 +95,14 @@ class RouterManager {
 
             // 3. Dictionnaires des Plateformes
             const platformsDir = path.join(__dirname, '../../platforms');
+            if (fs.existsSync(platformsDir)) {
+                fs.readdirSync(platformsDir).forEach(folder => {
+                    mergeLocales(path.join(platformsDir, folder, 'locales', `${lang}.json`));
+                });
+            }
+
+            // 4. Dictionnaires des Modules
+            const platformsDir = path.join(__dirname, '../../modules');
             if (fs.existsSync(platformsDir)) {
                 fs.readdirSync(platformsDir).forEach(folder => {
                     mergeLocales(path.join(platformsDir, folder, 'locales', `${lang}.json`));
@@ -154,17 +155,11 @@ class RouterManager {
         // ⚡ APPLICATION DU MIDDLEWARE : _redirectIfAuthenticated sur /login
         this.router.get('/login', this._redirectIfAuthenticated, renderHtml(path.join(__dirname, '../../public/login.html')));
         this.router.get('/home', this._isAuthenticated, renderHtml(path.join(__dirname, '../../public/index.html')));
-        this.router.get('/platforms', this._isAuthenticated, renderHtml(path.join(__dirname, '../../public/platforms.html')));
-        this.router.get('/profile', this._isAuthenticated, renderHtml(path.join(__dirname, '../../public/profile.html')));
-        this.router.get('/security', this._isAuthenticated, renderHtml(path.join(__dirname, '../../public/security.html')));
 
         this.context.moduleManager.registerRoutes(this.router, this._isAuthenticated, requirePermission);
 
         // Injection des modules de domaine isolés
         require('../auth/authRoutes')(this.router, this.context, this._isAuthenticated);
-        require('./profileRoutes')(this.router, this.context, this._isAuthenticated);
-        require('../platforms/platformRoutes')(this.router, this.context, this._isAuthenticated);
-        require('./superAdminRoutes')(this.router, this.context, this._isAuthenticated);
     }
 }
 module.exports = RouterManager;

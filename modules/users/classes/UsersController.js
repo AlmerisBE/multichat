@@ -29,6 +29,10 @@ class UsersController {
             res.status(400).json({ error: e.message }); 
         }
     }
+
+    getManifest() {
+        return { id: 'admin', name: 'Modération', icon: '👮', path: '/admin', hideCard: true, requiredPermission: 'view_users', category: 'Administration', order: 1 };
+    }
 }
 
 module.exports = UsersController;

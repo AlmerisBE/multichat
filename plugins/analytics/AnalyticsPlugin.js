@@ -48,7 +48,6 @@ class AnalyticsPlugin extends BasePlugin {
         router.get('/analytics-bots', isAuthenticated, requirePermission('view_analytics'), renderHtml('analytics-bots.html'));
 
         // --- API REST ---
-        router.delete('/api/analytics/sessions/:id', isAuthenticated, requirePermission('view_analytics'), (req, res) => controller.deleteSession(req, res));
         router.get('/api/analytics/sessions', isAuthenticated, requirePermission('view_analytics'), (req, res) => controller.getSessions(req, res));
         router.get('/api/analytics/sessions/:id', isAuthenticated, requirePermission('view_analytics'), (req, res) => controller.getSessionById(req, res));
         router.get('/api/analytics/sessions/:id/events', isAuthenticated, requirePermission('view_analytics'), (req, res) => controller.getSessionEvents(req, res));
@@ -91,12 +90,6 @@ class AnalyticsPlugin extends BasePlugin {
                 description: 'Croisez vos données d\'audience avec vos revenus (Subs, Cheers) pour identifier vos jeux et segments les plus rentables.',
                 actionText: 'Suivre la conversion', requiredPermission: 'view_analytics',
                 category: 'Statistiques', order: 5
-            },
-            {
-                id: 'sessions_manager', name: 'Gestion des Sessions', icon: '🗑️', path: '/sessions-manager',
-                description: 'Gérez l\'historique de vos sessions de stream et purgez les données erronées ou les tests inutiles.',
-                actionText: 'Gérer les données', requiredPermission: 'view_analytics',
-                category: 'Réglages', order: 3
             },
             {
                 id: 'analytics_bots', name: 'Filtre d\'Exclusion (Bots)', icon: '🤖', path: '/analytics-bots',

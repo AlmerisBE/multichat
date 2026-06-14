@@ -4,13 +4,6 @@ class AnalyticsController {
         this.db = context.db;
     }
 
-    async deleteSession(req, res) {
-        try {
-            await this.db.deleteStreamSession(req.params.id, req.session.userId);
-            res.json({ success: true });
-        } catch (e) { res.status(500).json({ error: e.message }); }
-    }
-
     async getSessions(req, res) {
         try { res.json(await this.db.getStreamSessions(req.session.userId)); }
         catch (e) { res.status(500).json({ error: e.message }); }
