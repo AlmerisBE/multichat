@@ -1,6 +1,11 @@
 const requirePermission = require('../rbac');
 const db = require('../../database/DatabaseManager');
 
+// ⚡ NOUVEAU : Mock du Logger pour étouffer les logs asynchrones du Singleton DB
+jest.mock('../../utils/Logger', () => ({
+    info: jest.fn(), warn: jest.fn(), error: jest.fn()
+}));
+
 // Mock de la base de données
 jest.mock('../../database/DatabaseManager');
 

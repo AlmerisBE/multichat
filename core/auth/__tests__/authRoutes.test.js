@@ -1,11 +1,16 @@
 const request = require('supertest');
 const express = require('express');
-const authRoutes = require('../authRoutes'); // ⚡ Le router global a été retiré d'ici
+const authRoutes = require('../authRoutes'); 
 
 // Mock des dépendances globales
 const db = require('../../database/DatabaseManager');
 const bcrypt = require('bcrypt');
 const mailer = require('../../utils/Mailer');
+
+// ⚡ NOUVEAU : Mock du Logger pour étouffer les logs asynchrones de l'auto-mock SQLite
+jest.mock('../../utils/Logger', () => ({
+    info: jest.fn(), warn: jest.fn(), error: jest.fn()
+}));
 
 jest.mock('../../database/DatabaseManager');
 jest.mock('bcrypt');
@@ -27,32 +32,26 @@ describe("Routes API - Authentification (/api/auth)", () => {
     beforeEach(() => {
         jest.clearAllMocks();
 
-        // ⚡ CORRECTIF CRITIQUE : Le routeur doit être local et recréé à chaque test
-        // pour éviter l'empilement des handlers des tests précédents !
         const router = express.Router(); 
 
-        // Création d'une application Express minimale pour le test
         app = express();
         app.use(express.json());
 
-        // Simulation minimale de la session Express
         app.use((req, res, next) => {
             req.session = {
-                cookie: { maxAge: null }, // Évite le crash lors de la modification de maxAge
+                cookie: { maxAge: null },
                 save: (cb) => cb ? cb() : null,
                 destroy: (cb) => cb()
             };
             next();
         });
 
-        // Contexte applicatif mocké
         mockContext = {
             platforms: {
                 initializeUserSession: jest.fn().mockResolvedValue(true)
             }
         };
 
-        // Enregistrement des routes sur le routeur tout neuf
         authRoutes(router, mockContext, (req, res, next) => next());
         app.use(router);
     });
