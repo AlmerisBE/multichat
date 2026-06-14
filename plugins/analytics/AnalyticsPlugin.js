@@ -44,7 +44,6 @@ class AnalyticsPlugin extends BasePlugin {
         router.get('/analytics-retention', isAuthenticated, requirePermission('view_analytics'), renderHtml('analytics-retention.html'));
         router.get('/analytics-velocity', isAuthenticated, requirePermission('view_analytics'), renderHtml('analytics-velocity.html'));
         router.get('/analytics-conversion', isAuthenticated, requirePermission('view_analytics'), renderHtml('analytics-conversion.html'));
-        router.get('/sessions-manager', isAuthenticated, requirePermission('view_analytics'), renderHtml('sessions-manager.html'));
         router.get('/analytics-bots', isAuthenticated, requirePermission('view_analytics'), renderHtml('analytics-bots.html'));
 
         // --- API REST ---
