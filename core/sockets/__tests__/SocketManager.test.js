@@ -8,6 +8,9 @@ jest.mock('../../utils/Logger', () => ({
     error: jest.fn()
 }));
 
+// ⚡ NOUVEAU MOCK : On empêche l'instanciation accidentelle du Singleton SQLite en arrière-plan
+jest.mock('../../database/DatabaseManager', () => ({}));
+
 // 🛑 MOCK 2 : On court-circuite totalement le moteur Socket.io
 jest.mock('socket.io', () => {
     const mockIoServer = {
@@ -24,6 +27,21 @@ jest.mock('socket.io', () => {
 describe('SocketManager - Gestion des communications temps réel', () => {
     let socketManager;
     let mockHttpServer;
+    
+    // ⚡ ISOLATION DES LOGS ASYNCHRONES POST-TESTS
+    const originalLog = console.log;
+
+    beforeAll(() => {
+        // On intercepte et on étouffe silencieusement les logs asynchrones résiduels
+        console.log = (...args) => {
+            try { originalLog(...args); } catch (e) {}
+        };
+    });
+
+    afterAll(() => {
+        // Restauration propre de la console à la fin de la suite de tests
+        console.log = originalLog;
+    });
 
     beforeEach(() => {
         jest.clearAllMocks();
