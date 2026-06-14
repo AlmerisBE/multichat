@@ -1,6 +1,6 @@
-const AdminController = require('../classes/AdminController');
+const UsersController = require('../classes/UsersController');
 
-describe('AdminController - Modération des Utilisateurs', () => {
+describe('UsersController - Modération des Utilisateurs', () => {
     let controller;
     let mockContext;
     let req;
@@ -17,7 +17,7 @@ describe('AdminController - Modération des Utilisateurs', () => {
             }
         };
 
-        controller = new AdminController(mockContext);
+        controller = new UsersController(mockContext);
 
         req = { params: {}, body: {} };
         res = {
