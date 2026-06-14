@@ -116,7 +116,9 @@ body.obs-mode.page-chat .chat-messages {
 }
 
 /* --- OPTIMISATION DE LA ZONE D'ENVOI POUR OBS --- */
+/* --- OPTIMISATION DE LA ZONE D'ENVOI POUR OBS --- */
 body.obs-mode.page-chat .chat-input-area {
+    display: flex !important;
     padding: 8px;
     gap: 8px;
     border-top: 1px solid rgba(255, 255, 255, 0.05);
@@ -203,6 +205,3 @@ body.obs-mode.page-chat .btn-send-chat {
 }
 
 .btn-send-chat:hover { background: #af2fd0; }
-
-/* Masquer la zone de saisie dans le dock OBS (Trop petit) */
-body.obs-mode.page-chat .chat-input-area { display: none; }
