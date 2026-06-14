@@ -12,19 +12,19 @@ describe('ChatPlugin - Routage des messages de chat', () => {
             sockets: { broadcastMessage: jest.fn() }
         };
         
-        mockRouter = { use: jest.fn(), get: jest.fn() };
+        mockRouter = { use: jest.fn(), get: jest.fn(), post: jest.fn() };
         plugin = new ChatPlugin(mockContext);
     });
 
-    it('devrait enregistrer les routes Express (Fichiers statiques et HTML)', () => {
+    it('devrait enregistrer les routes Express (Fichiers statiques, HTML et API POST)', () => {
         const mockIsAuth = jest.fn();
-        const mockRequirePermission = jest.fn(() => jest.fn()); // ⚡ NOUVEAU : Mock du validateur
+        const mockRequirePermission = jest.fn(() => jest.fn());
         
         plugin.registerRoutes(mockRouter, mockIsAuth, mockRequirePermission);
 
         expect(mockRouter.use).toHaveBeenCalledWith('/assets/chat', expect.any(Function));
-        
         expect(mockRouter.get).toHaveBeenCalledWith('/chat', mockIsAuth, expect.any(Function), expect.any(Function));
+        expect(mockRouter.post).toHaveBeenCalledWith('/api/chat/send', mockIsAuth, expect.any(Function), expect.any(Function), expect.any(Function));
     });
 
     it('devrait intercepter un message sur l\'EventBus et le propager via Sockets', () => {

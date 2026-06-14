@@ -56,13 +56,28 @@ const { DatabaseManager } = require('../DatabaseManager');
 
 describe('DatabaseManager - Tests Unitaires Isolés (Mocks)', () => {
     let dbManager;
+    // ⚡ ISOLATION DES LOGS ASYNCHRONES POST-TESTS
+    const originalLog = console.log;
 
     beforeAll(() => {
+        // Si Jest a terminé, on ignore silencieusement les logs résiduels de SQLite
+        console.log = (...args) => {
+            try { originalLog(...args); } catch (e) {}
+        };
         dbManager = new DatabaseManager();
     });
 
     afterAll(async () => {
-        await dbManager.close();
+        // Clôture propre des descripteurs de fichiers SQLite pour libérer la pile Jest
+        if (dbManager) {
+            await dbManager.close();
+        }
+        
+        // Purge finale de la file d'attente des microtasks de la boucle d'événements
+        await new Promise(resolve => setImmediate(resolve));
+        
+        // Restauration propre de la console
+        console.log = originalLog;
     });
 
     describe('Gestion des Utilisateurs', () => {
