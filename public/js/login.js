@@ -170,14 +170,14 @@ document.addEventListener('DOMContentLoaded', () => {
                 data = await res.json();
                 if (res.ok && data.success) {
                     if (data.requires2FA) setMode('2fa');
-                    else window.location.href = '/';
+                    window.location.href = '/home';
                 } else throw new Error(data.error);
             } 
             else if (currentMode === '2fa') {
                 const token = document.getElementById('totp-token').value;
                 res = await fetch('/api/auth/login/2fa', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token }) });
                 data = await res.json();
-                if (res.ok && data.success) window.location.href = '/';
+                if (res.ok && data.success) window.location.href = '/home';
                 else {
                     document.getElementById('totp-token').value = '';
                     throw new Error(data.error);

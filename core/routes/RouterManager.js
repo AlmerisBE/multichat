@@ -32,7 +32,7 @@ class RouterManager {
         // Fournit le manifeste UI global (Core + Plugins) au Front-end
         this.router.get('/api/app/manifest', this._isAuthenticated, (req, res) => {
             const uiManifest = [
-                { id: 'home', name: 'Accueil', icon: '🏠', path: '/', hideCard: true, category: 'root', order: 1 },
+                { id: 'home', name: 'Accueil', icon: '🏠', path: '/home', hideCard: true, category: 'root', order: 1 },
                 { id: 'admin', name: 'Modération', icon: '👮', path: '/admin', hideCard: true, requiredPermission: 'view_users', category: 'Administration', order: 1 },
                 { id: 'superadmin', name: 'Rôles et autorisations', icon: '👑', path: '/superadmin', hideCard: true, requiredPermission: '*', category: 'Administration', order: 2 },
                 { id: 'profile-info', name: 'Mes coordonnées', icon: '👤', path: '/profile', hideCard: true, category: 'Mon compte', order: 1 },
@@ -153,7 +153,8 @@ class RouterManager {
         // Pages HTML "Core" avec injection de version
         // ⚡ APPLICATION DU MIDDLEWARE : _redirectIfAuthenticated sur /login
         this.router.get('/login', this._redirectIfAuthenticated, renderHtml(path.join(__dirname, '../../public/login.html')));
-        this.router.get('/', this._isAuthenticated, renderHtml(path.join(__dirname, '../../public/index.html')));
+        this.router.get('/', this._redirectIfAuthenticated, renderHtml(path.join(__dirname, '../../public/landing.html')));
+        this.router.get('/home', this._isAuthenticated, renderHtml(path.join(__dirname, '../../public/index.html')));
         this.router.get('/platforms', this._isAuthenticated, renderHtml(path.join(__dirname, '../../public/platforms.html')));
         this.router.get('/profile', this._isAuthenticated, renderHtml(path.join(__dirname, '../../public/profile.html')));
         this.router.get('/security', this._isAuthenticated, renderHtml(path.join(__dirname, '../../public/security.html')));
