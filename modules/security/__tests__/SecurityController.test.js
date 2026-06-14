@@ -80,4 +80,24 @@ describe('SecurityController - Mots de passe et A2F', () => {
         expect(mockContext.db.updateTOTP).toHaveBeenCalledWith(42, null, 0);
         expect(res.json).toHaveBeenCalledWith({ success: true });
     });
+
+    it('devrait gérer les erreurs internes 500', async () => {
+        mockContext.db.getUserByIdForAuth.mockRejectedValue(new Error('Crash'));
+        
+        await controller.getSecurityStatus(req, res);
+        expect(res.status).toHaveBeenCalledWith(500);
+        
+        await controller.updatePassword(req, res);
+        expect(res.status).toHaveBeenCalledWith(500);
+        
+        await controller.generate2FA(req, res);
+        expect(res.status).toHaveBeenCalledWith(500);
+        
+        await controller.enable2FA(req, res);
+        expect(res.status).toHaveBeenCalledWith(500);
+        
+        mockContext.db.updateTOTP.mockRejectedValue(new Error('Crash'));
+        await controller.disable2FA(req, res);
+        expect(res.status).toHaveBeenCalledWith(500);
+    });
 });

@@ -72,4 +72,14 @@ describe('ViewersPlugin - Suivi des spectateurs actifs', () => {
             expect(map.has('twitch-alice')).toBe(true);
         });
     });
+
+    it('devrait retourner le manifeste du plugin', () => {
+        expect(plugin.getManifest().id).toBe('viewers');
+    });
+
+    it('devrait enregistrer les routes', () => {
+        const mockRouter = { use: jest.fn(), get: jest.fn() };
+        plugin.registerRoutes(mockRouter, jest.fn(), jest.fn());
+        expect(mockRouter.use).toHaveBeenCalled();
+    });
 });

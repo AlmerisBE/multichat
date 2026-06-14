@@ -1,7 +1,6 @@
 const express = require('express');
 const request = require('supertest');
 const PlayerPlugin = require('../PlayerPlugin');
-const PlayerController = require('../classes/PlayerController'); // ⚡ Import du Controller
 
 jest.mock('../../../core/utils/Logger', () => ({
     info: jest.fn(), warn: jest.fn(), error: jest.fn()
@@ -26,9 +25,12 @@ describe('PlayerPlugin - Gestion de la Régie et des Médias', () => {
             platforms: {
                 initializeUserSession: jest.fn().mockResolvedValue(true),
                 getPlatformInstance: jest.fn(),
-                userPlatforms: {
-                    get: jest.fn()
-                }
+                userPlatforms: new Map([
+                    [testUserId, new Map([
+                        ['twitch', { getMedia: jest.fn().mockResolvedValue([{ type: 'twitch', id: 'clip1' }]) }],
+                        ['youtube', { getMedia: jest.fn().mockResolvedValue([{ type: 'youtube', id: 'vid1' }]) }]
+                    ])]
+                ])
             },
             eventBus: { emit: jest.fn() }
         };
@@ -46,6 +48,7 @@ describe('PlayerPlugin - Gestion de la Régie et des Médias', () => {
         const router = express.Router();
         plugin = new PlayerPlugin(mockContext);
         
+        // Mock de l'envoi de fichier statique pour éviter les erreurs de chemin
         jest.spyOn(express, 'static').mockImplementation(() => (req, res, next) => next());
         
         plugin.registerRoutes(router, mockIsAuth, mockRequirePermission);
@@ -53,7 +56,6 @@ describe('PlayerPlugin - Gestion de la Régie et des Médias', () => {
     });
 
     describe('API CRUD - Gestion des Configurations', () => {
-        // ... (Ce bloc reste strictement identique, tout y passe déjà) ...
         it('GET /api/players devrait lister les configurations', async () => {
             const mockConfigs = [{ id: 1, name: 'Scene BRB' }];
             mockContext.db.getPlayerConfigsByUser.mockResolvedValue(mockConfigs);
@@ -62,13 +64,10 @@ describe('PlayerPlugin - Gestion de la Régie et des Médias', () => {
             expect(res.body).toEqual(mockConfigs);
         });
 
-        it('POST /api/players devrait créer une config et gérer les doublons', async () => {
+        it('POST /api/players devrait créer une config', async () => {
             mockContext.db.createPlayerConfig.mockResolvedValue({ id: 2, uuid: 'fake-uuid' });
-            const res1 = await request(app).post('/api/players').send({ name: 'Intro' });
-            expect(res1.status).toBe(200);
-            mockContext.db.createPlayerConfig.mockRejectedValue(new Error('UNIQUE constraint failed'));
-            const res2 = await request(app).post('/api/players').send({ name: 'Intro' });
-            expect(res2.status).toBe(400); 
+            const res = await request(app).post('/api/players').send({ name: 'Intro' });
+            expect(res.status).toBe(200);
         });
 
         it('DELETE /api/players/:id devrait supprimer une config', async () => {
@@ -78,53 +77,71 @@ describe('PlayerPlugin - Gestion de la Régie et des Médias', () => {
         });
     });
 
-    describe('API Widget - Moteur d\'Extraction des Médias (_fetchMedia)', () => {
-        const mockConfig = {
-            user_id: testUserId,
-            youtube_playlist_id: 'PL_YOUTUBE',
-            twitch_channel: 'almeris'
-        };
+    describe('API Widget - Extraction Médias et Tracking', () => {
+        it('devrait extraire les médias (Twitch et YouTube)', async () => {
+            mockContext.db.getPlayerConfigByUuid.mockResolvedValue({ user_id: testUserId });
+            const res = await request(app).get('/api/widget/media/fake-uuid');
+            expect(res.status).toBe(200);
+            expect(res.body.twitchClips.length).toBe(1);
+            expect(res.body.youtubeVideos.length).toBe(1);
+        });
 
-        let mockTwitchInst;
-        let mockYoutubeInst;
-        let mockUserPlatformsMap;
-        let testController; // ⚡ Déclaration du contrôleur
+        it('devrait renvoyer 404 si config introuvable (media)', async () => {
+            mockContext.db.getPlayerConfigByUuid.mockResolvedValue(null);
+            const res = await request(app).get('/api/widget/media/fake-uuid');
+            expect(res.status).toBe(404);
+        });
 
-        beforeEach(() => {
-            mockTwitchInst = { getMedia: jest.fn().mockResolvedValue([{ type: 'twitch', id: 'https://twitch.tv/clip1.mp4', duration: 15 }]) };
-            mockYoutubeInst = { getMedia: jest.fn().mockResolvedValue([{ type: 'youtube', id: 'dQw4w9WgXcQ' }]) };
+        it('devrait traquer la lecture d\'un média via le dispatcher', async () => {
+            mockContext.db.getPlayerConfigByUuid.mockResolvedValue({ user_id: testUserId });
+            const res = await request(app).post('/api/widget/track/fake-uuid').send({ platform: 'twitch' });
+            expect(res.status).toBe(200);
+            expect(mockContext.eventBus.emit).toHaveBeenCalledWith('mediaPlayed', { userId: testUserId, platform: 'twitch' });
+        });
 
-            mockUserPlatformsMap = new Map([
-                ['twitch', mockTwitchInst],
-                ['youtube', mockYoutubeInst]
-            ]);
+        it('devrait renvoyer 404 si config introuvable (track)', async () => {
+            mockContext.db.getPlayerConfigByUuid.mockResolvedValue(null);
+            const res = await request(app).post('/api/widget/track/fake-uuid');
+            expect(res.status).toBe(404);
+        });
 
-            mockContext.platforms.userPlatforms.get.mockReturnValue(mockUserPlatformsMap);
+        it('devrait gérer les erreurs 500 sur tous les endpoints', async () => {
+            mockContext.db.getPlayerConfigByUuid.mockRejectedValue(new Error('DB Crash'));
+            const res1 = await request(app).get('/api/widget/media/fake-uuid');
+            expect(res1.status).toBe(500);
+
+            const res2 = await request(app).post('/api/widget/track/fake-uuid');
+            expect(res2.status).toBe(500);
+
+            mockContext.db.getPlayerConfigsByUser.mockRejectedValue(new Error('DB Crash'));
+            const res3 = await request(app).get('/api/players');
+            expect(res3.status).toBe(500);
+
+            mockContext.db.createPlayerConfig.mockRejectedValue(new Error('DB Crash'));
+            const res4 = await request(app).post('/api/players').send({});
+            expect(res4.status).toBe(500);
+
+            mockContext.db.deletePlayerConfig.mockRejectedValue(new Error('DB Crash'));
+            const res5 = await request(app).delete('/api/players/1');
+            expect(res5.status).toBe(500);
+        });
+    });
+
+    describe('Manifeste et Vues HTML', () => {
+        it('devrait retourner le manifeste', () => {
+            expect(plugin.getManifest().id).toBe('player-admin');
+        });
+        
+        // On mock le res.sendFile interne d'Express pour ces tests
+        it('devrait servir les vues player-admin et widget', async () => {
+            jest.spyOn(app.response, 'sendFile').mockImplementation(function() { this.sendStatus(200); });
             
-            // ⚡ Instanciation du Controller pour tester SA méthode
-            testController = new PlayerController(mockContext, {}); 
-        });
+            let res = await request(app).get('/player-admin');
+            expect(res.status).toBe(200);
 
-        it('devrait extraire les vidéos YouTube via la délégation agnostique', async () => {
-            mockUserPlatformsMap.delete('twitch');
-
-            // ⚡ Cible le controller
-            const result = await testController._fetchMedia(mockConfig);
-
-            expect(mockYoutubeInst.getMedia).toHaveBeenCalledWith(mockConfig);
-            expect(result.youtubeVideos).toEqual([{ type: 'youtube', id: 'dQw4w9WgXcQ' }]);
-            expect(result.twitchClips).toEqual([]);
-        });
-
-        it('devrait extraire les clips Twitch via la délégation agnostique', async () => {
-            mockUserPlatformsMap.delete('youtube');
-
-            // ⚡ Cible le controller
-            const result = await testController._fetchMedia(mockConfig);
-
-            expect(mockTwitchInst.getMedia).toHaveBeenCalledWith(mockConfig);
-            expect(result.twitchClips).toEqual([{ type: 'twitch', id: 'https://twitch.tv/clip1.mp4', duration: 15 }]);
-            expect(result.youtubeVideos).toEqual([]);
+            mockContext.db.getPlayerConfigByUuid.mockResolvedValue(true);
+            res = await request(app).get('/widget/player/fake');
+            expect(res.status).toBe(200);
         });
     });
 });

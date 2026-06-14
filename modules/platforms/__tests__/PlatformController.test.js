@@ -66,4 +66,18 @@ describe('PlatformController - Gestion des liaisons API', () => {
         expect(mockContext.platforms.masterInstances.get('twitch').emit).toHaveBeenCalledWith('oauth_force_disconnect', 42);
         expect(res.json).toHaveBeenCalledWith({ success: true });
     });
+
+    it('devrait gérer les exceptions internes (Erreur 500)', async () => {
+        mockContext.db.updatePlatformStatus.mockRejectedValue(new Error('DB Error'));
+        await controller.togglePlatform(req, res);
+        expect(res.status).toHaveBeenCalledWith(500);
+
+        mockContext.db.getPlatformOAuthConfig.mockRejectedValue(new Error('DB Error'));
+        await controller.getPlatformStatus(req, res);
+        expect(res.status).toHaveBeenCalledWith(500);
+
+        mockContext.db.deleteTokens.mockRejectedValue(new Error('DB Error'));
+        await controller.deletePlatform(req, res);
+        expect(res.status).toHaveBeenCalledWith(500);
+    });
 });

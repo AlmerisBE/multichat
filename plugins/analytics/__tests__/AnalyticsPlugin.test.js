@@ -143,4 +143,60 @@ describe('AnalyticsPlugin - Moteur de Collecte de Données', () => {
             expect(res.body).toEqual(['nightbot']);
         });
     });
+
+    describe('Gestion des Erreurs API (500) et Manifeste', () => {
+        let app;
+        beforeEach(() => {
+            app = express();
+            app.use(express.json());
+            app.use((req, res, next) => { req.session = { userId: 42 }; next(); });
+            const router = express.Router();
+            plugin.registerRoutes(router, (req, res, next) => next(), jest.fn(() => (req, res, next) => next()));
+            app.use(router);
+        });
+
+        it('devrait retourner le manifeste', () => {
+            expect(Array.isArray(plugin.getManifest())).toBe(true);
+        });
+
+        it('devrait intercepter le signal mediaPlayed', () => {
+            mockContext.eventBus.emit('mediaPlayed', { userId: 42, platform: 'youtube' });
+            expect(plugin.dispatcher).toBeDefined();
+        });
+
+        it('devrait gérer les erreurs 500 sur les endpoints GET/PUT', async () => {
+            mockContext.db.getStreamSessions = jest.fn().mockRejectedValue(new Error('Crash'));
+            expect((await request(app).get('/api/analytics/sessions')).status).toBe(500);
+
+            mockContext.db.getSessionMetrics = jest.fn().mockRejectedValue(new Error('Crash'));
+            mockContext.db.getStreamSessions.mockResolvedValue([{ id: 99 }]);
+            expect((await request(app).get('/api/analytics/sessions/99')).status).toBe(500);
+
+            mockContext.db.getSessionEvents = jest.fn().mockRejectedValue(new Error('Crash'));
+            expect((await request(app).get('/api/analytics/sessions/99/events')).status).toBe(500);
+
+            mockContext.db.getGlobalSessionStats = jest.fn().mockRejectedValue(new Error('Crash'));
+            expect((await request(app).get('/api/analytics/global')).status).toBe(500);
+
+            mockContext.db.getUserBots.mockRejectedValue(new Error('Crash'));
+            expect((await request(app).get('/api/analytics/bots')).status).toBe(500);
+
+            mockContext.db.updateUserBots.mockRejectedValue(new Error('Crash'));
+            expect((await request(app).put('/api/analytics/bots').send({ bots: [] })).status).toBe(500);
+        });
+
+        it('devrait servir une page HTML de stats avec l\'injection de version', async () => {
+            const fs = require('fs');
+            jest.spyOn(fs, 'readFileSync').mockReturnValue('HTML ?v=APP_VERSION');
+            
+            app.use((req, res, next) => { res.locals = { appVersion: 'v1' }; next(); });
+            const routerWithLocals = express.Router();
+            plugin.registerRoutes(routerWithLocals, (req, res, next) => next(), jest.fn(() => (req, res, next) => next()));
+            app.use('/test', routerWithLocals);
+
+            const res = await request(app).get('/test/analytics-sessions');
+            expect(res.text).toContain('?v=');
+            fs.readFileSync.mockRestore();
+        });
+    });
 });

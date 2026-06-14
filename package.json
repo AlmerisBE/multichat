@@ -8,6 +8,7 @@
     "dev": "nodemon server.js",
     "bundle": "node scripts/bundle-code.js",
     "test": "jest --verbose --forceExit",
+    "test:coverage": "jest --verbose --forceExit --coverage",
     "db:clear": "node scripts/db-tool.js --clear",
     "db:seed": "node scripts/db-tool.js --seed"
   },
@@ -36,6 +37,17 @@
     "jest": "^30.4.2",
     "nodemon": "^3.1.14",
     "supertest": "^7.2.2"
+  },
+  "jest": {
+    "collectCoverageFrom": [
+      "core/**/*.js",
+      "modules/**/*.js",
+      "plugins/**/*.js"
+    ],
+    "coveragePathIgnorePatterns": [
+      "/node_modules/",
+      "/public/"
+    ]
   },
   "allowScripts": {
     "sqlite3@6.0.1": true,

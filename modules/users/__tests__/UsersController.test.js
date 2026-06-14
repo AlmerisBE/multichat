@@ -54,4 +54,14 @@ describe('UsersController - Modération des Utilisateurs', () => {
         expect(mockContext.platforms.destroyUserSession).not.toHaveBeenCalled();
         expect(res.json).toHaveBeenCalledWith({ success: true, message: "Utilisateur réhabilité." });
     });
+
+    it('devrait gérer les exceptions internes (Erreur 500/400)', async () => {
+        mockContext.db.getUsersListForAdmin.mockRejectedValue(new Error('DB Error'));
+        await controller.getUsers(req, res);
+        expect(res.status).toHaveBeenCalledWith(500);
+
+        mockContext.db.toggleUserBan.mockRejectedValue(new Error('DB Error'));
+        await controller.toggleUserBan(req, res);
+        expect(res.status).toHaveBeenCalledWith(400); // 400 selon votre code actuel
+    });
 });

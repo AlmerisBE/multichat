@@ -55,4 +55,16 @@ describe('SuperAdminController - Matrice RBAC', () => {
         await controller.updateRolePermissions(req, res);
         expect(res.status).toHaveBeenCalledWith(400);
     });
+
+    it('devrait gérer les exceptions internes (Erreur 500)', async () => {
+        mockContext.db.db.all = jest.fn((q, p, cb) => cb(new Error('DB Error')));
+        await controller.getRoles(req, res);
+        expect(res.status).toHaveBeenCalledWith(500);
+
+        req.params.id = 2;
+        req.body.permissions = ['*'];
+        mockContext.db.db.run = jest.fn((q, p, cb) => cb(new Error('DB Error')));
+        await controller.updateRolePermissions(req, res);
+        expect(res.status).toHaveBeenCalledWith(500);
+    });
 });

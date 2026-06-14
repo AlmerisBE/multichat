@@ -58,4 +58,23 @@ describe('ProfileController - Gestion du compte', () => {
         expect(res.status).toHaveBeenCalledWith(400);
         expect(res.json).toHaveBeenCalledWith({ error: "Cette adresse email est déjà utilisée par un autre compte." });
     });
+
+    it('devrait gérer les exceptions internes (Erreur 500)', async () => {
+        mockContext.db.getUserProfile.mockRejectedValue(new Error('DB Error'));
+        await controller.getProfile(req, res);
+        expect(res.status).toHaveBeenCalledWith(500);
+
+        mockContext.db.updateUserProfile.mockRejectedValue(new Error('DB Error'));
+        await controller.updateProfile(req, res);
+        expect(res.status).toHaveBeenCalledWith(500);
+    });
+
+    it('devrait gérer les erreurs internes 500', async () => {
+        mockContext.db.getUserProfile.mockRejectedValue(new Error('Crash'));
+        await controller.getProfile(req, res);
+        expect(res.status).toHaveBeenCalledWith(500);
+
+        await controller.updateProfile(req, res);
+        expect(res.status).toHaveBeenCalledWith(500);
+    });
 });

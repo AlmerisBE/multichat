@@ -43,4 +43,8 @@ describe('ChatPlugin - Routage des messages de chat', () => {
         dispatchers.message(42, { text: 'Direct Dispatch' });
         expect(mockContext.sockets.broadcastMessage).toHaveBeenCalledWith(42, { text: 'Direct Dispatch' });
     });
+
+    it('devrait retourner le manifeste du plugin', () => {
+        expect(plugin.getManifest().id).toBe('chat');
+    });
 });
