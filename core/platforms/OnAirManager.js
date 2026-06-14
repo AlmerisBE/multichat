@@ -1,11 +1,13 @@
+const OnAirDispatcher = require('./classes/OnAirDispatcher');
+
 class OnAirManager {
     constructor(userManager, sockets, eventBus) {
         this.userManager = userManager;
         this.sockets = sockets;
         this.eventBus = eventBus;
 
-        // ⚡ Le OnAirManager écoute les demandes de rollback des plateformes
-        this.eventBus.on('rollbackOnAir', ({ userId }) => this.toggleState(userId, false));
+        // Délégation de l'écoute asynchrone au Dispatcher
+        this.dispatcher = new OnAirDispatcher(this, this.eventBus);
     }
 
     getState(userId) { return this.userManager.getOnAirState(userId); }

@@ -1,5 +1,5 @@
 const rateLimit = require('express-rate-limit');
-const AuthController = require('./AuthController');
+const AuthController = require('./classes/AuthController');
 
 // 🛡️ Limiteurs inchangés
 const registerLimiter = rateLimit({

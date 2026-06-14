@@ -1,4 +1,4 @@
-const ProfileController = require('./ProfileController');
+const ProfileController = require('./classes/ProfileController');
 
 module.exports = (router, context, isAuthenticated) => {
     const controller = new ProfileController(context);

@@ -1,11 +1,15 @@
 const Logger = require('../utils/Logger');
+const PlatformDispatcher = require('./classes/PlatformDispatcher');
 
 class PlatformManager {
     constructor(config, context) {
         this.config = config;
-        this.context = context; // ⚡ Injection du contexte (EventBus)
+        this.context = context;
         this.masterInstances = new Map(); 
         this.userPlatforms = new Map();
+        
+        // Initialisation du dispatcher
+        this.dispatcher = new PlatformDispatcher(this);
     }
 
     async loadModules(router) { 
@@ -18,25 +22,9 @@ class PlatformManager {
                 if (masterInstance.router) {
                     router.use(`/auth/${name}`, masterInstance.router);
                     
-                    masterInstance.on('oauth_force_disconnect', (userId) => {
-                        const userMap = this.userPlatforms.get(userId);
-                        if (userMap && userMap.has(name)) {
-                            userMap.get(name).destroy(); 
-                            userMap.delete(name);
-                        }
-                    });
-
-                    masterInstance.on('oauth_success', async (userId) => {
-                        const userMap = this.userPlatforms.get(userId);
-                        if (userMap && userMap.has(name)) {
-                            const userInst = userMap.get(name);
-                            await userInst.loadUserCredentials(userId);
-                            userInst.disconnect();
-                            userInst.connect();
-                        } else {
-                            this.initializeUserSession(userId);
-                        }
-                    });
+                    // ⚡ Délégation des événements au Dispatcher
+                    masterInstance.on('oauth_force_disconnect', (userId) => this.dispatcher.handleForceDisconnect(name, userId));
+                    masterInstance.on('oauth_success', async (userId) => await this.dispatcher.handleOAuthSuccess(name, userId));
                 }
                 this.masterInstances.set(name, masterInstance);
                 Logger.info(`[PlatformManager] Squelette maître [${name.toUpperCase()}] raccordé.`);

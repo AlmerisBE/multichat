@@ -1,5 +1,5 @@
 const path = require('path');
-const SuperAdminController = require('./SuperAdminController');
+const SuperAdminController = require('./classes/SuperAdminController');
 const requirePermission = require('../auth/rbac');
 
 module.exports = (router, context, isAuthenticated) => {

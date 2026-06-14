@@ -2,7 +2,7 @@ const bcrypt = require('bcrypt');
 const { generateSecret, verify, generateURI } = require('otplib');
 const qrcode = require('qrcode');
 const crypto = require('crypto');
-const mailer = require('../utils/Mailer');
+const mailer = require('../../utils/Mailer');
 
 class ProfileController {
     constructor(context) {

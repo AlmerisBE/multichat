@@ -1,7 +1,7 @@
 const bcrypt = require('bcrypt');
 const { verify } = require('otplib');
 const crypto = require('crypto');
-const mailer = require('../utils/Mailer');
+const mailer = require('../../utils/Mailer');
 
 class AuthController {
     constructor(context) {
