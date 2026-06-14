@@ -270,16 +270,45 @@ class AppCore {
                     const items = allowedItems.filter(i => i.category === cat).sort((a, b) => a.order - b.order);
                     
                     if (items.length > 0) {
-                        // Injection du titre de catégorie traduit dynamiquement via i18n
+                        let targetContainer = navContainer;
+
+                        // Création du tiroir pour les catégories nommées (on ignore la 'root' qui reste fixe)
                         if (cat !== 'root') {
-                            const catLabel = document.createElement('div');
-                            catLabel.className = 'nav-category';
+                            const catHeader = document.createElement('div');
+                            catHeader.className = 'nav-category-header';
                             
-                            // Traduction de la catégorie (ex: nav.cat_live, nav.cat_settings)
+                            // Traduction de la catégorie
                             const catKey = `nav.cat_${cat.toLowerCase().replace(' ', '_').replace('é', 'e')}`;
-                            catLabel.textContent = this.i18n.t(catKey) !== `[${catKey}]` ? this.i18n.t(catKey) : cat;
+                            const translatedCat = this.i18n.t(catKey) !== `[${catKey}]` ? this.i18n.t(catKey) : cat;
                             
-                            navContainer.appendChild(catLabel);
+                            // Ajout de l'icône chevron
+                            catHeader.innerHTML = `<span>${translatedCat}</span> <i class="bi bi-chevron-down chevron-icon"></i>`;
+                            
+                            const catContent = document.createElement('div');
+                            catContent.className = 'nav-category-content';
+                            
+                            // ⚡ ERGONOMIE : On vérifie si un lien de ce tiroir est la page active
+                            const hasActiveLink = items.some(item => {
+                                const itemPath = item.path.split('#')[0];
+                                const itemHash = item.path.split('#')[1] ? '#' + item.path.split('#')[1] : '';
+                                return itemPath === currentPath && (!itemHash || itemHash === currentHash);
+                            });
+
+                            // Si on est sur une page de ce tiroir, on l'ouvre par défaut
+                            if (hasActiveLink) {
+                                catHeader.classList.add('open');
+                                catContent.classList.add('open');
+                            }
+
+                            // Mécanique d'ouverture/fermeture au clic
+                            catHeader.addEventListener('click', () => {
+                                catHeader.classList.toggle('open');
+                                catContent.classList.toggle('open');
+                            });
+
+                            navContainer.appendChild(catHeader);
+                            navContainer.appendChild(catContent);
+                            targetContainer = catContent; // Les liens iront dans ce conteneur masqué
                         }
 
                         // Injection des liens
@@ -289,7 +318,7 @@ class AppCore {
                             a.className = 'nav-link';
                             a.setAttribute('data-path', item.path);
                             
-                            // Traduction du nom du lien (ex: nav.link_chat, nav.link_viewers)
+                            // Traduction du nom du lien
                             const linkKey = `nav.link_${item.id.toLowerCase().replace('-', '_')}`;
                             const displayName = this.i18n.t(linkKey) !== `[${linkKey}]` ? this.i18n.t(linkKey) : item.name;
                             
@@ -315,7 +344,9 @@ class AppCore {
                                     }
                                 }
                             }
-                            navContainer.appendChild(a);
+                            
+                            // ⚡ On injecte dans targetContainer (qui est soit navContainer, soit le tiroir)
+                            targetContainer.appendChild(a);
                         });
                     }
                 });

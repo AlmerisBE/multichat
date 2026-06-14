@@ -163,17 +163,59 @@ h1 {
     border-color: rgba(255, 255, 255, 0.1);
 }
 
-/* Titres des catégories du menu */
-.nav-category {
+/* Titres des catégories du menu (Tiroirs cliquables) */
+.nav-category-header {
     font-family: 'Exo', sans-serif;
     font-size: 0.75rem;
     color: rgba(255, 255, 255, 0.4);
     text-transform: uppercase;
     letter-spacing: 1px;
-    margin-top: 15px;
-    margin-bottom: 4px;
-    padding-left: 10px;
+    margin-top: 10px;
+    padding: 8px 10px;
     font-weight: 800;
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-radius: 6px;
+    transition: all 0.2s ease;
+    user-select: none; /* Empêche la sélection du texte au double-clic */
+}
+
+.nav-category-header:hover {
+    color: var(--text-pure);
+    background: rgba(255, 255, 255, 0.05);
+}
+
+.nav-category-header.open {
+    color: var(--text-pure);
+    margin-bottom: 4px;
+}
+
+.nav-category-header .chevron-icon {
+    transition: transform 0.3s ease;
+    font-size: 0.8rem;
+}
+
+/* Rotation de l'icône quand le tiroir est ouvert */
+.nav-category-header.open .chevron-icon {
+    transform: rotate(180deg);
+}
+
+/* Conteneur masqué des liens */
+.nav-category-content {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 0.3s ease-out;
+}
+
+/* Ouverture fluide */
+.nav-category-content.open {
+    max-height: 500px; /* Valeur suffisamment grande pour révéler tous les liens */
+    transition: max-height 0.4s ease-in;
 }
 
 /* Bouton de déconnexion (Simplifié) */
