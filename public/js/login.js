@@ -68,9 +68,16 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const urlParams = new URLSearchParams(window.location.search);
     const resetToken = urlParams.get('reset_token');
+    const isRegister = urlParams.get('register') === 'true';
 
-    if (resetToken) setMode('reset');
-    else setMode('login');
+    // Priorité au mode d'initialisation demandé par l'URL
+    if (resetToken) {
+        setMode('reset');
+    } else if (isRegister) {
+        setMode('register');
+    } else {
+        setMode('login');
+    }
 
     toggleLink.addEventListener('click', () => {
         if (currentMode === 'login') setMode('register');
