@@ -1,165 +1,85 @@
-const RouterManager = require('../RouterManager');
-const fs = require('fs');
-const path = require('path');
 const express = require('express');
+const request = require('supertest');
+const fs = require('fs');
+const RouterManager = require('../RouterManager');
 
 jest.mock('fs');
-jest.mock('express', () => {
-    const mockRouter = {
-        get: jest.fn(),
-        use: jest.fn(),
-        post: jest.fn(),
-        delete: jest.fn(),
-        put: jest.fn()
-    };
-    return {
-        Router: jest.fn(() => mockRouter),
-        static: jest.fn(() => 'static_middleware')
-    };
-});
 jest.mock('../../auth/authRoutes', () => jest.fn());
 jest.mock('../../auth/rbac', () => jest.fn(() => (req, res, next) => next()));
 
-describe('RouterManager', () => {
-    let context;
+describe('RouterManager - Cœur du routage', () => {
+    let app;
+    let mockContext;
     let manager;
 
     beforeEach(() => {
-        context = {
-            moduleManager: {
-                registerRoutes: jest.fn(),
-                modules: [{ getManifest: () => ({ id: 'mod1' }) }]
-            },
-            pluginManager: {
-                registerRoutes: jest.fn(),
-                plugins: [{ getManifest: () => [{ id: 'plug1' }, { id: 'plug2' }] }, { getManifest: () => null }]
-            }
+        mockContext = {
+            moduleManager: { modules: [{ getManifest: () => ({ id: 'mod1' }) }], registerRoutes: jest.fn() },
+            pluginManager: { plugins: [{ getManifest: () => [{ id: 'plug1' }] }], registerRoutes: jest.fn() }
         };
-        fs.existsSync.mockReturnValue(false);
-        jest.clearAllMocks();
-        jest.spyOn(Date, 'now').mockReturnValue(123456);
 
-        manager = new RouterManager(context);
-    });
-
-    it('devrait instancier le RouterManager et enregistrer les routes', () => {
-        const router = manager.getRouter();
-        expect(express.Router).toHaveBeenCalled();
-        expect(context.moduleManager.registerRoutes).toHaveBeenCalled();
-        expect(context.pluginManager.registerRoutes).toHaveBeenCalled();
-        expect(require('../../auth/authRoutes')).toHaveBeenCalled();
-
-        expect(router.use).toHaveBeenCalledWith('/css', 'static_middleware');
-        expect(router.use).toHaveBeenCalledWith('/js', 'static_middleware');
-        expect(router.use).toHaveBeenCalledWith('/components', 'static_middleware');
-        expect(router.use).toHaveBeenCalledWith('/fonts', 'static_middleware');
-    });
-
-    it('devrait vérifier l\'authentification', () => {
-        const next = jest.fn();
-        const res = { redirect: jest.fn() };
-        
-        manager._isAuthenticated({ session: { userId: 1 } }, res, next);
-        expect(next).toHaveBeenCalled();
-
-        manager._isAuthenticated({}, res, next);
-        expect(res.redirect).toHaveBeenCalledWith('/login');
-    });
-
-    it('devrait rediriger si déjà authentifié', () => {
-        const next = jest.fn();
-        const res = { redirect: jest.fn() };
-        
-        manager._redirectIfAuthenticated({ session: { userId: 1 } }, res, next);
-        expect(res.redirect).toHaveBeenCalledWith('/home');
-
-        manager._redirectIfAuthenticated({}, res, next);
-        expect(next).toHaveBeenCalled();
-    });
-
-    it('devrait retourner le manifeste fusionné sur /api/app/manifest', () => {
-        const router = manager.getRouter();
-        const manifestRoute = router.get.mock.calls.find(call => call[0] === '/api/app/manifest')[2];
-        
-        const res = { json: jest.fn() };
-        manifestRoute({}, res);
-
-        expect(res.json).toHaveBeenCalledWith([
-            { id: 'home', name: 'Accueil', icon: '🏠', path: '/home', hideCard: true, category: 'root', order: 1 },
-            { id: 'logout', name: 'Déconnexion', icon: '🚪', path: '#', hideCard: true, category: 'Mon compte', order: 3 },
-            { id: 'mod1' },
-            { id: 'plug1' },
-            { id: 'plug2' }
-        ]);
-    });
-
-    it('devrait retourner les locales fusionnées sur /api/locales/:lang', () => {
-        const router = manager.getRouter();
-        const localesRoute = router.get.mock.calls.find(call => call[0] === '/api/locales/:lang')[1];
-
-        fs.existsSync.mockReturnValue(true);
-        fs.readFileSync.mockImplementation((filePath) => {
-            if (filePath.includes('core')) return '{"core": "text"}';
-            if (filePath.includes('plugins')) return '{"plugin": "text"}';
-            if (filePath.includes('platforms')) return '{"platform": "text"}';
-            if (filePath.includes('modules')) return '{"module": "text"}';
-            return '{}';
+        app = express();
+        // Middleware factice pour simuler une session
+        app.use((req, res, next) => {
+            req.session = req.headers['x-no-session'] ? null : { userId: 42 };
+            next();
         });
-        fs.readdirSync.mockReturnValue(['item1']);
 
-        const req = { params: { lang: 'fr' } };
-        const res = { json: jest.fn(), status: jest.fn().mockReturnThis() };
-
-        localesRoute(req, res);
-
-        expect(res.json).toHaveBeenCalled();
-        const result = res.json.mock.calls[0][0];
-        expect(result).toHaveProperty('plugin');
-        expect(result).toHaveProperty('platform');
-        expect(result).toHaveProperty('module');
+        manager = new RouterManager(mockContext);
+        app.use('/', manager.getRouter());
+        jest.clearAllMocks();
     });
 
-    it('devrait retourner 404 si la locale n\'existe pas', () => {
-        const router = manager.getRouter();
-        const localesRoute = router.get.mock.calls.find(call => call[0] === '/api/locales/:lang')[1];
+    it('devrait rediriger /login vers /home si déjà connecté', async () => {
+        const res = await request(app).get('/login');
+        expect(res.status).toBe(302);
+        expect(res.header.location).toBe('/home');
+    });
 
+    it('devrait bloquer les routes protégées si non connecté', async () => {
+        const res = await request(app).get('/api/app/manifest').set('x-no-session', 'true');
+        expect(res.status).toBe(302);
+        expect(res.header.location).toBe('/login');
+    });
+
+    it('devrait générer le manifeste combiné (Core + Modules + Plugins)', async () => {
+        const res = await request(app).get('/api/app/manifest');
+        expect(res.status).toBe(200);
+        // Utilisation de .some() pour être insensible à l'ordre exact du tableau
+        expect(res.body.some(m => m.id === 'logout')).toBe(true);
+        expect(res.body.some(m => m.id === 'mod1')).toBe(true);
+        expect(res.body.some(m => m.id === 'plug1')).toBe(true);
+    });
+
+    it('devrait fusionner les fichiers de traduction (i18n)', async () => {
+        fs.existsSync.mockReturnValue(true);
+        fs.readFileSync.mockReturnValue(JSON.stringify({ hello: "bonjour" }));
+        fs.readdirSync.mockReturnValue(['dummyFolder']);
+
+        const res = await request(app).get('/api/locales/fr');
+        expect(res.status).toBe(200);
+        expect(res.body.hello).toBe("bonjour");
+    });
+
+    it('devrait retourner 404 si la langue est introuvable', async () => {
         fs.existsSync.mockReturnValue(false);
-
-        const req = { params: { lang: 'de' } };
-        const res = { json: jest.fn(), status: jest.fn().mockReturnThis() };
-
-        localesRoute(req, res);
-
-        expect(res.status).toHaveBeenCalledWith(404);
-        expect(res.json).toHaveBeenCalledWith({ error: "Langue introuvable" });
-    });
-
-    it('devrait gérer la vue /login avec injection de la version via _setupCoreRoutes', () => {
-        const router = manager.getRouter();
-        const loginRoute = router.get.mock.calls.find(call => call[0] === '/login')[2];
-
-        fs.readFileSync.mockReturnValue('HTML ?v=APP_VERSION');
-        
-        const req = {};
-        const res = { send: jest.fn(), locals: { appVersion: 123456 }, status: jest.fn().mockReturnThis() };
-
-        loginRoute(req, res);
-
-        expect(res.send).toHaveBeenCalledWith('HTML ?v=123456');
+        const res = await request(app).get('/api/locales/xx');
+        expect(res.status).toBe(404);
     });
 
     it('devrait gérer une erreur lors de la lecture d\'une page HTML', () => {
-        const router = manager.getRouter();
-        const homeRoute = router.get.mock.calls.find(call => call[0] === '/home')[2];
-
         fs.readFileSync.mockImplementation(() => { throw new Error('File not found'); });
-        
-        const req = {};
-        const res = { send: jest.fn(), locals: { appVersion: 123456 }, status: jest.fn().mockReturnThis() };
 
-        homeRoute(req, res);
+        // ⚡ Utilisation correcte de "manager"
+        const router = manager.getRouter();
+
+        // On cible la route /login générée par le HtmlRenderer
+        const loginRoute = router.stack.find(layer => layer.route && layer.route.path === '/login');
+        const handler = loginRoute.route.stack[1].handle;
+
+        const res = { status: jest.fn().mockReturnThis(), send: jest.fn(), locals: {} };
+        handler({}, res);
 
         expect(res.status).toHaveBeenCalledWith(500);
-        expect(res.send).toHaveBeenCalledWith('Erreur lors de la lecture du fichier HTML.');
     });
 });

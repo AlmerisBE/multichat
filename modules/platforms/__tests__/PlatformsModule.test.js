@@ -37,44 +37,47 @@ describe('PlatformsModule', () => {
     it('devrait servir la vue HTML avec injection de version', () => {
         fs.readFileSync.mockReturnValue('HTML ?v=APP_VERSION');
         module.registerRoutes(router, jest.fn(), mockRequirePerm);
-        
+
         // On isole la fonction de callback attachée à la route /platforms
         const handler = router.get.mock.calls.find(call => call[0] === '/platforms')[2];
         const res = { locals: { appVersion: 'v1' }, send: jest.fn() };
-        
+
         handler({}, res);
         expect(res.send).toHaveBeenCalledWith('HTML ?v=v1');
     });
 
     it('devrait gérer l\'erreur de lecture HTML (500)', () => {
+        const fs = require('fs');
         fs.readFileSync.mockImplementation(() => { throw new Error('Fichier introuvable'); });
         module.registerRoutes(router, jest.fn(), mockRequirePerm);
-        
+
         const handler = router.get.mock.calls.find(call => call[0] === '/platforms')[2];
         const res = { status: jest.fn().mockReturnThis(), send: jest.fn() };
-        
-        expect(() => handler({}, res)).toThrow('Fichier introuvable');
+
+        handler({}, res);
+        expect(res.status).toHaveBeenCalledWith(500);
+        expect(res.send).toHaveBeenCalledWith("Erreur système de chargement de l'interface.");
     });
 
     it('devrait servir la vue HTML avec injection de Date.now() si appVersion est absent', () => {
         const mockDate = 123456789;
         jest.spyOn(Date, 'now').mockReturnValue(mockDate);
         fs.readFileSync.mockReturnValue('HTML ?v=APP_VERSION');
-        
+
         module.registerRoutes(router, jest.fn(), mockRequirePerm);
         const handler = router.get.mock.calls.find(call => call[0] === '/platforms')[2];
         const res = { locals: {}, send: jest.fn() };
-        
+
         handler({}, res);
         expect(res.send).toHaveBeenCalledWith(`HTML ?v=${mockDate}`);
-        
+
         jest.restoreAllMocks();
     });
 
     it('devrait enregistrer les routes API', () => {
         const isAuthenticated = jest.fn();
         module.registerRoutes(router, isAuthenticated, mockRequirePerm);
-        
+
         expect(router.get).toHaveBeenCalledWith('/api/platforms/manifest', isAuthenticated, expect.any(Function));
         expect(router.post).toHaveBeenCalledWith('/api/onair/toggle', isAuthenticated, expect.any(Function));
         expect(router.post).toHaveBeenCalledWith('/api/platforms/toggle', isAuthenticated, expect.any(Function));
@@ -85,12 +88,12 @@ describe('PlatformsModule', () => {
 
     it('devrait appeler les méthodes du contrôleur pour les routes API', () => {
         module.registerRoutes(router, jest.fn(), mockRequirePerm);
-        
+
         const PlatformController = require('../classes/PlatformController');
         const controllerInstance = PlatformController.mock.results[0].value;
-        
+
         const getHandler = (method, path) => router[method].mock.calls.find(call => call[0] === path)[2];
-        
+
         const req = {};
         const res = {};
 

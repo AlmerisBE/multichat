@@ -28,7 +28,7 @@ describe('UsersModule', () => {
 
     it('devrait enregistrer les routes', () => {
         module.registerRoutes(router, mockIsAuthenticated, mockRequirePerm);
-        
+
         expect(router.use).toHaveBeenCalledWith('/assets/users', expect.any(Function));
         expect(router.get).toHaveBeenCalledWith('/admin', mockIsAuthenticated, expect.any(Function), expect.any(Function));
         expect(router.get).toHaveBeenCalledWith('/api/admin/users', mockIsAuthenticated, expect.any(Function), expect.any(Function));
@@ -38,10 +38,10 @@ describe('UsersModule', () => {
     it('devrait servir la vue HTML avec injection de version', () => {
         fs.readFileSync.mockReturnValue('HTML ?v=APP_VERSION');
         module.registerRoutes(router, mockIsAuthenticated, mockRequirePerm);
-        
+
         const handler = router.get.mock.calls.find(call => call[0] === '/admin')[3];
         const res = { locals: { appVersion: 'v1' }, send: jest.fn() };
-        
+
         handler({}, res);
         expect(res.send).toHaveBeenCalledWith('HTML ?v=v1');
     });
@@ -50,37 +50,37 @@ describe('UsersModule', () => {
         const mockDate = 123456789;
         jest.spyOn(Date, 'now').mockReturnValue(mockDate);
         fs.readFileSync.mockReturnValue('HTML ?v=APP_VERSION');
-        
+
         module.registerRoutes(router, mockIsAuthenticated, mockRequirePerm);
         const handler = router.get.mock.calls.find(call => call[0] === '/admin')[3];
         const res = { locals: {}, send: jest.fn() };
-        
+
         handler({}, res);
         expect(res.send).toHaveBeenCalledWith(`HTML ?v=${mockDate}`);
-        
+
         jest.restoreAllMocks();
     });
 
     it('devrait gérer l\'erreur de lecture HTML (500)', () => {
         fs.readFileSync.mockImplementation(() => { throw new Error('Fichier introuvable'); });
         module.registerRoutes(router, mockIsAuthenticated, mockRequirePerm);
-        
+
         const handler = router.get.mock.calls.find(call => call[0] === '/admin')[3];
         const res = { status: jest.fn().mockReturnThis(), send: jest.fn() };
-        
+
         handler({}, res);
         expect(res.status).toHaveBeenCalledWith(500);
-        expect(res.send).toHaveBeenCalledWith("Erreur de chargement du module Utilisateurs.");
+        expect(res.send).toHaveBeenCalledWith("Erreur système de chargement de l'interface.");
     });
 
     it('devrait appeler les méthodes du contrôleur pour les routes API', () => {
         module.registerRoutes(router, mockIsAuthenticated, mockRequirePerm);
-        
+
         const UsersController = require('../classes/UsersController');
         const controllerInstance = UsersController.mock.results[0].value;
-        
+
         const getHandler = (method, path) => router[method].mock.calls.find(call => call[0] === path)[3];
-        
+
         const req = {};
         const res = {};
 

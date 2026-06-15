@@ -33,7 +33,7 @@ describe('LandingPlugin - Vitrine et Accueil', () => {
 
     it('devrait servir la vue HTML avec injection de version si non connecté', async () => {
         fs.readFileSync.mockReturnValue('Vitrine ?v=APP_VERSION');
-        
+
         const appNoSession = express();
         appNoSession.use((req, res, next) => { res.locals = { appVersion: '999' }; next(); });
         const router = express.Router();
@@ -47,9 +47,9 @@ describe('LandingPlugin - Vitrine et Accueil', () => {
 
     it('devrait gérer l\'erreur de chargement de la vue (500)', async () => {
         fs.readFileSync.mockImplementation(() => { throw new Error('Crash IO'); });
-        
+
         const res = await request(app).get('/');
         expect(res.status).toBe(500);
-        expect(res.text).toContain("Erreur de chargement");
+        expect(res.text).toContain("Erreur système");
     });
 });
