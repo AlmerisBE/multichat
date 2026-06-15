@@ -1,12 +1,21 @@
 const express = require('express');
 const path = require('path');
-const fs = require('fs'); // ⚡ Import remonté ici
+const fs = require('fs');
 const requirePermission = require('../auth/rbac');
+
+// ⚡ Importation des nouvelles classes utilitaires
+const ManifestBuilder = require('./classes/ManifestBuilder');
+const LocaleBuilder = require('./classes/LocaleBuilder');
 
 class RouterManager {
     constructor(context) {
         this.context = context;
         this.router = express.Router();
+
+        // Initialisation des constructeurs d'agrégation
+        this.manifestBuilder = new ManifestBuilder(this.context);
+        this.localeBuilder = new LocaleBuilder(path.join(__dirname, '../../'));
+
         this._setupCoreRoutes();
 
         // Injection des routes des modules et plugins
@@ -31,29 +40,9 @@ class RouterManager {
         // On génère un timestamp unique à chaque démarrage du serveur
         const APP_VERSION = Date.now();
 
-        // Fournit le manifeste UI global (Core + Plugins) au Front-end
+        // ⚡ Utilisation de la nouvelle classe ManifestBuilder
         this.router.get('/api/app/manifest', this._isAuthenticated, (req, res) => {
-            // Seules les routes statiques incontournables restent ici
-            const uiManifest = [
-                { id: 'logout', name: 'Déconnexion', icon: '🚪', path: '#', hideCard: true, category: 'Mon compte', order: 3 }
-            ];
-
-            // FUSION MAGIQUE : On récupère les manifestes des Modules ET des Plugins
-            const allExtensions = [
-                ...this.context.moduleManager.modules,
-                ...this.context.pluginManager.plugins
-            ];
-
-            allExtensions.forEach(ext => {
-                if (typeof ext.getManifest === 'function') {
-                    const manifest = ext.getManifest();
-                    if (manifest) {
-                        if (Array.isArray(manifest)) uiManifest.push(...manifest);
-                        else uiManifest.push(manifest);
-                    }
-                }
-            });
-
+            const uiManifest = this.manifestBuilder.build();
             res.json(uiManifest);
         });
 
@@ -65,61 +54,9 @@ class RouterManager {
         this.router.use('/components', express.static(path.join(__dirname, '../../public/components')));
         this.router.use('/fonts', express.static(path.join(__dirname, '../../public/fonts')));
 
-        // API : Agrégateur dynamique d'Internationalisation (Core + Plugins + Plateformes)
+        // ⚡ Utilisation de la nouvelle classe LocaleBuilder
         this.router.get('/api/locales/:lang', (req, res) => {
-            const lang = req.params.lang;
-            let mergedLocales = {};
-
-            // Fonction utilitaire pour fusionner les dictionnaires
-            const deepMerge = (target, source) => {
-                for (const key in source) {
-                    if (source[key] instanceof Object && !Array.isArray(source[key])) {
-                        if (!target[key]) Object.assign(target, { [key]: {} });
-                        deepMerge(target[key], source[key]);
-                    } else {
-                        Object.assign(target, { [key]: source[key] });
-                    }
-                }
-                return target;
-            };
-
-            const mergeLocales = (filePath) => {
-                if (fs.existsSync(filePath)) {
-                    try {
-                        const data = JSON.parse(fs.readFileSync(filePath, 'utf8'));
-                        mergedLocales = deepMerge(mergedLocales, data);
-                    } catch (e) {
-                        console.error(`[i18n] Erreur de parsing sur ${filePath}:`, e.message);
-                    }
-                }
-            };
-
-            // 1. Dictionnaire Core (Global, Nav, Home, Admin, etc.)
-            mergeLocales(path.join(__dirname, `../../public/locales/${lang}.json`));
-
-            // 2. Dictionnaires des Plugins
-            const pluginsDir = path.join(__dirname, '../../plugins');
-            if (fs.existsSync(pluginsDir)) {
-                fs.readdirSync(pluginsDir).forEach(folder => {
-                    mergeLocales(path.join(pluginsDir, folder, 'locales', `${lang}.json`));
-                });
-            }
-
-            // 3. Dictionnaires des Plateformes
-            const platformsDir = path.join(__dirname, '../../platforms');
-            if (fs.existsSync(platformsDir)) {
-                fs.readdirSync(platformsDir).forEach(folder => {
-                    mergeLocales(path.join(platformsDir, folder, 'locales', `${lang}.json`));
-                });
-            }
-
-            // 4. Dictionnaires des Modules (⚡ CORRIGÉ ICI)
-            const modulesDir = path.join(__dirname, '../../modules');
-            if (fs.existsSync(modulesDir)) {
-                fs.readdirSync(modulesDir).forEach(folder => {
-                    mergeLocales(path.join(modulesDir, folder, 'locales', `${lang}.json`));
-                });
-            }
+            const mergedLocales = this.localeBuilder.build(req.params.lang);
 
             // Si l'objet est vide, la langue n'existe nulle part (déclenche le Fallback)
             if (Object.keys(mergedLocales).length === 0) {
