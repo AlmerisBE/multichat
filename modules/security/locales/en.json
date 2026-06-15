@@ -1,4 +1,7 @@
 {
+  "nav": {
+    "link_security": "Security & Access"
+  },
   "security": {
     "bar_title": "Security Settings",
     "password_title": "🔒 Password",

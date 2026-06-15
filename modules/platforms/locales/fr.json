@@ -1,4 +1,7 @@
 {
+  "nav": {
+    "link_platforms": "Comptes liés"
+  },
   "platforms": {
     "bar_title": "Gestion des Autorisations API & Liaisons de Flux",
     "description": "Activez la connexion à l'API pour autoriser Focal à récupérer les alertes et les messages du tchat en direct de cette plateforme.",

@@ -1,4 +1,12 @@
 {
+  "nav": {
+    "link_analytics": "Performances",
+    "link_analytics_sessions": "Spectateurs par session",
+    "link_analytics_time": "Performance dans le temps",
+    "link_analytics_retention": "Rétention d'Audience",
+    "link_analytics_velocity": "Vélocité du Chat",
+    "link_analytics_conversion": "Conversion & ROI"
+  },
   "analytics": {
     "bar_title_sessions": "Spectateurs par session",
     "bar_title_time": "Performance dans le temps",
@@ -15,7 +23,15 @@
     "chart_axis_y_launch": "Heure du lancement de la session",
     "timing_live": " (En cours...)",
     "bubble_tooltip": "{game} - Jour: {day}, {hour}h00\nValeur: {value}",
-    "axis_days": ["Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi", "Dimanche"],
+    "axis_days": [
+      "Lundi",
+      "Mardi",
+      "Mercredi",
+      "Jeudi",
+      "Vendredi",
+      "Samedi",
+      "Dimanche"
+    ],
     "bar_title_retention": "Rétention d'Audience",
     "bar_title_velocity": "Vélocité du Chat",
     "bar_title_conversion": "Conversion & ROI",

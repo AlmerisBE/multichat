@@ -1,4 +1,7 @@
 {
+  "nav": {
+    "link_viewers": "Active Viewers"
+  },
   "viewers": {
     "total_active": "Total Active:",
     "search_placeholder": "Search viewer...",

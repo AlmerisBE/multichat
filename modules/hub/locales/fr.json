@@ -1,4 +1,7 @@
 {
+    "nav": {
+        "link_home": "Accueil"
+    },
     "home": {
         "bar_title": "Console de Gestion & Supervision des Flux",
         "desc_chat": "Visualisez en temps réel les discussions fusionnées de Twitch et YouTube live avec distinction visuelle des plateformes.",

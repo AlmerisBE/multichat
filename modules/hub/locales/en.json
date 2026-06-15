@@ -1,4 +1,7 @@
 {
+    "nav": {
+        "link_home": "Dashboard"
+    },
     "home": {
         "bar_title": "Management Console & Stream Supervision",
         "desc_chat": "Aggregate and view all live chat messages from your connected platforms in real time.",

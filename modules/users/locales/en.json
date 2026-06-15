@@ -1,4 +1,7 @@
 {
+  "nav": {
+    "link_admin": "Moderation"
+  },
   "admin": {
     "bar_title": "Account Management & Moderation",
     "title": "👥 User Directory",

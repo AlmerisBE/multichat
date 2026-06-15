@@ -1,4 +1,7 @@
 {
+  "nav": {
+    "link_chat": "Combined Chat"
+  },
   "chat": {
     "bar_title": "Live Chat Feed",
     "panel_title": "Chat Display",

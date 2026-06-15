@@ -1,4 +1,7 @@
 {
+  "nav": {
+    "link_viewers": "Spectateurs Actifs"
+  },
   "viewers": {
     "total_active": "Total Actifs :",
     "search_placeholder": "Rechercher un spectateur...",

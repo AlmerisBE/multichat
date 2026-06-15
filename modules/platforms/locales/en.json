@@ -1,4 +1,7 @@
 {
+  "nav": {
+    "link_platforms": "Linked Accounts"
+  },
   "platforms": {
     "bar_title": "API Permissions & Stream Linking Management",
     "description": "Enable API connection to allow Focal to fetch live chat alerts and messages from this platform.",

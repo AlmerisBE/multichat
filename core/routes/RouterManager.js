@@ -71,11 +71,23 @@ class RouterManager {
             let mergedLocales = {};
 
             // Fonction utilitaire pour fusionner les dictionnaires
+            const deepMerge = (target, source) => {
+                for (const key in source) {
+                    if (source[key] instanceof Object && !Array.isArray(source[key])) {
+                        if (!target[key]) Object.assign(target, { [key]: {} });
+                        deepMerge(target[key], source[key]);
+                    } else {
+                        Object.assign(target, { [key]: source[key] });
+                    }
+                }
+                return target;
+            };
+
             const mergeLocales = (filePath) => {
                 if (fs.existsSync(filePath)) {
                     try {
                         const data = JSON.parse(fs.readFileSync(filePath, 'utf8'));
-                        mergedLocales = { ...mergedLocales, ...data };
+                        mergedLocales = deepMerge(mergedLocales, data);
                     } catch (e) {
                         console.error(`[i18n] Erreur de parsing sur ${filePath}:`, e.message);
                     }

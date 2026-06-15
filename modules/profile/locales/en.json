@@ -1,4 +1,7 @@
 {
+  "nav": {
+    "link_profile_info": "My Details"
+  },
   "profile": {
     "bar_title": "Profile Settings",
     "title": "👤 Personal Information",

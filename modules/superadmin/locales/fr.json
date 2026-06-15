@@ -1,4 +1,7 @@
 {
+  "nav": {
+    "link_superadmin": "Rôles et autorisations"
+  },
   "superadmin": {
     "bar_title": "Console Super-Administrateur — Contrôle d'accès RBAC",
     "matrix_title": "🛡️ Matrice des Rôles et Autorisations",

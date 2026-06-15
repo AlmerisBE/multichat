@@ -1,4 +1,7 @@
 {
+  "nav": {
+    "link_player_admin": "OBS Control"
+  },
   "player": {
     "bar_title": "OBS Media Control & BRB Intermission Screens",
     "create_title": "Create a new control configuration",

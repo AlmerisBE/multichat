@@ -1,4 +1,7 @@
 {
+  "nav": {
+    "link_player_admin": "Régie OBS"
+  },
   "player": {
     "bar_title": "Gestion des Régies Média & Écrans d'Intermède OBS",
     "create_title": "Créer une nouvelle régie",

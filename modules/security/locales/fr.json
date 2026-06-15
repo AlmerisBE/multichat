@@ -1,4 +1,7 @@
 {
+  "nav": {
+    "link_security": "Sécurité & Accès"
+  },
   "security": {
     "bar_title": "Paramètres de sécurité",
     "password_title": "🔒 Mot de passe",

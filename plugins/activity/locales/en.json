@@ -1,4 +1,7 @@
 {
+  "nav": {
+    "link_activity": "Activity Feed"
+  },
   "activity": {
     "bar_title": "Recent Events & Interactions Feed",
     "type_sub": "Subscription",

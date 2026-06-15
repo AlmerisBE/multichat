@@ -1,4 +1,7 @@
 {
+  "nav": {
+    "link_profile_info": "Mes coordonnées"
+  },
   "profile": {
     "bar_title": "Paramètres du profil",
     "title": "👤 Informations Personnelles",

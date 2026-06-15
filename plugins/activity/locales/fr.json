@@ -1,4 +1,7 @@
 {
+  "nav": {
+    "link_activity": "Flux d'Activité"
+  },
   "activity": {
     "bar_title": "Flux des Événements & Interactions Récents",
     "type_sub": "Abonnement",

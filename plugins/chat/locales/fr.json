@@ -1,4 +1,7 @@
 {
+  "nav": {
+    "link_chat": "Chat Combiné"
+  },
   "chat": {
     "bar_title": "Flux de Discussion en Direct",
     "panel_title": "Affichage du Chat",

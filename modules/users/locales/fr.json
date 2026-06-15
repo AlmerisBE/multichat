@@ -1,4 +1,7 @@
 {
+  "nav": {
+    "link_admin": "Modération"
+  },
   "admin": {
     "bar_title": "Modération & Gestion des Comptes",
     "title": "👥 Annuaire des Utilisateurs",

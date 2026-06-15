@@ -1,4 +1,7 @@
 {
+  "nav": {
+    "link_sessions_manager": "Gestion des Sessions"
+  },
   "analytics": {
     "bar_title_manager": "Gestion de l'historique des sessions",
     "th_date": "Date & Heure",
