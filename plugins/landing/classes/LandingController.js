@@ -1,5 +1,5 @@
-const fs = require('fs');
 const path = require('path');
+const HtmlRenderer = require('../../../core/utils/HtmlRenderer');
 
 class LandingController {
     constructor(context) {
@@ -12,13 +12,7 @@ class LandingController {
     }
 
     renderLandingPage(req, res) {
-        try {
-            let content = fs.readFileSync(path.join(__dirname, '../public/landing.html'), 'utf8');
-            content = content.replace(/\?v=APP_VERSION/g, `?v=${res.locals.appVersion || Date.now()}`);
-            res.send(content);
-        } catch (e) {
-            res.status(500).send("Erreur de chargement de la vitrine.");
-        }
+        HtmlRenderer.serve(res, path.join(__dirname, '../public/landing.html'));
     }
 }
 

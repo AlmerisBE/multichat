@@ -1,7 +1,7 @@
 const express = require('express');
 const path = require('path');
-const fs = require('fs');
 const SessionsController = require('./classes/SessionsController');
+const HtmlRenderer = require('../../core/utils/HtmlRenderer');
 
 class SessionsModule {
     constructor(context) { this.context = context; }
@@ -10,16 +10,10 @@ class SessionsModule {
         const controller = new SessionsController(this.context);
         router.use('/assets/sessions', express.static(path.join(__dirname, 'public')));
 
-        router.get('/sessions-manager', isAuthenticated, requirePermission('view_analytics'), (req, res) => {
-            let content = fs.readFileSync(path.join(__dirname, 'public/sessions-manager.html'), 'utf8');
-            content = content.replace(/\?v=APP_VERSION/g, `?v=${res.locals.appVersion || Date.now()}`);
-            res.send(content);
-        });
+        router.get('/sessions-manager', isAuthenticated, requirePermission('view_analytics'), HtmlRenderer.generate(path.join(__dirname, 'public/sessions-manager.html')));
 
-        // API de gestion (On la retire du plugin Analytics pour la mettre ici)
         router.delete('/api/analytics/sessions/:id', isAuthenticated, requirePermission('view_analytics'), (req, res) => controller.deleteSession(req, res));
-        
-        // Note: La vue utilise aussi /api/analytics/global, qui peut rester dans AnalyticsPlugin car c'est de la lecture de stats.
+
     }
 
     getManifest() {

@@ -2,6 +2,7 @@ const express = require('express');
 const path = require('path');
 const fs = require('fs');
 const requirePermission = require('../auth/rbac');
+const HtmlRenderer = require('../utils/HtmlRenderer');
 
 // ⚡ Importation des nouvelles classes utilitaires
 const ManifestBuilder = require('./classes/ManifestBuilder');
@@ -84,24 +85,9 @@ class RouterManager {
             next();
         });
 
-        // On va transformer les res.sendFile() en res.send() 
-        // pour remplacer à la volée la chaîne "?v=APP_VERSION" par le timestamp réel.
-        const renderHtml = (filePath) => {
-            return (req, res) => {
-                try {
-                    let content = fs.readFileSync(filePath, 'utf8');
-                    // Remplacement dynamique du tag de version
-                    content = content.replace(/\?v=APP_VERSION/g, `?v=${res.locals.appVersion}`);
-                    res.send(content);
-                } catch (e) {
-                    res.status(500).send("Erreur lors de la lecture du fichier HTML.");
-                }
-            };
-        };
-
         // Pages HTML "Core" avec injection de version
         // APPLICATION DU MIDDLEWARE : _redirectIfAuthenticated sur /login
-        this.router.get('/login', this._redirectIfAuthenticated, renderHtml(path.join(__dirname, '../../public/login.html')));
+        this.router.get('/login', this._redirectIfAuthenticated, HtmlRenderer.generate(path.join(__dirname, '../../public/login.html')));
 
         // Injection des modules de domaine isolés
         require('../auth/authRoutes')(this.router, this.context, this._isAuthenticated);

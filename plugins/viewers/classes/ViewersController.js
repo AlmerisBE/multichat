@@ -1,4 +1,5 @@
 const path = require('path');
+const HtmlRenderer = require('../../../core/utils/HtmlRenderer');
 
 class ViewersController {
     constructor(context) {
@@ -6,7 +7,7 @@ class ViewersController {
     }
 
     renderViewersPage(req, res) {
-        res.sendFile(path.join(__dirname, '../public/viewers.html'));
+        HtmlRenderer.serve(res, path.join(__dirname, '../public/viewers.html'));
     }
 }
 

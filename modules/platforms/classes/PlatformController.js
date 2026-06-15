@@ -12,11 +12,11 @@ class PlatformController {
         res.json(manifest);
     }
 
-    toggleOnAir(req, res) { 
+    toggleOnAir(req, res) {
         const state = this.context.onAirManager.getState(req.session.userId);
-        this.context.onAirManager.toggleState(req.session.userId, !state); 
+        this.context.onAirManager.toggleState(req.session.userId, !state);
         const finalState = this.context.onAirManager.getState(req.session.userId);
-        res.json({ success: true, isOnAir: finalState }); 
+        res.json({ success: true, isOnAir: finalState });
     }
 
     async togglePlatform(req, res) {
@@ -35,7 +35,7 @@ class PlatformController {
 
     getAuthUrl(req, res) {
         const inst = this.context.platforms.masterInstances.get(req.params.platform);
-        if (inst) res.redirect(inst.oauthManager.getAuthUrl()); 
+        if (inst) res.redirect(inst.oauthManager.getAuthUrl());
         else res.status(404).json({ error: "Invalide" });
     }
 
@@ -43,12 +43,12 @@ class PlatformController {
         try {
             const platform = req.params.platform;
             const userId = req.session.userId;
-            
+
             await this.db.deleteTokens(userId, platform);
-            
+
             const inst = this.context.platforms.masterInstances.get(platform);
             if (inst) inst.emit('oauth_force_disconnect', userId);
-            
+
             res.json({ success: true });
         } catch (err) {
             res.status(500).json({ error: err.message });

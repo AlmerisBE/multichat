@@ -1,7 +1,7 @@
 const express = require('express');
 const path = require('path');
-const fs = require('fs');
 const SecurityController = require('./classes/SecurityController');
+const HtmlRenderer = require('../../core/utils/HtmlRenderer');
 
 class SecurityModule {
     constructor(context) { this.context = context; }
@@ -10,11 +10,7 @@ class SecurityModule {
         const controller = new SecurityController(this.context);
         router.use('/assets/security', express.static(path.join(__dirname, 'public')));
 
-        router.get('/security', isAuthenticated, (req, res) => {
-            let content = fs.readFileSync(path.join(__dirname, 'public/security.html'), 'utf8');
-            content = content.replace(/\?v=APP_VERSION/g, `?v=${res.locals.appVersion || Date.now()}`);
-            res.send(content);
-        });
+        router.get('/security', isAuthenticated, HtmlRenderer.generate(path.join(__dirname, 'public/security.html')));
 
         router.get('/api/profile/security', isAuthenticated, (req, res) => controller.getSecurityStatus(req, res));
         router.put('/api/profile/password', isAuthenticated, (req, res) => controller.updatePassword(req, res));

@@ -1,6 +1,7 @@
 const BasePlugin = require('../../core/plugins/BasePlugin');
 const AnalyticsController = require('./classes/AnalyticsController');
 const AnalyticsDispatcher = require('./classes/AnalyticsDispatcher');
+const HtmlRenderer = require('../../core/utils/HtmlRenderer');
 const express = require('express');
 const path = require('path');
 
@@ -26,25 +27,14 @@ class AnalyticsPlugin extends BasePlugin {
         const controller = new AnalyticsController(this.context);
 
         router.use('/assets/analytics', express.static(path.join(__dirname, 'public')));
-        
-        const renderHtml = (fileName) => {
-            return (req, res) => {
-                const fs = require('fs');
-                try {
-                    let content = fs.readFileSync(path.join(__dirname, `public/${fileName}`), 'utf8');
-                    content = content.replace(/\?v=APP_VERSION/g, `?v=${res.locals.appVersion}`);
-                    res.send(content);
-                } catch (e) { res.status(500).send(`Erreur de chargement du module analytique : ${fileName}`); }
-            };
-        };
 
         // --- VUES ---
-        router.get('/analytics-sessions', isAuthenticated, requirePermission('view_analytics'), renderHtml('analytics-sessions.html'));
-        router.get('/analytics-time', isAuthenticated, requirePermission('view_analytics'), renderHtml('analytics-time.html'));
-        router.get('/analytics-retention', isAuthenticated, requirePermission('view_analytics'), renderHtml('analytics-retention.html'));
-        router.get('/analytics-velocity', isAuthenticated, requirePermission('view_analytics'), renderHtml('analytics-velocity.html'));
-        router.get('/analytics-conversion', isAuthenticated, requirePermission('view_analytics'), renderHtml('analytics-conversion.html'));
-        router.get('/analytics-bots', isAuthenticated, requirePermission('view_analytics'), renderHtml('analytics-bots.html'));
+        router.get('/analytics-sessions', isAuthenticated, requirePermission('view_analytics'), HtmlRenderer.generate(path.join(__dirname, 'public/analytics-sessions.html')));
+        router.get('/analytics-time', isAuthenticated, requirePermission('view_analytics'), HtmlRenderer.generate(path.join(__dirname, 'public/analytics-time.html')));
+        router.get('/analytics-retention', isAuthenticated, requirePermission('view_analytics'), HtmlRenderer.generate(path.join(__dirname, 'public/analytics-retention.html')));
+        router.get('/analytics-velocity', isAuthenticated, requirePermission('view_analytics'), HtmlRenderer.generate(path.join(__dirname, 'public/analytics-velocity.html')));
+        router.get('/analytics-conversion', isAuthenticated, requirePermission('view_analytics'), HtmlRenderer.generate(path.join(__dirname, 'public/analytics-conversion.html')));
+        router.get('/analytics-bots', isAuthenticated, requirePermission('view_analytics'), HtmlRenderer.generate(path.join(__dirname, 'public/analytics-bots.html')));
 
         // --- API REST ---
         router.get('/api/analytics/sessions', isAuthenticated, requirePermission('view_analytics'), (req, res) => controller.getSessions(req, res));

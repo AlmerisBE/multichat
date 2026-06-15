@@ -11,25 +11,28 @@ class PlayerPlugin extends BasePlugin {
     }
 
     registerRoutes(router, isAuthenticated, requirePermission) {
-        // On passe le dispatcher au contrôleur
         const controller = new PlayerController(this.context, this.dispatcher);
+        const HtmlRenderer = require('../../core/utils/HtmlRenderer'); // ⚡ Import ajouté
 
         router.use('/assets/player', express.static(path.join(__dirname, 'public')));
-        
+
         // --- 🔒 Vues ---
-        router.get('/player-admin', isAuthenticated, requirePermission('basic_features'), (req, res) => res.sendFile(path.join(__dirname, 'public/player-admin.html')));
+        // ⚡ Remplacement pour l'interface d'administration
+        router.get('/player-admin', isAuthenticated, requirePermission('basic_features'), HtmlRenderer.generate(path.join(__dirname, 'public/player-admin.html')));
+
         router.get('/widget/player/:uuid', async (req, res) => {
             const config = await this.context.db.getPlayerConfigByUuid(req.params.uuid);
             if (!config) return res.status(404).send("Invalide.");
-            res.sendFile(path.join(__dirname, 'public/player.html'));
+            // ⚡ Remplacement pour le widget OBS
+            HtmlRenderer.serve(res, path.join(__dirname, 'public/player.html'));
         });
 
-        // --- 🔒 API REST ---
+        // --- 🔒 API REST (Inchangé) ---
         router.get('/api/players', isAuthenticated, requirePermission('basic_features'), (req, res) => controller.getPlayers(req, res));
         router.post('/api/players', isAuthenticated, requirePermission('basic_features'), (req, res) => controller.createPlayer(req, res));
         router.delete('/api/players/:id', isAuthenticated, requirePermission('basic_features'), (req, res) => controller.deletePlayer(req, res));
 
-        // --- 🌐 OBS Public API ---
+        // --- 🌐 OBS Public API (Inchangé) ---
         router.get('/api/widget/media/:uuid', (req, res) => controller.getWidgetMedia(req, res));
         router.post('/api/widget/track/:uuid', express.json(), (req, res) => controller.trackMedia(req, res));
     }

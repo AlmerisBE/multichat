@@ -1,4 +1,5 @@
 const path = require('path');
+const HtmlRenderer = require('../../../core/utils/HtmlRenderer');
 
 class ActivityController {
     constructor(context) {
@@ -6,7 +7,7 @@ class ActivityController {
     }
 
     renderActivityPage(req, res) {
-        res.sendFile(path.join(__dirname, '../public/activity.html'));
+        HtmlRenderer.serve(res, path.join(__dirname, '../public/activity.html'));
     }
 }
 
