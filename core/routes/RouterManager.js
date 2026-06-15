@@ -8,7 +8,7 @@ class RouterManager {
         this.context = context;
         this.router = express.Router();
         this._setupCoreRoutes();
-        
+
         // Injection des routes des modules et plugins
         this.context.moduleManager.registerRoutes(this.router, this._isAuthenticated, requirePermission);
         this.context.pluginManager.registerRoutes(this.router, this._isAuthenticated, requirePermission);
@@ -29,19 +29,18 @@ class RouterManager {
 
     _setupCoreRoutes() {
         // On génère un timestamp unique à chaque démarrage du serveur
-        const APP_VERSION = Date.now(); 
+        const APP_VERSION = Date.now();
 
         // Fournit le manifeste UI global (Core + Plugins) au Front-end
         this.router.get('/api/app/manifest', this._isAuthenticated, (req, res) => {
             // Seules les routes statiques incontournables restent ici
             const uiManifest = [
-                { id: 'home', name: 'Accueil', icon: '🏠', path: '/home', hideCard: true, category: 'root', order: 1 },
                 { id: 'logout', name: 'Déconnexion', icon: '🚪', path: '#', hideCard: true, category: 'Mon compte', order: 3 }
             ];
 
             // FUSION MAGIQUE : On récupère les manifestes des Modules ET des Plugins
             const allExtensions = [
-                ...this.context.moduleManager.modules, 
+                ...this.context.moduleManager.modules,
                 ...this.context.pluginManager.plugins
             ];
 
@@ -154,7 +153,6 @@ class RouterManager {
         // Pages HTML "Core" avec injection de version
         // APPLICATION DU MIDDLEWARE : _redirectIfAuthenticated sur /login
         this.router.get('/login', this._redirectIfAuthenticated, renderHtml(path.join(__dirname, '../../public/login.html')));
-        this.router.get('/home', this._isAuthenticated, renderHtml(path.join(__dirname, '../../public/index.html')));
 
         // Injection des modules de domaine isolés
         require('../auth/authRoutes')(this.router, this.context, this._isAuthenticated);

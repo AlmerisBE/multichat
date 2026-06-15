@@ -1,0 +1,28 @@
+{
+    "home": {
+        "bar_title": "Management Console & Stream Supervision",
+        "desc_chat": "Aggregate and view all live chat messages from your connected platforms in real time.",
+        "desc_viewers": "Monitor active viewer counts and analyze interaction levels across all streams.",
+        "desc_activity": "Track subscriptions, channel point redemptions, alerts, and live stream events instantly.",
+        "desc_player_admin": "Dynamically manage and distribute your media clips and scenes into your OBS widgets.",
+        "desc_analytics": "Analyze the performance of your past broadcasts (viewers, retention, chat velocity).",
+        "desc_platforms": "Link or disconnect your Twitch and YouTube streaming accounts and enable GDPR compliance.",
+        "desc_admin": "List of accounts registered on the platform. Personal contact details are partially hidden.",
+        "desc_superadmin": "Check the boxes to modify user privileges in real time.",
+        "desc_profile_info": "Manage your personal information and your public avatar.",
+        "desc_security": "Configure your password and Two-Factor Authentication (2FA).",
+        "action_open": "Open Feed",
+        "action_manage": "Manage",
+        "action_reports": "View Reports",
+        "action_keys": "Manage Keys",
+        "action_view": "View",
+        "desc_analytics_sessions": "Analyze live viewer evolution, KPIs, and engagement rate for each past broadcast session.",
+        "desc_analytics_time": "View your streams global mapping matrix to target your best time slots.",
+        "desc_analytics_retention": "Identify the high and low points of your streams by measuring viewer attrition and return rates.",
+        "desc_analytics_velocity": "Assess the real dynamism of your community by calculating the frequency and type of messages per active viewer.",
+        "desc_analytics_conversion": "Cross-reference your audience data with your revenue (Subs, Cheers) to identify your most profitable games and segments.",
+        "action_analyze": "Analyze",
+        "desc_sessions_manager": "Manage your stream session history and purge erroneous data or unnecessary tests.",
+        "action_manage_data": "Manage Data"
+    }
+}
