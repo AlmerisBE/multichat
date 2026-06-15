@@ -6,7 +6,7 @@ const OUTPUT_FILE = path.join(__dirname, '../app_snapshot.txt');
 const ROOT_DIR = path.join(__dirname, '../');
 
 // Liste des dossiers et fichiers à ignorer absolument pour éviter de polluer le fichier
-const EXCLUDE_DIRS = ['node_modules', '.git', 'data', 'scripts'];
+const EXCLUDE_DIRS = ['node_modules', '.git', 'data', 'scripts', '__tests__', 'coverage'];
 const EXCLUDE_FILES = ['app_snapshot.txt', 'package-lock.json', '.env'];
 const ALLOWED_EXTENSIONS = ['.js', '.json', '.html', '.css'];
 
@@ -38,17 +38,17 @@ function scanAndConcatenate(currentDir, stream) {
             if (!ALLOWED_EXTENSIONS.includes(ext)) continue;
 
             console.log(`📂 Concaténation de : ${relativePath}`);
-            
+
             // Écriture d'un séparateur visuel clair pour l'analyse du code
             stream.write(`\n========================================================================\n`);
             stream.write(`📄 FICHIER : ${relativePath}\n`);
             stream.write(`========================================================================\n\n`);
-            
+
             // Lecture et injection du contenu
             const content = fs.readFileSync(fullPath, 'utf8');
             stream.write(content);
             stream.write(`\n`);
-            
+
             totalFilesBundled++;
         }
     }
@@ -56,7 +56,7 @@ function scanAndConcatenate(currentDir, stream) {
 
 function generateBundle() {
     console.log(`🚀 Début de la génération de l'instantané du code...`);
-    
+
     // Nettoyage de l'ancien snapshot s'il existe
     if (fs.existsSync(OUTPUT_FILE)) {
         fs.unlinkSync(OUTPUT_FILE);
@@ -70,7 +70,7 @@ function generateBundle() {
         writeStream.write(`💻 ALMERIS MULTICHAT - SNAPSHOT COMPLET DU CODE\n`);
         writeStream.write(`📅 Généré le : ${new Date().toLocaleString()}\n`);
         writeStream.write(`========================================================================\n\n`);
-        
+
         scanAndConcatenate(ROOT_DIR, writeStream);
         writeStream.end();
     });

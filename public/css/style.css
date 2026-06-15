@@ -10,24 +10,28 @@
     font-weight: 400;
     src: url('/fonts/ubuntu-regular.woff2') format('woff2');
 }
+
 @font-face {
     font-family: 'Ubuntu';
     font-style: italic;
     font-weight: 400;
     src: url('/fonts/ubuntu-italic.woff2') format('woff2');
 }
+
 @font-face {
     font-family: 'Ubuntu';
     font-style: normal;
     font-weight: 700;
     src: url('/fonts/ubuntu-bold.woff2') format('woff2');
 }
+
 @font-face {
     font-family: 'Exo';
     font-style: normal;
     font-weight: 600;
     src: url('/fonts/exo-600.woff2') format('woff2');
 }
+
 @font-face {
     font-family: 'Exo';
     font-style: normal;
@@ -36,18 +40,22 @@
 }
 
 :root {
-    --almeris-dark: #2e0a37;       /* Fond principal */
-    --almeris-medium: #521262;     /* Sidebar & Cartes */
-    --almeris-light: #761a8d;      /* Survol des boutons */
-    --almeris-bright: #9a22b8;     /* Accents primaires */
-    
+    --almeris-dark: #2e0a37;
+    /* Fond principal */
+    --almeris-medium: #521262;
+    /* Sidebar & Cartes */
+    --almeris-light: #761a8d;
+    /* Survol des boutons */
+    --almeris-bright: #9a22b8;
+    /* Accents primaires */
+
     --text-pure: #ffffff;
     --text-muted: #e6e6e6;
     --border-subtle: rgba(255, 255, 255, 0.1);
-    
+
     /* Couleur générique pour les actions destructrices/erreurs */
     --color-danger: #e62117;
-    
+
     --sidebar-width: 240px;
 }
 
@@ -64,7 +72,7 @@ body {
     width: 100vw;
     overflow: hidden;
     -webkit-font-smoothing: antialiased;
-    display: flex; 
+    display: flex;
 }
 
 /* Zone de contenu principale décalée à droite de la Sidebar */
@@ -84,7 +92,12 @@ body {
     width: 100%;
 }
 
-h1, h2, h3, h4, h5, h6 {
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
     font-family: 'Exo', sans-serif;
     font-weight: 800;
     color: var(--text-pure);
@@ -98,12 +111,26 @@ h1 {
     margin-bottom: 5px;
 }
 
-.hidden { display: none !important; }
+.hidden {
+    display: none !important;
+}
 
 /* Scrollbars */
-.viewer-list::-webkit-scrollbar, .chat-messages::-webkit-scrollbar { width: 6px; }
-.viewer-list::-webkit-scrollbar-track, .chat-messages::-webkit-scrollbar-track { background: rgba(0, 0, 0, 0.1); }
-.viewer-list::-webkit-scrollbar-thumb, .chat-messages::-webkit-scrollbar-thumb { background: var(--almeris-bright); border-radius: 3px; }
+.viewer-list::-webkit-scrollbar,
+.chat-messages::-webkit-scrollbar {
+    width: 6px;
+}
+
+.viewer-list::-webkit-scrollbar-track,
+.chat-messages::-webkit-scrollbar-track {
+    background: rgba(0, 0, 0, 0.1);
+}
+
+.viewer-list::-webkit-scrollbar-thumb,
+.chat-messages::-webkit-scrollbar-thumb {
+    background: var(--almeris-bright);
+    border-radius: 3px;
+}
 
 /* ==========================================================================
    🎛️ 3. COMPOSANTS INTERFACES LATÉRAUX (Sidebar Verticale)
@@ -124,11 +151,17 @@ h1 {
     box-shadow: 4px 0 15px rgba(0, 0, 0, 0.15);
     overflow-y: auto;
 }
+/* Scrollbars */
+#navbar-placeholder::-webkit-scrollbar, .viewer-list::-webkit-scrollbar, .chat-messages::-webkit-scrollbar { width: 6px; }
+#navbar-placeholder::-webkit-scrollbar-track, .viewer-list::-webkit-scrollbar-track, .chat-messages::-webkit-scrollbar-track { background: rgba(0, 0, 0, 0.1); }
+#navbar-placeholder::-webkit-scrollbar-thumb, .viewer-list::-webkit-scrollbar-thumb, .chat-messages::-webkit-scrollbar-thumb { background: var(--almeris-bright); border-radius: 3px; }
 
 /* Titre de l'application ancré en haut de la Sidebar */
 .sidebar-brand {
-    display: block; /* ⚡ Permet au lien de prendre toute la largeur */
-    text-decoration: none; /* ⚡ Retire le soulignement du lien */
+    display: block;
+    /* ⚡ Permet au lien de prendre toute la largeur */
+    text-decoration: none;
+    /* ⚡ Retire le soulignement du lien */
     font-family: 'Exo', sans-serif;
     font-weight: 800;
     font-size: 1.6rem;
@@ -182,7 +215,8 @@ h1 {
     align-items: center;
     border-radius: 6px;
     transition: all 0.2s ease;
-    user-select: none; /* Empêche la sélection du texte au double-clic */
+    user-select: none;
+    /* Empêche la sélection du texte au double-clic */
 }
 
 .nav-category-header:hover {
@@ -217,7 +251,8 @@ h1 {
 
 /* Ouverture fluide */
 .nav-category-content.open {
-    max-height: 500px; /* Valeur suffisamment grande pour révéler tous les liens */
+    max-height: 500px;
+    /* Valeur suffisamment grande pour révéler tous les liens */
     transition: max-height 0.4s ease-in;
 }
 
@@ -238,7 +273,7 @@ h1 {
 /* Éléments de structure restants inchangés */
 .stats-bar {
     background: var(--almeris-medium);
-    padding: 14px 18px; 
+    padding: 14px 18px;
     border-radius: 8px;
     margin-bottom: 25px;
     font-size: 1.1rem;
@@ -446,13 +481,13 @@ h1 {
     margin-bottom: 4px;
 }
 
-.msg-author { 
-    font-weight: 700; 
+.msg-author {
+    font-weight: 700;
 }
 
-.msg-text { 
-    color: var(--text-pure); 
-    word-break: break-word; 
+.msg-text {
+    color: var(--text-pure);
+    word-break: break-word;
 }
 
 /* ==========================================================================
@@ -460,8 +495,10 @@ h1 {
    ========================================================================== */
 
 body.obs-mode {
-    display: block;                  /* Désactive la Sidebar Flexbox pour maximiser l'espace OBS */
-    padding: 10px !important;        /* Marges ultra-réduites pour les petits docks */
+    display: block;
+    /* Désactive la Sidebar Flexbox pour maximiser l'espace OBS */
+    padding: 10px !important;
+    /* Marges ultra-réduites pour les petits docks */
     height: 100vh;
     box-sizing: border-box;
     overflow: hidden;
@@ -474,8 +511,8 @@ body.obs-mode.page-chat {
 
 /* ⚡ EFFACEMENT PHYSIQUE ET STRICT DE LA SIDEBAR SUR OBS */
 body.obs-mode #navbar-placeholder,
-body.obs-mode .nav-menu { 
-    display: none !important; 
+body.obs-mode .nav-menu {
+    display: none !important;
 }
 
 /* Redimensionnement fluide de la zone principale */
@@ -518,19 +555,41 @@ body.obs-mode .platform-badge {
    🌀 10. ANIMATIONS ET KEYFRAMES SÉCURISÉES
    ========================================================================== */
 @keyframes pulseOnAir {
-    0% { opacity: 0.6; }
-    50% { opacity: 1; }
-    100% { opacity: 0.6; }
+    0% {
+        opacity: 0.6;
+    }
+
+    50% {
+        opacity: 1;
+    }
+
+    100% {
+        opacity: 0.6;
+    }
 }
 
 @keyframes highlightPop {
-    0% { opacity: 0; transform: scale(0.95) translateY(8px); }
-    100% { opacity: 1; transform: scale(1) translateY(0); }
+    0% {
+        opacity: 0;
+        transform: scale(0.95) translateY(8px);
+    }
+
+    100% {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+    }
 }
 
 @keyframes slideIn {
-    from { opacity: 0; transform: translateY(-10px); }
-    to { opacity: 1; transform: translateY(0); }
+    from {
+        opacity: 0;
+        transform: translateY(-10px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
 }
 
 /* ==========================================================================
@@ -541,7 +600,8 @@ body.obs-mode .platform-badge {
    ========================================================================== */
 .login-body {
     display: flex;
-    flex-direction: column; /* ⚡ Aligne le header et le contenu verticalement */
+    flex-direction: column;
+    /* ⚡ Aligne le header et le contenu verticalement */
     min-height: 100vh;
     margin: 0;
     padding: 0;
@@ -717,8 +777,15 @@ body.obs-mode .platform-badge {
 }
 
 @keyframes loginFadeIn {
-    0% { opacity: 0; transform: translateY(20px); }
-    100% { opacity: 1; transform: translateY(0); }
+    0% {
+        opacity: 0;
+        transform: translateY(20px);
+    }
+
+    100% {
+        opacity: 1;
+        transform: translateY(0);
+    }
 }
 
 /* ==========================================================================
@@ -753,6 +820,7 @@ body.obs-mode .platform-badge {
 .focal-toast.toast-error {
     border-left: 5px solid #ff4d4d;
 }
+
 .focal-toast.toast-error i {
     color: #ff4d4d;
     font-size: 1.2rem;
@@ -761,6 +829,7 @@ body.obs-mode .platform-badge {
 .focal-toast.toast-success {
     border-left: 5px solid #00ffcc;
 }
+
 .focal-toast.toast-success i {
     color: #00ffcc;
     font-size: 1.2rem;
@@ -785,10 +854,15 @@ body.obs-mode .platform-badge {
     cursor: pointer;
     z-index: 100;
     transition: all 0.2s ease;
-    opacity: 0.3; /* Discret par défaut pour ne pas gêner sur OBS */
+    opacity: 0.3;
+    /* Discret par défaut pour ne pas gêner sur OBS */
 }
 
-.chat-container { position: relative; } /* Nécessaire pour ancrer le bouton */
+.chat-container {
+    position: relative;
+}
+
+/* Nécessaire pour ancrer le bouton */
 
 .chat-container:hover .floating-settings-btn,
 .floating-settings-btn:hover {
@@ -812,7 +886,7 @@ body.obs-mode .platform-badge {
     padding: 15px;
     width: 250px;
     z-index: 101;
-    box-shadow: 0 10px 30px rgba(0,0,0,0.6);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
     backdrop-filter: blur(10px);
     transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
     transform-origin: top right;
@@ -848,9 +922,13 @@ body.obs-mode .platform-badge {
     padding: 0;
 }
 
-.btn-close-settings:hover { color: #ff4d4d; }
+.btn-close-settings:hover {
+    color: #ff4d4d;
+}
 
-.setting-row { margin-bottom: 15px; }
+.setting-row {
+    margin-bottom: 15px;
+}
 
 .setting-row label {
     display: block;
@@ -890,21 +968,27 @@ body.obs-mode .platform-badge {
 
 /* --- MODIFICATEURS DYNAMIQUES DU CHAT --- */
 .chat-messages {
-    --chat-font-size: 16px; /* Modifié par le JS */
+    --chat-font-size: 16px;
+    /* Modifié par le JS */
 }
 
-.message-item { font-size: var(--chat-font-size); }
+.message-item {
+    font-size: var(--chat-font-size);
+}
 
 .msg-time {
     font-size: 0.75em;
     color: rgba(255, 255, 255, 0.4);
     margin-right: 6px;
     font-family: 'Ubuntu', monospace;
-    display: none; /* Masqué par défaut */
+    display: none;
+    /* Masqué par défaut */
 }
 
 /* Classes de bascule gérées par le JS */
-.chat-messages.show-timestamps .msg-time { display: inline-block; }
+.chat-messages.show-timestamps .msg-time {
+    display: inline-block;
+}
 
 /* ==========================================================================
    🔑 14. MODULE : GESTION DES INTÉGRATIONS API (/platforms)
@@ -1017,7 +1101,7 @@ body.obs-mode .platform-badge {
 
 .btn-disconnect:hover {
     background: rgba(230, 33, 23, 0.2);
-    border-color: var(--color-danger); 
+    border-color: var(--color-danger);
 }
 
 /* Le Switch iOS-like pour le respect du RGPD */
@@ -1106,10 +1190,12 @@ input:disabled+.slider {
    🌐 18. ACTIONS FIXES ET SÉLECTEUR DE LANGUE (i18n)
    ========================================================================== */
 .sidebar-bottom-actions {
-    margin-top: auto; /* ⚡ Pousse tout ce bloc tout en bas de la barre latérale */
+    margin-top: auto;
+    /* ⚡ Pousse tout ce bloc tout en bas de la barre latérale */
     display: flex;
     flex-direction: column;
     gap: 15px;
+    flex-shrink: 0;
 }
 
 .lang-selector-container {
@@ -1173,7 +1259,11 @@ input:disabled+.slider {
     letter-spacing: 1px;
 }
 
-.landing-nav-actions { display: flex; gap: 15px; align-items: center; }
+.landing-nav-actions {
+    display: flex;
+    gap: 15px;
+    align-items: center;
+}
 
 .landing-hero {
     flex: 1;
@@ -1242,9 +1332,33 @@ input:disabled+.slider {
     transition: transform 0.3s ease;
 }
 
-.landing-feature-card:hover { transform: translateY(-5px); border-color: rgba(0, 255, 204, 0.4); }
-.landing-feature-card i { font-size: 2.5rem; color: #00ffcc; margin-bottom: 20px; display: inline-block; }
-.landing-feature-card h3 { font-size: 1.3rem; margin-bottom: 15px; }
-.landing-feature-card p { font-size: 0.95rem; color: var(--text-muted); line-height: 1.5; }
+.landing-feature-card:hover {
+    transform: translateY(-5px);
+    border-color: rgba(0, 255, 204, 0.4);
+}
 
-.landing-footer { text-align: center; padding: 30px; font-size: 0.85rem; color: rgba(255, 255, 255, 0.3); border-top: 1px solid var(--border-subtle); }
+.landing-feature-card i {
+    font-size: 2.5rem;
+    color: #00ffcc;
+    margin-bottom: 20px;
+    display: inline-block;
+}
+
+.landing-feature-card h3 {
+    font-size: 1.3rem;
+    margin-bottom: 15px;
+}
+
+.landing-feature-card p {
+    font-size: 0.95rem;
+    color: var(--text-muted);
+    line-height: 1.5;
+}
+
+.landing-footer {
+    text-align: center;
+    padding: 30px;
+    font-size: 0.85rem;
+    color: rgba(255, 255, 255, 0.3);
+    border-top: 1px solid var(--border-subtle);
+}
