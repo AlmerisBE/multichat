@@ -23,9 +23,9 @@ document.addEventListener('DOMContentLoaded', async () => {
             if (item.id === 'player-admin' || item.id === 'platforms') actionBtnText = appCore.i18n.t('home.action_manage');
             if (item.id === 'analytics_sessions' || item.id === 'analytics_time') actionBtnText = appCore.i18n.t('home.action_reports');
             if (item.id === 'admin' || item.id === 'superadmin') actionBtnText = appCore.i18n.t('home.action_view');
-            // ⚡ Le nouveau texte pour les rapports avancés
             if (item.id === 'analytics_retention' || item.id === 'analytics_velocity' || item.id === 'analytics_conversion') actionBtnText = appCore.i18n.t('home.action_analyze');
-
+            if (item.id === 'sessions_manager') actionBtnText = appCore.i18n.t('home.action_manage_data');
+            
             card.querySelector('.card-title').textContent = `${item.icon} ${appCore.i18n.t(linkKey)}`;
             card.querySelector('.card-desc').textContent = appCore.i18n.t(descKey);
             card.querySelector('.card-action').textContent = actionBtnText;
