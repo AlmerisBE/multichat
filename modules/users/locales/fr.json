@@ -1,0 +1,20 @@
+{
+  "admin": {
+    "bar_title": "Modération & Gestion des Comptes",
+    "title": "👥 Annuaire des Utilisateurs",
+    "description": "Liste des comptes inscrits sur la plateforme. Conformément au RGPD, les données personnelles de contact sont partiellement masquées pour les administrateurs de rang inférieur.",
+    "th_id": "Identifiant",
+    "th_contact": "Contact",
+    "th_role": "Rôle",
+    "th_date": "Inscription",
+    "th_status": "Statut",
+    "th_actions": "Actions",
+    "status_banned": "Banni",
+    "status_active": "Actif",
+    "action_untouchable": "Intouchable",
+    "action_rehabilitate": "Réhabiliter",
+    "action_ban": "Bannir",
+    "confirm_ban": "Voulez-vous vraiment bannir cet utilisateur ? Ses flux seront coupés.",
+    "not_provided": "Non renseigné"
+  }
+}

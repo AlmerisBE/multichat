@@ -1,0 +1,20 @@
+{
+  "admin": {
+    "bar_title": "Account Management & Moderation",
+    "title": "👥 User Directory",
+    "description": "List of accounts registered on the platform. In compliance with GDPR, personal contact details are partially hidden for lower-ranking administrators.",
+    "th_id": "Identifier",
+    "th_contact": "Contact",
+    "th_role": "Role",
+    "th_date": "Registered On",
+    "th_status": "Status",
+    "th_actions": "Actions",
+    "status_banned": "Banned",
+    "status_active": "Active",
+    "action_untouchable": "Untouchable",
+    "action_rehabilitate": "Rehabilitate",
+    "action_ban": "Ban",
+    "confirm_ban": "Are you sure you want to ban this user? Their streams will be instantly cut off.",
+    "not_provided": "Not provided"
+  }
+}

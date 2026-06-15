@@ -1,0 +1,18 @@
+{
+  "platforms": {
+    "bar_title": "Gestion des Autorisations API & Liaisons de Flux",
+    "description": "Activez la connexion à l'API pour autoriser Focal à récupérer les alertes et les messages du tchat en direct de cette plateforme.",
+    "toggle_label": "Activer la scrutation",
+    "status_connected": "Associé",
+    "status_disconnected": "Inactif",
+    "btn_connect": "Associer mon compte",
+    "btn_refresh": "Actualiser la liaison",
+    "btn_remove": "Retirer",
+    "confirm_remove": "Êtes-vous sûr de vouloir déconnecter et oublier Focal sur {platform} ?",
+    "toast_remove_success": "Liaison {platform} supprimée.",
+    "toast_connect_success": "Liaison {platform} actualisée avec succès !",
+    "oauth_success_title": "🔑 Liaison {platform} Réussie !",
+    "oauth_success_desc": "Vos clés de chiffrement et vos jetons d'accès ont été synchronisés de manière étanche avec votre profil utilisateur.",
+    "oauth_success_loader": "Actualisation de la console et fermeture..."
+  }
+}

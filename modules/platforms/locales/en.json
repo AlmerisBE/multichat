@@ -1,0 +1,18 @@
+{
+  "platforms": {
+    "bar_title": "API Permissions & Stream Linking Management",
+    "description": "Enable API connection to allow Focal to fetch live chat alerts and messages from this platform.",
+    "toggle_label": "Enable polling",
+    "status_connected": "Linked",
+    "status_disconnected": "Inactive",
+    "btn_connect": "Link my account",
+    "btn_refresh": "Refresh link",
+    "btn_remove": "Remove",
+    "confirm_remove": "Are you sure you want to disconnect and unmitigate Focal from {platform}?",
+    "toast_remove_success": "{platform} link removed.",
+    "toast_connect_success": "{platform} link updated successfully!",
+    "oauth_success_title": "🔑 {platform} Link Successful!",
+    "oauth_success_desc": "Your encryption keys and access tokens have been securely synchronized with your user profile.",
+    "oauth_success_loader": "Refreshing console and closing..."
+  }
+}

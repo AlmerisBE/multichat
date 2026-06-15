@@ -1,0 +1,13 @@
+{
+  "profile": {
+    "bar_title": "Paramètres du profil",
+    "title": "👤 Informations Personnelles",
+    "avatar_label": "Avatar (Image)",
+    "firstname_label": "Prénom",
+    "lastname_label": "Nom",
+    "email_label": "Adresse Email",
+    "phone_label": "Téléphone",
+    "btn_submit": "Enregistrer les modifications",
+    "toast_email_pending": "Profil mis à jour ! Un email de validation a été envoyé à votre nouvelle adresse (valable 1 heure)."
+  }
+}

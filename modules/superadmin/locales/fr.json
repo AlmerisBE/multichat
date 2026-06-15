@@ -1,0 +1,14 @@
+{
+  "superadmin": {
+    "bar_title": "Console Super-Administrateur — Contrôle d'accès RBAC",
+    "matrix_title": "🛡️ Matrice des Rôles et Autorisations",
+    "matrix_desc": "Cochez les cases pour modifier en temps réel les privilèges des utilisateurs. Le rôle système \"super-admin\" ne peut être altéré.",
+    "th_role": "Rôle",
+    "th_view_users": "Voir Utilisateurs",
+    "th_ban_users": "Bannir",
+    "th_actions": "Actions",
+    "btn_save": "Sauvegarder",
+    "action_untouchable": "Inviolable",
+    "badge_system": "Système"
+  }
+}

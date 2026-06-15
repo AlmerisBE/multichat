@@ -1,0 +1,14 @@
+{
+  "superadmin": {
+    "bar_title": "Super-Administrator Console — RBAC Access Control",
+    "matrix_title": "🛡️ Roles & Permissions Matrix",
+    "matrix_desc": "Check the boxes to modify user privileges in real time. The 'super-admin' system role cannot be altered.",
+    "th_role": "Role",
+    "th_view_users": "View Users",
+    "th_ban_users": "Ban Users",
+    "th_actions": "Actions",
+    "btn_save": "Save",
+    "action_untouchable": "Untouchable",
+    "badge_system": "System"
+  }
+}
