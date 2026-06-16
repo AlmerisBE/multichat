@@ -83,6 +83,8 @@
         const previewMsg = document.getElementById('preview-msg');
         let currentSettings = { font_size: 24, bg_opacity: 0.6, chat_timeout: 15 };
 
+        let previewTimeout = null; // ⚡ Nouveau chronomètre pour la prévisualisation
+
         // --- GESTION DU LIVE PREVIEW (Studio d'édition) ---
         function applySettings(settings) {
             currentSettings = {
@@ -93,8 +95,27 @@
 
             // Appliquer instantanément au message de test
             if (previewMsg) {
+                // 1. On annule l'ancienne disparition si l'utilisateur change encore un réglage
+                if (previewTimeout) clearTimeout(previewTimeout);
+
+                // 2. On force la réapparition au cas où il était déjà caché
+                previewMsg.style.transition = 'none'; // Coupe l'animation pour un retour instantané
+                previewMsg.style.opacity = '1';
+
+                // 3. On applique les styles visuels
                 previewMsg.style.fontSize = currentSettings.font_size + 'px';
                 previewMsg.style.backgroundColor = `rgba(0, 0, 0, ${currentSettings.bg_opacity})`;
+
+                // 4. On relance le chrono de disparition avec la bonne durée
+                if (currentSettings.chat_timeout > 0) {
+                    // On remet la transition CSS pour un fondu en douceur
+                    setTimeout(() => previewMsg.style.transition = 'opacity 0.5s ease', 50);
+
+                    previewTimeout = setTimeout(() => {
+                        previewMsg.style.opacity = '0';
+                        // ⚡ On ne fait PAS de .remove() ici pour pouvoir le réafficher au prochain réglage !
+                    }, currentSettings.chat_timeout * 1000);
+                }
             }
         }
 
