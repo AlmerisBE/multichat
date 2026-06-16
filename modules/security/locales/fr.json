@@ -17,6 +17,12 @@
     "setup_manual_key": "Ou saisissez cette clé manuellement :",
     "setup_step_2": "2. Entrez le code à 6 chiffres pour valider :",
     "setup_token_placeholder": "000000",
-    "btn_enable_totp": "Activer définitivement"
+    "btn_enable_totp": "Activer définitivement",
+    "widget_key_title": "🔑 Clé de diffusion OBS",
+    "widget_key_desc": "Cette clé sécurise l'accès externe à vos widgets. Ne la montrez jamais en direct.",
+    "btn_reveal": "Afficher / Masquer",
+    "btn_copy": "Copier la clé",
+    "btn_regenerate": "Générer une nouvelle clé",
+    "confirm_regenerate": "Attention : Tous vos widgets OBS actuels cesseront immédiatement de fonctionner dans votre logiciel. Voulez-vous vraiment générer une nouvelle clé ?"
   }
 }

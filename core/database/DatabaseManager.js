@@ -370,6 +370,30 @@ class DatabaseManager {
         });
     }
 
+    /**
+     * Récupère ou génère la clé sécurisée de l'utilisateur pour les widgets OBS
+     */
+    async getOrGenerateWidgetKey(userId) {
+        let user = await this.get(`SELECT widget_key FROM users WHERE id = ?`, [userId]);
+
+        if (user && user.widget_key) return user.widget_key;
+
+        const crypto = require('crypto');
+        const newKey = crypto.randomBytes(24).toString('hex');
+        await this.run(`UPDATE users SET widget_key = ? WHERE id = ?`, [newKey, userId]);
+        return newKey;
+    }
+
+    /**
+     * Génère une nouvelle clé (révocation de l'ancienne)
+     */
+    async regenerateWidgetKey(userId) {
+        const crypto = require('crypto');
+        const newKey = crypto.randomBytes(24).toString('hex');
+        await this.run(`UPDATE users SET widget_key = ? WHERE id = ?`, [newKey, userId]);
+        return newKey;
+    }
+
     // ==========================================================================
     // 🔏 GESTION DES JETONS OAUTH ET COUCHE D'ACTIVATION DES MODULES
     // ==========================================================================

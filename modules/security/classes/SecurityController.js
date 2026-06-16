@@ -20,7 +20,7 @@ class SecurityController {
             const user = await this.db.getUserByIdForAuth(req.session.userId);
             const match = await bcrypt.compare(req.body.currentPassword, user.password_hash);
             if (!match) return res.status(401).json({ error: "Mot de passe actuel incorrect." });
-            
+
             const newHash = await bcrypt.hash(req.body.newPassword, 12);
             await this.db.updateUserPassword(req.session.userId, newHash);
             res.json({ success: true });
@@ -36,7 +36,7 @@ class SecurityController {
             await this.db.updateTOTP(req.session.userId, secret, 0);
 
             const otpauth = generateURI({ issuer: 'Focal', label: user.username, secret });
-            const qrCodeImage = await qrcode.toDataURL(otpauth); 
+            const qrCodeImage = await qrcode.toDataURL(otpauth);
             res.json({ secret, qrCodeImage });
         } catch (e) { res.status(500).json({ error: e.message }); }
     }
@@ -60,6 +60,20 @@ class SecurityController {
         try {
             await this.db.updateTOTP(req.session.userId, null, 0);
             res.json({ success: true });
+        } catch (e) { res.status(500).json({ error: e.message }); }
+    }
+
+    async getWidgetKey(req, res) {
+        try {
+            const key = await this.db.getOrGenerateWidgetKey(req.session.userId);
+            res.json({ key });
+        } catch (e) { res.status(500).json({ error: e.message }); }
+    }
+
+    async regenerateWidgetKey(req, res) {
+        try {
+            const newKey = await this.db.regenerateWidgetKey(req.session.userId);
+            res.json({ success: true, key: newKey });
         } catch (e) { res.status(500).json({ error: e.message }); }
     }
 }

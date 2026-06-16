@@ -17,6 +17,12 @@
     "setup_manual_key": "Or enter this key manually:",
     "setup_step_2": "2. Enter the 6-digit code to validate:",
     "setup_token_placeholder": "000000",
-    "btn_enable_totp": "Enable Permanently"
+    "btn_enable_totp": "Enable Permanently",
+    "widget_key_title": "🔑 OBS Broadcast Key",
+    "widget_key_desc": "This key secures external access to your widgets. Never show it on stream.",
+    "btn_reveal": "Reveal / Hide",
+    "btn_copy": "Copy Key",
+    "btn_regenerate": "Generate New Key",
+    "confirm_regenerate": "Warning: All your current OBS widgets will instantly stop working in your broadcasting software. Do you really want to generate a new key?"
   }
 }
