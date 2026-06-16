@@ -151,7 +151,9 @@ document.addEventListener('DOMContentLoaded', async () => {
                 });
             }
 
-            if (field.description) wrapper.innerHTML += `<div style="font-size:0.75rem; color:rgba(255,255,255,0.4); margin-top:5px;">${field.description}</div>`;
+            if (field.description) {
+                wrapper.insertAdjacentHTML('beforeend', `<div style="font-size:0.75rem; color:rgba(255,255,255,0.4); margin-top:5px;">${field.description}</div>`);
+            }
 
             fieldsContainer.appendChild(wrapper);
         });
@@ -169,17 +171,6 @@ document.addEventListener('DOMContentLoaded', async () => {
             else throw new Error("Erreur de sauvegarde.");
         } catch (e) { appCore.showToast(e.message, true); }
     });
-
-    if (copyLinkBtn) {
-        copyLinkBtn.addEventListener('click', () => {
-            const url = `${window.location.origin}/widget/overlay/${currentOverlay.uuid}`;
-            navigator.clipboard.writeText(url).then(() => {
-                appCore.showToast("Lien copié dans le presse-papiers ! ✅");
-            }).catch(() => {
-                appCore.showToast("Erreur de copie.", true);
-            });
-        });
-    }
 
     // 5. Copie du lien dans le presse-papier
     copyLinkBtn.addEventListener('click', () => {
