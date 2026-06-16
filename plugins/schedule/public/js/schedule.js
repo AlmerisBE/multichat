@@ -10,6 +10,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     // 1. Initialisation du Calendrier
     const calendarEl = document.getElementById('calendar');
     calendar = new FullCalendar.Calendar(calendarEl, {
+        height: 'auto',
         initialView: 'timeGridWeek', // Vue semaine par défaut
         locale: 'fr',
         firstDay: 1, // La semaine commence le Lundi
