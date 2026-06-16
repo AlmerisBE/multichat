@@ -41,11 +41,10 @@ class TwitchOAuthManager extends BaseOAuthPlatform {
                     redirect_uri: this.redirectUri
                 }
             });
-            
             this.tokens = response.data;
-            
-            // Enregistrement étanche lié à l'utilisateur de la session
-            await this.context.db.saveTokens(userId, 'twitch', this.tokens);
+
+            // ⚡ CORRECTION : Utilisation du dépôt (Repository) hérité de BaseOAuthPlatform
+            await this.platformRepo.saveTokens(userId, 'twitch', this.tokens);
             Logger.info(`[TWITCH-OAUTH] ✅ Jetons d'accès sauvegardés avec succès pour l'utilisateur ID: ${userId}`);
             return true;
         } catch (error) {
@@ -68,10 +67,11 @@ class TwitchOAuthManager extends BaseOAuthPlatform {
                     refresh_token: refreshToken
                 }
             });
-            
             this.tokens = response.data;
-            await this.context.db.saveTokens(userId, this.name, this.tokens);
-            
+
+            // ⚡ CORRECTION : Utilisation du dépôt
+            await this.platformRepo.saveTokens(userId, this.name, this.tokens);
+
             Logger.info(`[TWITCH-OAUTH] ✅ Jeton rafraîchi et sauvegardé avec succès !`);
             return true;
         } catch (error) {
@@ -81,7 +81,7 @@ class TwitchOAuthManager extends BaseOAuthPlatform {
     }
 
     // On neutralise temporairement le cycle de vie réseau au niveau de ce manager pur OAuth
-    connect() {}
+    connect() { }
 }
 
 module.exports = TwitchOAuthManager;

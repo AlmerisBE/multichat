@@ -11,7 +11,6 @@ class YouTubeOAuthManager extends BaseOAuthPlatform {
             authEndpoint: 'https://accounts.google.com/o/oauth2/v2/auth',
             tokenEndpoint: 'https://oauth2.googleapis.com/token'
         });
-        
         // Le client Google est instancié immédiatement au boot du serveur
         this.oauth2Client = new google.auth.OAuth2(this.clientId, this.clientSecret, this.redirectUri);
         this._setupTokenRefreshListener();
@@ -35,11 +34,13 @@ class YouTubeOAuthManager extends BaseOAuthPlatform {
         this.oauth2Client.on('tokens', async (newTokens) => {
             Logger.info("[YOUTUBE-OAUTH] 🔄 Un nouveau jeton d'accès a été généré automatiquement par Google.");
             this.tokens = { ...this.tokens, ...newTokens };
-            
+
             try {
                 // Note : Pour le multi-utilisateur global, il faudra lier l'ID utilisateur ici.
                 // Par défaut, on met à jour les tokens de la session active.
-                await this.context.db.saveTokens(1, 'youtube', this.tokens);
+
+                // ⚡ CORRECTION : Utilisation du dépôt
+                await this.platformRepo.saveTokens(1, 'youtube', this.tokens);
                 Logger.info("[YOUTUBE-OAUTH] 💾 Nouveau jeton sauvegardé avec succès en base SQLite.");
             } catch (err) {
                 Logger.error("[YOUTUBE-OAUTH] Échec de la sauvegarde du jeton rafraîchi :", err.message);
@@ -68,8 +69,9 @@ class YouTubeOAuthManager extends BaseOAuthPlatform {
             this.tokens = tokens;
             this.oauth2Client.setCredentials(tokens);
 
-            await this.context.db.saveTokens(userId, 'youtube', tokens);
-            
+            // ⚡ CORRECTION : Utilisation du dépôt
+            await this.platformRepo.saveTokens(userId, 'youtube', tokens);
+
             Logger.info(`[YOUTUBE-OAUTH] ✅ Authentification Google OAuth validée pour l'utilisateur ${userId}`);
             return true;
         } catch (error) {
@@ -78,7 +80,7 @@ class YouTubeOAuthManager extends BaseOAuthPlatform {
         }
     }
 
-    connect() {}
+    connect() { }
 }
 
 module.exports = YouTubeOAuthManager;
