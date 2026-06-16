@@ -105,8 +105,11 @@ class OverlaysController {
 
             let html = fs.readFileSync(templatePath, 'utf8');
 
-            // INJECTION : On insère la configuration JSON de l'utilisateur directement dans le HEAD du modèle
-            const settingsScript = `<script>window.FOCAL_SETTINGS = ${overlay.settings_json || '{}'};</script>`;
+            // ⚡ INJECTION MULTIPLE : Réglages Utilisateur + Variables Système (Clé)
+            const settingsScript = `<script>
+                window.FOCAL_SETTINGS = ${overlay.settings_json || '{}'};
+                window.FOCAL_SYSTEM = { widgetKey: '${ownerKey}' };
+            </script>`;
             html = html.replace('</head>', `${settingsScript}</head>`);
 
             res.send(html);

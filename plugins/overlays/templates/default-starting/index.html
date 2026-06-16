@@ -17,7 +17,6 @@
             display: flex;
         }
 
-        /* Layout principal (Split screen) */
         .left-panel {
             flex: 1;
             display: flex;
@@ -27,6 +26,7 @@
             background: linear-gradient(135deg, #2e0a37 0%, #11001a 100%);
             z-index: 10;
             border-right: 4px solid #9a22b8;
+            box-shadow: 10px 0 30px rgba(0, 0, 0, 0.8);
         }
 
         .right-panel {
@@ -38,7 +38,6 @@
             justify-content: center;
         }
 
-        /* Composants typographiques */
         h1 {
             font-size: 4rem;
             text-transform: uppercase;
@@ -55,7 +54,6 @@
             margin-bottom: 40px;
         }
 
-        /* Iframe de la régie Média */
         .media-iframe {
             position: absolute;
             top: 0;
@@ -65,7 +63,7 @@
             border: none;
         }
 
-        /* Faux Chat (En attendant la route publique) */
+        /* CSS du Chat Dynamique */
         .chat-container {
             flex: 1;
             border-top: 1px solid rgba(255, 255, 255, 0.1);
@@ -75,15 +73,39 @@
             justify-content: flex-end;
             opacity: 0;
             transition: opacity 0.3s;
+            overflow: hidden;
         }
 
-        .fake-message {
+        .chat-message {
             background: rgba(255, 255, 255, 0.05);
             padding: 10px 15px;
             border-radius: 8px;
             margin-top: 10px;
             font-size: 1.1rem;
-            border-left: 4px solid #9a22b8;
+            border-left: 4px solid;
+            animation: slideIn 0.3s ease;
+            transition: opacity 0.3s ease;
+            word-break: break-word;
+        }
+
+        .chat-author {
+            font-weight: bold;
+            margin-right: 8px;
+            text-transform: uppercase;
+            font-size: 0.9em;
+            letter-spacing: 0.5px;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(-20px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
         }
     </style>
 </head>
@@ -95,10 +117,8 @@
         <div class="timer" id="timer-el">00:00</div>
 
         <div class="chat-container" id="chat-wrapper">
-            <div style="color: gray; font-style: italic; font-size: 0.9rem; margin-bottom: 10px;">Chat en direct
-                connecté...</div>
-            <div class="fake-message"><span style="color:#00ffcc; font-weight:bold;">Système</span> : En attente de la
-                connexion WebSockets...</div>
+            <div id="chat-placeholder" style="color: gray; font-style: italic; font-size: 0.9rem; margin-bottom: 10px;">
+                En attente de la connexion au Chat en direct...</div>
         </div>
     </div>
 
@@ -107,52 +127,50 @@
         <iframe id="media-iframe" class="media-iframe" src="about:blank" style="display: none;"></iframe>
     </div>
 
+    <script src="/socket.io/socket.io.js"></script>
     <script>
         let countdownInterval;
-        let targetTime;
+        let lastMinutes = null, lastSeconds = null;
 
         const titleEl = document.getElementById('title-el');
         const timerEl = document.getElementById('timer-el');
-        const mediaWrapper = document.getElementById('media-wrapper');
         const mediaIframe = document.getElementById('media-iframe');
         const chatWrapper = document.getElementById('chat-wrapper');
+        const chatPlaceholder = document.getElementById('chat-placeholder');
 
-        // Gère le compte à rebours
+        // --- GESTION DES PARAMÈTRES ET DU MINUTEUR ---
         function startTimer(minutes, seconds) {
             clearInterval(countdownInterval);
-            targetTime = Date.now() + (minutes * 60000) + (seconds * 1000);
+            const targetTime = Date.now() + (minutes * 60000) + (seconds * 1000);
 
             countdownInterval = setInterval(() => {
-                const now = Date.now();
-                const diff = targetTime - now;
-
+                const diff = targetTime - Date.now();
                 if (diff <= 0) {
                     clearInterval(countdownInterval);
                     timerEl.textContent = "00:00";
                     return;
                 }
-
                 const m = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
                 const s = Math.floor((diff % (1000 * 60)) / 1000);
                 timerEl.textContent = `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
             }, 1000);
         }
 
-        // Applique les paramètres de Focal
         function applySettings(settings) {
             titleEl.textContent = settings.main_title || 'Le stream commence bientôt';
 
-            // Relance le timer uniquement si c'est la première fois ou si on modifie explicitement les valeurs dans le Studio
-            if (!targetTime || event?.data?.type === 'FOCAL_SETTINGS_UPDATE') {
-                const m = parseInt(settings.countdown_minutes) || 0;
-                const s = parseInt(settings.countdown_seconds) || 0;
+            const m = parseInt(settings.countdown_minutes) || 0;
+            const s = parseInt(settings.countdown_seconds) || 0;
+
+            // ⚡ Optimisation : On ne réinitialise le timer que si on modifie ses valeurs spécifiques
+            if (m !== lastMinutes || s !== lastSeconds) {
                 startTimer(m, s);
+                lastMinutes = m;
+                lastSeconds = s;
             }
 
-            // Gestion de la vidéo
             if (settings.enable_media && settings.media_playlist) {
                 mediaIframe.style.display = 'block';
-                // On ne recharge l'iframe que si la playlist a changé (évite de relancer la vidéo en tapant du texte)
                 if (!mediaIframe.src.includes(settings.media_playlist)) {
                     mediaIframe.src = `/widget/player/${settings.media_playlist}`;
                 }
@@ -161,7 +179,6 @@
                 mediaIframe.src = 'about:blank';
             }
 
-            // Gestion du Chat (Visuel pour l'instant)
             chatWrapper.style.opacity = settings.enable_chat ? '1' : '0';
         }
 
@@ -170,6 +187,42 @@
         window.addEventListener('message', (event) => {
             if (event.data && event.data.type === 'FOCAL_SETTINGS_UPDATE') applySettings(event.data.settings);
         });
+
+        // --- GESTION DU CHAT WEBSOCKETS ---
+        if (window.FOCAL_SYSTEM && window.FOCAL_SYSTEM.widgetKey) {
+            // ⚡ Connexion sécurisée via la Clé de Widget
+            const socket = io({ query: { widgetKey: window.FOCAL_SYSTEM.widgetKey } });
+
+            socket.on('chat-message', (msg) => {
+                // On ignore si l'utilisateur a masqué le chat
+                if (!window.FOCAL_SETTINGS || !window.FOCAL_SETTINGS.enable_chat) return;
+
+                if (chatPlaceholder) chatPlaceholder.remove();
+
+                const color = msg.color || (msg.platform === 'youtube' ? '#FF0000' : '#6441A5');
+
+                const div = document.createElement('div');
+                div.className = 'chat-message';
+                div.style.borderLeftColor = color;
+                div.innerHTML = `<span class="chat-author" style="color:${color};">${msg.author}</span><span class="chat-text">${msg.text || ''}</span>`;
+
+                chatWrapper.appendChild(div);
+
+                // Disparition programmée
+                const timeoutSeconds = parseInt(window.FOCAL_SETTINGS.chat_timeout) || 0;
+                if (timeoutSeconds > 0) {
+                    setTimeout(() => {
+                        div.style.opacity = '0';
+                        setTimeout(() => div.remove(), 300);
+                    }, timeoutSeconds * 1000);
+                }
+
+                // Nettoyage anti-surcharge DOM (max 15 messages simultanés)
+                if (chatWrapper.children.length > 15) {
+                    chatWrapper.removeChild(chatWrapper.firstChild);
+                }
+            });
+        }
     </script>
 </body>
 
