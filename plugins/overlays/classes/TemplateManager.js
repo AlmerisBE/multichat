@@ -4,7 +4,7 @@ const Logger = require('../../../core/utils/Logger');
 
 class TemplateManager {
     constructor() {
-        this.templatesDir = path.join(__dirname, '../../templates');
+        this.templatesDir = path.join(__dirname, '../templates');
     }
 
     /**
