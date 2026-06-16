@@ -49,14 +49,25 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     function populateTemplateSelect() {
         templateSelect.innerHTML = '<option value="">-- Choisir un modèle --</option>';
+
         templates.forEach(tpl => {
             const isSelected = currentOverlay.template_name === tpl.id ? 'selected' : '';
-            templateSelect.innerHTML += `<option value="${tpl.id}" ${isSelected}>${tpl.name}</option>`;
+
+            // FILTRAGE DYNAMIQUE
+            // On vérifie si le modèle est compatible avec le type de l'écran (ex: 'brb')
+            // (Si le tableau compatible_types n'existe pas dans le JSON, on l'autorise par défaut)
+            const isCompatible = !tpl.compatible_types || tpl.compatible_types.includes(currentOverlay.type);
+
+            // On ajoute l'option si elle est compatible, OU si elle était déjà sélectionnée (rétrocompatibilité)
+            if (isCompatible || isSelected) {
+                templateSelect.innerHTML += `<option value="${tpl.id}" ${isSelected}>${tpl.name}</option>`;
+            }
         });
 
         templateSelect.addEventListener('change', (e) => {
             currentOverlay.template_name = e.target.value;
 
+            // On injecte le paramètre de prévisualisation dans l'URL
             if (e.target.value) {
                 iframe.src = `/widget/overlay/${currentOverlay.uuid}?preview=${e.target.value}`;
             } else {
