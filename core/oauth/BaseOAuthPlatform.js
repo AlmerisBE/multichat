@@ -2,7 +2,7 @@ const BasePlatform = require('../platforms/BasePlatform');
 const express = require('express');
 const path = require('path');
 const Logger = require('../utils/Logger');
-const PlatformRepository = require('../../core/platforms/classes/PlatformRepository');
+const PlatformRepository = require('../platforms/classes/PlatformRepository');
 
 class BaseOAuthPlatform extends BasePlatform {
     constructor(name, config, context, oauthOptions) {
