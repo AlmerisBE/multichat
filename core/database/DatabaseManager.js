@@ -34,18 +34,19 @@ class DatabaseManager {
     }
 
     /**
-     * Moteur de Migration Séquentielle Automatique
+     * Moteur de Migration Séquentielle Automatique Globalisé
      * @private
      */
     async _runMigrations() {
         const fs = require('fs');
+        const path = require('path');
 
         // Utilitaires internes pour transformer sqlite3 (callbacks) en Promesses (async/await)
         const runAsync = (query, params = []) => new Promise((resolve, reject) => this.db.run(query, params, err => err ? reject(err) : resolve()));
         const getAsync = (query, params = []) => new Promise((resolve, reject) => this.db.get(query, params, (err, row) => err ? reject(err) : resolve(row)));
 
         try {
-            // 1. Création de la table de suivi des migrations (si elle n'existe pas)
+            // 1. Création de la table de suivi des migrations
             await runAsync(`
                 CREATE TABLE IF NOT EXISTS _migrations (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -54,31 +55,56 @@ class DatabaseManager {
                 )
             `);
 
-            // 2. Lecture du dossier des migrations
-            const migrationsDir = path.join(__dirname, 'migrations');
-            if (!fs.existsSync(migrationsDir)) fs.mkdirSync(migrationsDir);
+            // 2. ⚡ SCAN DYNAMIQUE : On liste tous les dossiers potentiels de migrations
+            const baseDir = path.join(__dirname, '../../');
+            const migrationDirs = [path.join(__dirname, 'migrations')]; // Le dossier Core en premier
 
-            // On récupère les fichiers triés par ordre alphabétique (001, 002, 003...)
-            const files = fs.readdirSync(migrationsDir).filter(f => f.endsWith('.js')).sort();
+            // Scan des Modules
+            const modulesDir = path.join(baseDir, 'modules');
+            if (fs.existsSync(modulesDir)) {
+                fs.readdirSync(modulesDir).forEach(folder => {
+                    const mDir = path.join(modulesDir, folder, 'migrations');
+                    if (fs.existsSync(mDir)) migrationDirs.push(mDir);
+                });
+            }
 
-            // 3. Exécution chronologique
-            for (const file of files) {
-                const row = await getAsync(`SELECT name FROM _migrations WHERE name = ?`, [file]);
+            // Scan des Plugins
+            const pluginsDir = path.join(baseDir, 'plugins');
+            if (fs.existsSync(pluginsDir)) {
+                fs.readdirSync(pluginsDir).forEach(folder => {
+                    const pDir = path.join(pluginsDir, folder, 'migrations');
+                    if (fs.existsSync(pDir)) migrationDirs.push(pDir);
+                });
+            }
 
-                // Si la migration n'a pas encore été jouée sur cette base de données
+            // 3. ⚡ AGRÉGATION : On collecte tous les fichiers
+            let allMigrations = [];
+            migrationDirs.forEach(dir => {
+                if (fs.existsSync(dir)) {
+                    const files = fs.readdirSync(dir).filter(f => f.endsWith('.js'));
+                    files.forEach(file => {
+                        allMigrations.push({ name: file, fullPath: path.join(dir, file) });
+                    });
+                }
+            });
+
+            // Tri alphabétique sur le nom du fichier (001, 002, 014...) pour garantir l'ordre de dépendance
+            allMigrations.sort((a, b) => a.name.localeCompare(b.name));
+
+            // 4. Exécution chronologique
+            for (const migration of allMigrations) {
+                const row = await getAsync(`SELECT name FROM _migrations WHERE name = ?`, [migration.name]);
+
                 if (!row) {
-                    Logger.info(`[DB-MIGRATION] ⏳ Exécution de la migration : ${file}...`);
+                    Logger.info(`[DB-MIGRATION] ⏳ Exécution de la migration : ${migration.name}...`);
+                    const migrationScript = require(migration.fullPath);
 
-                    const migration = require(path.join(migrationsDir, file));
-
-                    // On encapsule la migration dans une transaction SQL sécurisée
                     await runAsync('BEGIN TRANSACTION');
                     try {
-                        await migration.up(runAsync);
-                        // On passe notre utilitaire asynchrone au script
-                        await runAsync(`INSERT INTO _migrations (name) VALUES (?)`, [file]);
+                        await migrationScript.up(runAsync);
+                        await runAsync(`INSERT INTO _migrations (name) VALUES (?)`, [migration.name]);
                         await runAsync('COMMIT');
-                        Logger.info(`[DB-MIGRATION] ✅ Migration ${file} appliquée avec succès.`);
+                        Logger.info(`[DB-MIGRATION] ✅ Migration ${migration.name} appliquée avec succès.`);
                     } catch (migrationError) {
                         await runAsync('ROLLBACK');
                         throw migrationError;
@@ -88,7 +114,7 @@ class DatabaseManager {
             Logger.info(`[DB] Base de données synchronisée et à jour.`);
         } catch (error) {
             Logger.error(`[DB-CRITICAL] Échec du moteur de migration :`, error.message);
-            process.exit(1); // On coupe le serveur si la base de données est corrompue
+            process.exit(1);
         }
     }
 
