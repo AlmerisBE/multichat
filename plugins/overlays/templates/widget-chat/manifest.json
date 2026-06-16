@@ -1,0 +1,33 @@
+{
+    "id": "widget-chat",
+    "name": "Widget - Chat Transparent",
+    "description": "Un flux de discussion minimaliste et transparent, idéal pour superposer sur une capture de jeu.",
+    "compatible_types": [
+        "chatting",
+        "starting",
+        "brb",
+        "ending"
+    ],
+    "fields": [
+        {
+            "key": "font_size",
+            "label": "Taille de la police (px)",
+            "type": "number",
+            "default": "24"
+        },
+        {
+            "key": "bg_opacity",
+            "label": "Opacité du fond (0 à 1)",
+            "type": "number",
+            "default": "0.6",
+            "description": "0 = invisible, 1 = totalement opaque."
+        },
+        {
+            "key": "chat_timeout",
+            "label": "Disparition des messages (s)",
+            "type": "number",
+            "default": "15",
+            "description": "Mettez 0 pour que les messages restent affichés indéfiniment."
+        }
+    ]
+}
