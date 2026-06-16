@@ -1,0 +1,25 @@
+class ScheduleRepository {
+    constructor(dbManager) {
+        this.db = dbManager;
+    }
+
+    async createSchedule(userId, startTime, duration, gameName, platforms) {
+        const query = `INSERT INTO stream_schedule (user_id, start_time, duration_minutes, game_name, platforms) VALUES (?, ?, ?, ?, ?)`;
+        const result = await this.db.run(query, [userId, startTime, duration, gameName, JSON.stringify(platforms)]);
+        return result.lastID;
+    }
+
+    async getSchedules(userId) {
+        const rows = await this.db.all(`SELECT * FROM stream_schedule WHERE user_id = ? ORDER BY start_time ASC`, [userId]);
+        return rows.map(r => {
+            try { r.platforms = JSON.parse(r.platforms); } catch (e) { r.platforms = []; }
+            return r;
+        });
+    }
+
+    async deleteSchedule(userId, scheduleId) {
+        await this.db.run(`DELETE FROM stream_schedule WHERE id = ? AND user_id = ?`, [scheduleId, userId]);
+        return true;
+    }
+}
+module.exports = ScheduleRepository;

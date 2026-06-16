@@ -1,0 +1,29 @@
+const BasePlugin = require('../../core/plugins/BasePlugin');
+const ScheduleController = require('./classes/ScheduleController');
+const HtmlRenderer = require('../../core/utils/HtmlRenderer');
+const express = require('express');
+const path = require('path');
+
+class SchedulePlugin extends BasePlugin {
+    registerRoutes(router, isAuthenticated, requirePermission) {
+        const controller = new ScheduleController(this.context);
+
+        router.use('/assets/schedule', express.static(path.join(__dirname, 'public')));
+
+        router.get('/schedule', isAuthenticated, requirePermission('basic_features'), HtmlRenderer.generate(path.join(__dirname, 'public/schedule.html')));
+
+        router.get('/api/schedule', isAuthenticated, requirePermission('basic_features'), (req, res) => controller.getSchedules(req, res));
+        router.post('/api/schedule', isAuthenticated, requirePermission('basic_features'), express.json(), (req, res) => controller.createSchedule(req, res));
+        router.delete('/api/schedule/:id', isAuthenticated, requirePermission('basic_features'), (req, res) => controller.deleteSchedule(req, res));
+    }
+
+    getManifest() {
+        return {
+            id: 'schedule', name: 'Planification', icon: '📅', path: '/schedule',
+            description: 'Gérez l\'agenda de vos prochaines diffusions sur Twitch et YouTube.',
+            actionText: 'Gérer le planning', requiredPermission: 'basic_features',
+            category: 'Outils en direct', categoryOrder: 1, order: 4
+        };
+    }
+}
+module.exports = SchedulePlugin;

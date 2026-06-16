@@ -28,6 +28,7 @@
     "Activity": true,
     "Player": true,
     "Analytics": true,
-    "Overlays": true
+    "Overlays": true,
+    "Schedule": true
   }
 }
