@@ -11,23 +11,20 @@ class UsersModule {
     registerRoutes(router, isAuthenticated, requirePermission) {
         const controller = new UsersController(this.context);
 
-        // 1. Montage du dossier public local du module
         router.use('/assets/users', express.static(path.join(__dirname, 'public')));
 
-        // 2. Rendu de la vue HTML (avec injection de la version)
-        router.get('/admin', isAuthenticated, requirePermission('view_users'), HtmlRenderer.generate(path.join(__dirname, 'public/users.html')));
+        router.get('/users', isAuthenticated, requirePermission('view_users'), HtmlRenderer.generate(path.join(__dirname, 'public/users.html')));
 
-        // 3. Routes de l'API REST
-        router.get('/api/admin/users', isAuthenticated, requirePermission('view_users'), (req, res) => controller.getUsers(req, res));
-        router.put('/api/admin/users/:id/ban', isAuthenticated, requirePermission('ban_users'), (req, res) => controller.toggleUserBan(req, res));
+        router.get('/api/users', isAuthenticated, requirePermission('view_users'), (req, res) => controller.getUsers(req, res));
+        router.put('/api/users/:id/ban', isAuthenticated, requirePermission('ban_users'), (req, res) => controller.toggleUserBan(req, res));
     }
 
     getManifest() {
         return {
-            id: 'admin',
+            id: 'users',
             name: 'Modération',
             icon: '👮',
-            path: '/admin',
+            path: '/users',
             hideCard: true,
             requiredPermission: 'view_users',
             category: 'Administration',

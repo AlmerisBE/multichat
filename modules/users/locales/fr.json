@@ -1,8 +1,8 @@
 {
   "nav": {
-    "link_admin": "Modération"
+    "link_users": "Modération"
   },
-  "admin": {
+  "users": {
     "bar_title": "Modération & Gestion des Comptes",
     "title": "👥 Annuaire des Utilisateurs",
     "description": "Liste des comptes inscrits sur la plateforme. Conformément au RGPD, les données personnelles de contact sont partiellement masquées pour les administrateurs de rang inférieur.",

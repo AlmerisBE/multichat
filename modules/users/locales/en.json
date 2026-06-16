@@ -1,8 +1,8 @@
 {
   "nav": {
-    "link_admin": "Moderation"
+    "link_users": "Moderation"
   },
-  "admin": {
+  "users": {
     "bar_title": "Account Management & Moderation",
     "title": "👥 User Directory",
     "description": "List of accounts registered on the platform. In compliance with GDPR, personal contact details are partially hidden for lower-ranking administrators.",

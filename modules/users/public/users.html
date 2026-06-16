@@ -1,32 +1,36 @@
 <!DOCTYPE html>
 <html lang="fr">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Focal - Modération Utilisateurs</title>
     <link rel="stylesheet" href="/css/style.css">
 </head>
+
 <body>
     <div id="navbar-placeholder"></div>
 
     <main class="main-content">
         <div class="content-wrapper">
             <div class="stats-bar">
-                <span class="stats-text" data-i18n="admin.bar_title">Modération & Gestion des Comptes</span>
+                <span class="stats-text" data-i18n="users.bar_title">Modération & Gestion des Comptes</span>
             </div>
             <div class="hub-card" style="width: 100%; margin-top: 20px; justify-content: flex-start; max-width: none;">
-                <h2 data-i18n="admin.title">👥 Annuaire des Utilisateurs</h2>
-                <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 25px;" data-i18n="admin.description"></p>
+                <h2 data-i18n="users.title">👥 Annuaire des Utilisateurs</h2>
+                <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 25px;"
+                    data-i18n="users.description"></p>
                 <div class="table-container" style="overflow-x: auto; width: 100%;">
                     <table class="analytics-table" style="width: 100%; border-collapse: collapse; text-align: left;">
                         <thead>
                             <tr style="border-bottom: 2px solid rgba(255,255,255,0.1);">
-                                <th style="padding: 12px; color: var(--almeris-bright);" data-i18n="admin.th_id">Identifiant</th>
-                                <th style="padding: 12px;" data-i18n="admin.th_contact">Contact</th>
-                                <th style="padding: 12px;" data-i18n="admin.th_role">Rôle</th>
-                                <th style="padding: 12px;" data-i18n="admin.th_date">Inscription</th>
-                                <th style="padding: 12px; text-align: center;" data-i18n="admin.th_status">Statut</th>
-                                <th style="padding: 12px; text-align: center;" data-i18n="admin.th_actions">Actions</th>
+                                <th style="padding: 12px; color: var(--almeris-bright);" data-i18n="users.th_id">
+                                    Identifiant</th>
+                                <th style="padding: 12px;" data-i18n="users.th_contact">Contact</th>
+                                <th style="padding: 12px;" data-i18n="users.th_role">Rôle</th>
+                                <th style="padding: 12px;" data-i18n="users.th_date">Inscription</th>
+                                <th style="padding: 12px; text-align: center;" data-i18n="users.th_status">Statut</th>
+                                <th style="padding: 12px; text-align: center;" data-i18n="users.th_actions">Actions</th>
                             </tr>
                         </thead>
                         <tbody id="users-tbody"></tbody>
@@ -40,4 +44,5 @@
     <script src="/js/AppCore.js?v=APP_VERSION"></script>
     <script src="/assets/users/js/users.js?v=APP_VERSION"></script>
 </body>
+
 </html>
