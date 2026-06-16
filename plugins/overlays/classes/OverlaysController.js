@@ -87,19 +87,19 @@ class OverlaysController {
             const overlay = await this.db.get(`SELECT * FROM overlays WHERE uuid = ?`, [req.params.uuid]);
             if (!overlay) return res.status(404).send("Écran introuvable.");
 
-            // Vérification de la clé de widget (Sauf si on est en mode prévisualisation depuis l'éditeur connecté)
+            // On récupère la clé dans tous les cas (l'Iframe en a besoin pour les WebSockets)
+            const ownerKey = await this.db.getOrGenerateWidgetKey(overlay.user_id);
+
+            // Vérification de la clé (Sauf en mode preview depuis l'éditeur)
             if (!req.query.preview) {
-                const ownerKey = await this.db.getOrGenerateWidgetKey(overlay.user_id);
                 if (req.query.key !== ownerKey) {
                     return res.status(403).send("Accès refusé. Clé de diffusion invalide.");
                 }
             }
 
-            // On priorise le mode Preview demandé par l'éditeur
             const templateName = req.query.preview || overlay.template_name;
             if (!templateName) return res.status(404).send("Écran non configuré.");
 
-            // Le bon chemin est '../templates' (on remonte d'un seul niveau)
             const templatePath = path.join(__dirname, '../templates', templateName, 'index.html');
             if (!fs.existsSync(templatePath)) return res.status(404).send("Fichier de modèle introuvable.");
 
@@ -113,7 +113,11 @@ class OverlaysController {
             html = html.replace('</head>', `${settingsScript}</head>`);
 
             res.send(html);
-        } catch (err) { res.status(500).send("Erreur serveur."); }
+        } catch (err) {
+            // On loggue l'erreur exacte dans le terminal pour faciliter le débogage futur !
+            console.error("[OverlaysController] Erreur serveWidget :", err);
+            res.status(500).send("Erreur serveur.");
+        }
     }
 }
 
