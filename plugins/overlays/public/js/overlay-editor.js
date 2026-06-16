@@ -46,7 +46,8 @@ document.addEventListener('DOMContentLoaded', async () => {
 
             populateTemplateSelect();
             if (currentOverlay.template_name) {
-                iframe.src = `/widget/overlay/${currentOverlay.uuid}`;
+                // On indique au backend que c'est une prévisualisation légitime
+                iframe.src = `/widget/overlay/${currentOverlay.uuid}?preview=${currentOverlay.template_name}`;
                 buildFields(currentOverlay.template_name);
             }
         } catch (e) { appCore.showToast(e.message, true); }
