@@ -1,0 +1,22 @@
+{
+    "nav": {
+        "cat_overlays_obs": "Overlays OBS",
+        "link_overlays_admin": "Écrans de diffusion"
+    },
+    "overlays": {
+        "bar_title": "Gestion des Écrans de Stream",
+        "create_title": "Créer un nouvel écran",
+        "name_label": "Nom de l'écran (Unique)",
+        "name_placeholder": "Ex: Écran de Pause Principal",
+        "type_label": "Type d'écran",
+        "type_starting": "🚀 Début de stream",
+        "type_brb": "☕ Pause / Je reviens",
+        "type_ending": "👋 Fin de stream",
+        "type_chatting": "💬 Just Chatting",
+        "btn_submit": "Générer l'Overlay",
+        "active_title": "Vos écrans actifs",
+        "empty_list": "Aucun écran configuré pour le moment.",
+        "btn_delete": "Supprimer",
+        "confirm_delete": "Supprimer définitivement l'écran \"{name}\" ?"
+    }
+}

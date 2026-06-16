@@ -1,0 +1,22 @@
+{
+    "nav": {
+        "cat_overlays_obs": "OBS Overlays",
+        "link_overlays_admin": "Stream Screens"
+    },
+    "overlays": {
+        "bar_title": "Stream Screens Management",
+        "create_title": "Create a new screen",
+        "name_label": "Screen Name (Unique)",
+        "name_placeholder": "e.g., Main BRB Screen",
+        "type_label": "Screen Type",
+        "type_starting": "🚀 Starting Soon",
+        "type_brb": "☕ Be Right Back",
+        "type_ending": "👋 Stream Ending",
+        "type_chatting": "💬 Just Chatting",
+        "btn_submit": "Generate Overlay",
+        "active_title": "Your Active Screens",
+        "empty_list": "No screen configured yet.",
+        "btn_delete": "Delete",
+        "confirm_delete": "Permanently delete screen \"{name}\"?"
+    }
+}

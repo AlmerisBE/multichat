@@ -21,12 +21,13 @@
     "apiRoutes": true,
     "widgetRoutes": true
   },
-"plugins": {
+  "plugins": {
     "Landing": true,
     "Chat": true,
     "Viewers": true,
     "Activity": true,
     "Player": true,
-    "Analytics": true
+    "Analytics": true,
+    "Overlays": true
   }
 }

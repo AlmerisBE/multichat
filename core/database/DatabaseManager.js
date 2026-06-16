@@ -9,7 +9,7 @@ class DatabaseManager {
     constructor(customDbPath) {
         this.dbPath = customDbPath || path.join(__dirname, '../../data/multichat.db');
         Logger.info(`[DB] Connexion à la base de données : ${this.dbPath}`);
-        
+
         this.db = new sqlite3.Database(this.dbPath, (err) => {
             if (err) {
                 Logger.error(`[DB] Erreur critique d'ouverture SQLite :`, err.message);
@@ -18,13 +18,13 @@ class DatabaseManager {
                 this.db.serialize(() => {
                     // 1. Activation du Write-Ahead Logging (Performances concurrentes)
                     this.db.run('PRAGMA journal_mode = WAL;');
-                    
+
                     // 2. Synchronisation optimisée (Fait confiance à l'OS pour les écritures disques)
                     this.db.run('PRAGMA synchronous = NORMAL;');
-                    
+
                     // 3. File d'attente intelligente (Évite l'erreur SQLITE_BUSY en attendant jusqu'à 5s)
                     this.db.run('PRAGMA busy_timeout = 5000;');
-                    
+
                     // 4. Sécurité : Activation stricte des clés étrangères (Cascades)
                     this.db.run('PRAGMA foreign_keys = ON;');
                 });
@@ -64,13 +64,13 @@ class DatabaseManager {
             // 3. Exécution chronologique
             for (const file of files) {
                 const row = await getAsync(`SELECT name FROM _migrations WHERE name = ?`, [file]);
-                
+
                 // Si la migration n'a pas encore été jouée sur cette base de données
                 if (!row) {
                     Logger.info(`[DB-MIGRATION] ⏳ Exécution de la migration : ${file}...`);
-                    
+
                     const migration = require(path.join(migrationsDir, file));
-                    
+
                     // On encapsule la migration dans une transaction SQL sécurisée
                     await runAsync('BEGIN TRANSACTION');
                     try {
@@ -103,7 +103,7 @@ class DatabaseManager {
             const cleanUsername = username.toLowerCase().trim();
             const cleanEmail = email.toLowerCase().trim();
             const query = `INSERT INTO users (username, email, password_hash) VALUES (?, ?, ?)`;
-            this.db.run(query, [cleanUsername, cleanEmail, passwordHash], function(err) {
+            this.db.run(query, [cleanUsername, cleanEmail, passwordHash], function (err) {
                 if (err) reject(err);
                 else resolve(this.lastID);
             });
@@ -204,8 +204,8 @@ class DatabaseManager {
     updateTOTP(userId, secret, isEnabled) {
         return new Promise((resolve, reject) => {
             this.db.run(
-                `UPDATE users SET totp_secret = ?, is_totp_enabled = ? WHERE id = ?`, 
-                [secret, isEnabled, userId], 
+                `UPDATE users SET totp_secret = ?, is_totp_enabled = ? WHERE id = ?`,
+                [secret, isEnabled, userId],
                 (err) => err ? reject(err) : resolve(true)
             );
         });
@@ -256,7 +256,7 @@ class DatabaseManager {
             this.db.get(`SELECT id, pending_email FROM users WHERE verification_token = ? AND (verification_expires IS NULL OR verification_expires > ?)`, [token, now], (err, row) => {
                 if (err) return reject(err);
                 if (!row) return resolve(null); // Jeton introuvable ou expiré
-                
+
                 // Si une adresse est en attente, elle remplace l'ancienne. Sinon, c'est juste une validation classique.
                 let updateQuery = `UPDATE users SET is_verified = 1, verification_token = NULL, verification_expires = NULL`;
                 let updateParams = [];
@@ -265,7 +265,7 @@ class DatabaseManager {
                     updateQuery += `, email = ?, pending_email = NULL`;
                     updateParams.push(row.pending_email);
                 }
-                
+
                 updateQuery += ` WHERE id = ?`;
                 updateParams.push(row.id);
 
@@ -288,7 +288,7 @@ class DatabaseManager {
             this.db.get(query, [userId], (err, row) => {
                 if (err) return reject(err);
                 if (!row) return resolve({ role_name: 'freemium', permissions: [] });
-                
+
                 try {
                     row.permissions = JSON.parse(row.permissions);
                 } catch (e) {
@@ -312,7 +312,7 @@ class DatabaseManager {
             `;
             this.db.all(query, [], (err, rows) => {
                 if (err) return reject(err);
-                
+
                 // Application du masquage des données
                 const maskedUsers = rows.map(user => {
                     // Masquage Email (ex: fr***@gmail.com)
@@ -326,7 +326,7 @@ class DatabaseManager {
                     }
                     return user;
                 });
-                
+
                 resolve(maskedUsers);
             });
         });
@@ -339,7 +339,7 @@ class DatabaseManager {
         return new Promise((resolve, reject) => {
             // On empêche de bannir le Super-Admin (id = 1) par sécurité vitale
             if (targetUserId === 1 || targetUserId === '1') return reject(new Error("Impossible de bannir le Super-Administrateur système."));
-            
+
             this.db.run(`UPDATE users SET is_banned = ? WHERE id = ?`, [banStatus ? 1 : 0, targetUserId], (err) => {
                 if (err) reject(err);
                 else resolve(true);
@@ -498,7 +498,7 @@ class DatabaseManager {
     logStreamEvent(userId, event) {
         return new Promise((resolve, reject) => {
             const query = `INSERT INTO stream_events (user_id, platform, type, username, detail_text, timestamp) VALUES (?, ?, ?, ?, ?, ?)`;
-            this.db.run(query, [userId, event.platform, event.type, event.username, event.detail_text, event.timestamp], function(err) {
+            this.db.run(query, [userId, event.platform, event.type, event.username, event.detail_text, event.timestamp], function (err) {
                 if (err) reject(err);
                 else resolve(this.lastID);
             });
@@ -528,12 +528,12 @@ class DatabaseManager {
         return new Promise((resolve, reject) => {
             const crypto = require('crypto');
             const uuid = crypto.randomUUID(); // Génère un jeton unique type: 123e4567-e89b-12d3-a456-426614174000
-            
+
             const query = `
                 INSERT INTO player_configs (user_id, uuid, name, twitch_channel, youtube_playlist_id) 
                 VALUES (?, ?, ?, ?, ?)
             `;
-            this.db.run(query, [userId, uuid, name.trim(), twitchChannel?.trim() || null, ytPlaylistId?.trim() || null], function(err) {
+            this.db.run(query, [userId, uuid, name.trim(), twitchChannel?.trim() || null, ytPlaylistId?.trim() || null], function (err) {
                 if (err) reject(err); // Déclenchera une erreur si le couple (user_id, name) existe déjà
                 else resolve({ id: this.lastID, uuid });
             });
@@ -571,13 +571,47 @@ class DatabaseManager {
     }
 
     // ==========================================================================
+    // 🖥️ GESTION DES ÉCRANS (OVERLAYS OBS)
+    // ==========================================================================
+
+    createOverlay(userId, name, type) {
+        return new Promise((resolve, reject) => {
+            const crypto = require('crypto');
+            const uuid = crypto.randomUUID();
+            const query = `INSERT INTO overlays (user_id, uuid, name, type) VALUES (?, ?, ?, ?)`;
+            this.db.run(query, [userId, uuid, name.trim(), type], function (err) {
+                if (err) reject(err);
+                else resolve({ id: this.lastID, uuid });
+            });
+        });
+    }
+
+    getOverlaysByUser(userId) {
+        return new Promise((resolve, reject) => {
+            const query = `SELECT * FROM overlays WHERE user_id = ? ORDER BY created_at DESC`;
+            this.db.all(query, [userId], (err, rows) => {
+                if (err) reject(err); else resolve(rows || []);
+            });
+        });
+    }
+
+    deleteOverlay(userId, overlayId) {
+        return new Promise((resolve, reject) => {
+            const query = `DELETE FROM overlays WHERE user_id = ? AND id = ?`;
+            this.db.run(query, [userId, overlayId], (err) => {
+                if (err) reject(err); else resolve(true);
+            });
+        });
+    }
+
+    // ==========================================================================
     // 📊 ANALYTICS & DATA LAKE (Statistiques et Engagement)
     // ==========================================================================
 
     startStreamSession(userId) {
         return new Promise((resolve, reject) => {
             const query = `INSERT INTO stream_sessions (user_id) VALUES (?)`;
-            this.db.run(query, [userId], function(err) {
+            this.db.run(query, [userId], function (err) {
                 if (err) reject(err);
                 else resolve(this.lastID);
             });
@@ -639,11 +673,11 @@ class DatabaseManager {
             this.db.get(`SELECT start_time, end_time FROM stream_sessions WHERE id = ?`, [sessionId], (err, session) => {
                 if (err) return reject(err);
                 if (!session) return resolve([]);
-                
+
                 // 2. On convertit en timestamps
                 const start = new Date(session.start_time).getTime();
                 const end = session.end_time ? new Date(session.end_time).getTime() : Date.now();
-                
+
                 // 3. On extrait tous les événements qui ont eu lieu entre ces deux bornes
                 const query = `SELECT * FROM stream_events WHERE user_id = ? AND timestamp >= ? AND timestamp <= ? ORDER BY timestamp ASC`;
                 this.db.all(query, [userId, start, end], (err, rows) => {

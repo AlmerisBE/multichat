@@ -1,0 +1,32 @@
+const BasePlugin = require('../../core/plugins/BasePlugin');
+const OverlaysController = require('./classes/OverlaysController');
+const HtmlRenderer = require('../../core/utils/HtmlRenderer');
+const express = require('express');
+const path = require('path');
+
+class OverlaysPlugin extends BasePlugin {
+    registerRoutes(router, isAuthenticated, requirePermission) {
+        const controller = new OverlaysController(this.context);
+
+        router.use('/assets/overlays', express.static(path.join(__dirname, 'public')));
+
+        // 🔒 Vues
+        router.get('/overlays-admin', isAuthenticated, requirePermission('basic_features'), HtmlRenderer.generate(path.join(__dirname, 'public/overlays-admin.html')));
+
+        // 🔒 API REST
+        router.get('/api/overlays', isAuthenticated, requirePermission('basic_features'), (req, res) => controller.getOverlays(req, res));
+        router.post('/api/overlays', isAuthenticated, requirePermission('basic_features'), express.json(), (req, res) => controller.createOverlay(req, res));
+        router.delete('/api/overlays/:id', isAuthenticated, requirePermission('basic_features'), (req, res) => controller.deleteOverlay(req, res));
+    }
+
+    getManifest() {
+        return {
+            id: 'overlays-admin', name: 'Écrans de diffusion', icon: '🖥️', path: '/overlays-admin',
+            description: 'Gérez vos écrans (Début de stream, Pause, Fin) et intégrez-les facilement comme sources navigateur dans OBS.',
+            actionText: 'Gérer les écrans', requiredPermission: 'basic_features',
+            category: 'Overlays OBS', order: 2
+        };
+    }
+}
+
+module.exports = OverlaysPlugin;

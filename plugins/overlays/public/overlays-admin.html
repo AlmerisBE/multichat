@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Focal - Overlays OBS</title>
+    <link rel="stylesheet" href="/css/style.css?v=APP_VERSION">
+    <link rel="stylesheet" href="/assets/player/css/player.css?v=APP_VERSION">
+</head>
+
+<body>
+    <div id="navbar-placeholder"></div>
+    <main class="main-content">
+        <div class="content-wrapper">
+            <div class="stats-bar">
+                <span class="stats-text" data-i18n="overlays.bar_title">Gestion des Écrans de Stream</span>
+            </div>
+            <div class="player-form-card">
+                <h2 data-i18n="overlays.create_title">Créer un nouvel écran</h2>
+                <div id="form-error" class="error-banner"></div>
+                <form id="create-overlay-form">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="overlay-name" data-i18n="overlays.name_label">Nom de l'écran</label>
+                            <input type="text" id="overlay-name" class="login-input" required
+                                data-i18n="overlays.name_placeholder" placeholder="Ex: Écran de Pause">
+                        </div>
+                        <div class="form-group">
+                            <label for="overlay-type" data-i18n="overlays.type_label">Type d'écran</label>
+                            <select id="overlay-type" class="login-input" style="padding: 11px;">
+                                <option value="starting" data-i18n="overlays.type_starting">🚀 Début de stream</option>
+                                <option value="brb" data-i18n="overlays.type_brb">☕ Pause / Je reviens</option>
+                                <option value="chatting" data-i18n="overlays.type_chatting">💬 Just Chatting</option>
+                                <option value="ending" data-i18n="overlays.type_ending">👋 Fin de stream</option>
+                            </select>
+                        </div>
+                    </div>
+                    <button type="submit" class="submit-btn" data-i18n="overlays.btn_submit">Générer l'Overlay</button>
+                </form>
+            </div>
+            <h2 data-i18n="overlays.active_title">Vos écrans actifs</h2>
+            <div id="overlay-list" class="config-list"></div>
+        </div>
+
+        <template id="overlay-card-template">
+            <div class="config-card">
+                <div class="config-details">
+                    <h3 class="card-name">Nom</h3>
+                    <p class="card-type" style="color: #00ffcc; font-weight: bold;">Type</p>
+                    <div class="url-box">
+                        <input type="text" class="url-input" readonly>
+                        <button class="btn-copy">Copier le lien</button>
+                    </div>
+                </div>
+                <button class="btn-delete-config" data-i18n="overlays.btn_delete">Supprimer</button>
+            </div>
+        </template>
+    </main>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="/js/AppCore.js?v=APP_VERSION"></script>
+    <script src="/assets/overlays/js/overlays-admin.js?v=APP_VERSION"></script>
+</body>
+
+</html>
