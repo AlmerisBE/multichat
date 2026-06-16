@@ -8,40 +8,80 @@
     <link rel="stylesheet" href="/css/style.css">
     <script src='https://cdn.jsdelivr.net/npm/fullcalendar@6.1.10/index.global.min.js'></script>
     <style>
-        /* Styles pour adapter le calendrier au thème sombre de Focal */
+        /* ---------------------------------------------------
+           Surcharge des variables FullCalendar (Thème Sombre)
+           --------------------------------------------------- */
+        :root {
+            --fc-page-bg-color: transparent;
+            --fc-neutral-bg-color: rgba(255, 255, 255, 0.02);
+            --fc-neutral-text-color: var(--text-muted, #a0a5b5);
+            --fc-border-color: var(--border-color, #2a2d3d);
+            --fc-today-bg-color: rgba(0, 255, 204, 0.05);
+            /* Légère teinte pour aujourd'hui */
+
+            /* Boutons de navigation du calendrier */
+            --fc-button-text-color: #fff;
+            --fc-button-bg-color: var(--bg-dark, #0d0e12);
+            --fc-button-border-color: var(--border-color, #2a2d3d);
+            --fc-button-hover-bg-color: #1e2029;
+            --fc-button-hover-border-color: #3b3f54;
+            --fc-button-active-bg-color: var(--primary-color, #00ffcc);
+            --fc-button-active-border-color: var(--primary-color, #00ffcc);
+            --fc-button-active-text-color: #000;
+        }
+
+        /* Conteneur principal */
         #calendar {
             color: #fff;
-            background: var(--bg-dark);
-            padding: 15px;
-            border-radius: 8px;
-            border: 1px solid var(--border-color);
+            background: var(--bg-card, #15171e);
+            padding: 20px;
+            border-radius: 12px;
+            border: 1px solid var(--border-color, #2a2d3d);
+            font-family: inherit;
         }
 
-        .fc-theme-standard td,
-        .fc-theme-standard th {
-            border-color: var(--border-color);
-        }
-
+        /* Typographie et espacements */
         .fc .fc-toolbar-title {
-            font-size: 1.2rem;
+            font-size: 1.25rem;
+            font-weight: 600;
         }
 
-        .fc-button-primary {
-            background-color: var(--primary-color) !important;
-            border-color: var(--primary-color) !important;
+        .fc-col-header-cell {
+            padding: 10px 0;
+            font-weight: 500;
         }
 
+        .fc-timegrid-slot-label-cushion {
+            color: var(--text-muted, #a0a5b5);
+            font-size: 0.85rem;
+        }
+
+        /* Design des blocs de diffusions (Événements) */
         .fc-timegrid-event {
             cursor: pointer;
+            border-radius: 6px;
             border: none;
+            border-left: 4px solid var(--primary-color, #00ffcc);
+            background-color: rgba(0, 255, 204, 0.1);
+            color: #fff;
+            padding: 3px 5px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.2);
+            transition: transform 0.2s ease, background-color 0.2s ease;
         }
 
-        .fc-v-event {
-            background-color: var(--primary-color);
-            border-left: 4px solid #fff;
+        .fc-timegrid-event:hover {
+            transform: translateY(-2px);
+            background-color: rgba(0, 255, 204, 0.2);
         }
 
-        /* Fenêtre Modale */
+        .fc-event-main {
+            font-weight: 500;
+            font-size: 0.9rem;
+        }
+
+        /* ---------------------------------------------------
+           Fenêtre Modale Modernisée
+           --------------------------------------------------- */
         .modal-overlay {
             display: none;
             position: fixed;
@@ -49,45 +89,60 @@
             left: 0;
             width: 100%;
             height: 100%;
-            background: rgba(0, 0, 0, 0.7);
+            background: rgba(0, 0, 0, 0.8);
             z-index: 1000;
             justify-content: center;
             align-items: center;
+            backdrop-filter: blur(4px);
         }
 
         .modal-content {
-            background: var(--bg-card);
+            background: var(--bg-card, #15171e);
             padding: 25px;
-            border-radius: 8px;
-            width: 400px;
+            border-radius: 12px;
+            width: 420px;
             max-width: 90%;
-            border: 1px solid var(--border-color);
+            border: 1px solid var(--border-color, #2a2d3d);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
         }
 
         .modal-actions {
             display: flex;
             justify-content: space-between;
-            margin-top: 20px;
+            margin-top: 25px;
             gap: 10px;
         }
 
+        /* Boutons de la modale */
         .btn-cancel {
             background: transparent;
-            border: 1px solid var(--text-muted);
-            color: var(--text-muted);
-            padding: 8px 15px;
-            border-radius: 5px;
+            border: 1px solid var(--border-color, #2a2d3d);
+            color: var(--text-muted, #a0a5b5);
+            padding: 10px 20px;
+            border-radius: 8px;
             cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-cancel:hover {
+            background: rgba(255, 255, 255, 0.05);
+            color: #fff;
         }
 
         .btn-delete {
             background: rgba(230, 33, 23, 0.1);
-            border: 1px solid #ff4d4d;
+            border: 1px solid rgba(255, 77, 77, 0.3);
             color: #ff4d4d;
-            padding: 8px 15px;
-            border-radius: 5px;
+            padding: 10px 20px;
+            border-radius: 8px;
             cursor: pointer;
             display: none;
+            transition: all 0.2s;
+        }
+
+        .btn-delete:hover {
+            background: rgba(230, 33, 23, 0.2);
+            border-color: #ff4d4d;
         }
     </style>
 </head>
