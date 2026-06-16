@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <style>
+        body,
+        html {
+            margin: 0;
+            padding: 0;
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+            background: #0a0a0a;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            color: white;
+            display: flex;
+        }
+
+        /* Layout principal (Split screen) */
+        .left-panel {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            padding: 50px;
+            background: linear-gradient(135deg, #2e0a37 0%, #11001a 100%);
+            z-index: 10;
+            border-right: 4px solid #9a22b8;
+        }
+
+        .right-panel {
+            flex: 2;
+            position: relative;
+            background: #000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Composants typographiques */
+        h1 {
+            font-size: 4rem;
+            text-transform: uppercase;
+            margin: 0 0 20px 0;
+            letter-spacing: 2px;
+        }
+
+        .timer {
+            font-size: 7rem;
+            font-weight: bold;
+            color: #00ffcc;
+            font-variant-numeric: tabular-nums;
+            text-shadow: 0 0 20px rgba(0, 255, 204, 0.4);
+            margin-bottom: 40px;
+        }
+
+        /* Iframe de la régie Média */
+        .media-iframe {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            border: none;
+        }
+
+        /* Faux Chat (En attendant la route publique) */
+        .chat-container {
+            flex: 1;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            padding-top: 20px;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .fake-message {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 10px 15px;
+            border-radius: 8px;
+            margin-top: 10px;
+            font-size: 1.1rem;
+            border-left: 4px solid #9a22b8;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="left-panel">
+        <h1 id="title-el">Chargement...</h1>
+        <div class="timer" id="timer-el">00:00</div>
+
+        <div class="chat-container" id="chat-wrapper">
+            <div style="color: gray; font-style: italic; font-size: 0.9rem; margin-bottom: 10px;">Chat en direct
+                connecté...</div>
+            <div class="fake-message"><span style="color:#00ffcc; font-weight:bold;">Système</span> : En attente de la
+                connexion WebSockets...</div>
+        </div>
+    </div>
+
+    <div class="right-panel" id="media-wrapper">
+        <span style="color: gray; font-style: italic;">Zone Vidéo Désactivée ou Non Configurée</span>
+        <iframe id="media-iframe" class="media-iframe" src="about:blank" style="display: none;"></iframe>
+    </div>
+
+    <script>
+        let countdownInterval;
+        let targetTime;
+
+        const titleEl = document.getElementById('title-el');
+        const timerEl = document.getElementById('timer-el');
+        const mediaWrapper = document.getElementById('media-wrapper');
+        const mediaIframe = document.getElementById('media-iframe');
+        const chatWrapper = document.getElementById('chat-wrapper');
+
+        // Gère le compte à rebours
+        function startTimer(minutes, seconds) {
+            clearInterval(countdownInterval);
+            targetTime = Date.now() + (minutes * 60000) + (seconds * 1000);
+
+            countdownInterval = setInterval(() => {
+                const now = Date.now();
+                const diff = targetTime - now;
+
+                if (diff <= 0) {
+                    clearInterval(countdownInterval);
+                    timerEl.textContent = "00:00";
+                    return;
+                }
+
+                const m = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+                const s = Math.floor((diff % (1000 * 60)) / 1000);
+                timerEl.textContent = `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+            }, 1000);
+        }
+
+        // Applique les paramètres de Focal
+        function applySettings(settings) {
+            titleEl.textContent = settings.main_title || 'Le stream commence bientôt';
+
+            // Relance le timer uniquement si c'est la première fois ou si on modifie explicitement les valeurs dans le Studio
+            if (!targetTime || event?.data?.type === 'FOCAL_SETTINGS_UPDATE') {
+                const m = parseInt(settings.countdown_minutes) || 0;
+                const s = parseInt(settings.countdown_seconds) || 0;
+                startTimer(m, s);
+            }
+
+            // Gestion de la vidéo
+            if (settings.enable_media && settings.media_playlist) {
+                mediaIframe.style.display = 'block';
+                // On ne recharge l'iframe que si la playlist a changé (évite de relancer la vidéo en tapant du texte)
+                if (!mediaIframe.src.includes(settings.media_playlist)) {
+                    mediaIframe.src = `/widget/player/${settings.media_playlist}`;
+                }
+            } else {
+                mediaIframe.style.display = 'none';
+                mediaIframe.src = 'about:blank';
+            }
+
+            // Gestion du Chat (Visuel pour l'instant)
+            chatWrapper.style.opacity = settings.enable_chat ? '1' : '0';
+        }
+
+        if (window.FOCAL_SETTINGS) applySettings(window.FOCAL_SETTINGS);
+
+        window.addEventListener('message', (event) => {
+            if (event.data && event.data.type === 'FOCAL_SETTINGS_UPDATE') applySettings(event.data.settings);
+        });
+    </script>
+</body>
+
+</html>

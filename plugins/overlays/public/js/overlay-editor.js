@@ -91,21 +91,33 @@ document.addEventListener('DOMContentLoaded', async () => {
             wrapper.className = 'form-group';
             wrapper.style.marginBottom = '20px';
 
-            wrapper.innerHTML = `<label style="display:block; margin-bottom:6px; color:var(--text-pure); font-size:0.85rem;">${field.label}</label>`;
-            const val = liveSettings[field.key] !== undefined ? liveSettings[field.key] : (field.default || '');
+            const val = liveSettings[field.key] !== undefined ? liveSettings[field.key] : (field.default !== undefined ? field.default : '');
+
+            // Si c'est une checkbox, on change un peu la disposition
+            if (field.type === 'checkbox') {
+                wrapper.innerHTML = `
+                    <div style="display:flex; align-items:center; gap:10px;">
+                        <input type="checkbox" id="field-${field.key}" ${val === true || val === 'true' ? 'checked' : ''} style="accent-color: var(--almeris-bright); width:18px; height:18px; cursor:pointer;">
+                        <label for="field-${field.key}" style="color:var(--text-pure); font-size:0.85rem; cursor:pointer; margin:0;">${field.label}</label>
+                    </div>`;
+            } else {
+                wrapper.innerHTML = `<label style="display:block; margin-bottom:6px; color:var(--text-pure); font-size:0.85rem;">${field.label}</label>`;
+            }
 
             let inputElement;
 
-            if (field.type === 'text') {
+            if (field.type === 'text' || field.type === 'number') {
                 inputElement = document.createElement('input');
-                inputElement.type = 'text';
+                inputElement.type = field.type;
                 inputElement.className = 'login-input';
                 inputElement.value = val;
+                wrapper.appendChild(inputElement);
             } else if (field.type === 'color') {
                 inputElement = document.createElement('input');
                 inputElement.type = 'color';
                 inputElement.value = val;
                 inputElement.style.cssText = "width:100%; height:40px; cursor:pointer; background:transparent; border:none;";
+                wrapper.appendChild(inputElement);
             } else if (field.type === 'playlist') {
                 inputElement = document.createElement('select');
                 inputElement.className = 'login-input';
@@ -114,15 +126,20 @@ document.addEventListener('DOMContentLoaded', async () => {
                     const sel = val === pl.uuid ? 'selected' : '';
                     inputElement.innerHTML += `<option value="${pl.uuid}" ${sel}>${pl.name}</option>`;
                 });
+                wrapper.appendChild(inputElement);
+            } else if (field.type === 'checkbox') {
+                // L'input est déjà dans le innerHTML, on le récupère pour y attacher l'événement
+                inputElement = wrapper.querySelector('input[type="checkbox"]');
             }
 
-            // ⚡ CŒUR DU LIVE PREVIEW : Dès qu'une valeur change, on l'envoie à l'iframe
-            inputElement.addEventListener('input', (e) => {
-                liveSettings[field.key] = e.target.value;
-                iframe.contentWindow.postMessage({ type: 'FOCAL_SETTINGS_UPDATE', settings: liveSettings }, '*');
-            });
+            // ⚡ CŒUR DU LIVE PREVIEW : Prise en charge des Checkbox
+            if (inputElement) {
+                inputElement.addEventListener('input', (e) => {
+                    liveSettings[field.key] = field.type === 'checkbox' ? e.target.checked : e.target.value;
+                    iframe.contentWindow.postMessage({ type: 'FOCAL_SETTINGS_UPDATE', settings: liveSettings }, '*');
+                });
+            }
 
-            wrapper.appendChild(inputElement);
             if (field.description) wrapper.innerHTML += `<div style="font-size:0.75rem; color:rgba(255,255,255,0.4); margin-top:5px;">${field.description}</div>`;
 
             fieldsContainer.appendChild(wrapper);

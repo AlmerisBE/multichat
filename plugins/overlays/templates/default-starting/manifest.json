@@ -1,0 +1,52 @@
+{
+    "id": "default-starting",
+    "name": "Début de stream (Défaut)",
+    "description": "Un écran d'attente complet avec compte à rebours, lecteur vidéo et préparation pour le chat.",
+    "compatible_types": [
+        "starting"
+    ],
+    "fields": [
+        {
+            "key": "main_title",
+            "label": "Titre principal",
+            "type": "text",
+            "default": "Le stream commence bientôt"
+        },
+        {
+            "key": "countdown_minutes",
+            "label": "Compte à rebours (Minutes)",
+            "type": "number",
+            "default": "5"
+        },
+        {
+            "key": "countdown_seconds",
+            "label": "Compte à rebours (Secondes)",
+            "type": "number",
+            "default": "0"
+        },
+        {
+            "key": "enable_media",
+            "label": "Activer la zone vidéo (Régie OBS)",
+            "type": "checkbox",
+            "default": true
+        },
+        {
+            "key": "media_playlist",
+            "label": "Régie OBS à diffuser",
+            "type": "playlist",
+            "description": "Ignoré si la zone vidéo est désactivée."
+        },
+        {
+            "key": "enable_chat",
+            "label": "Afficher le chat en direct",
+            "type": "checkbox",
+            "default": true
+        },
+        {
+            "key": "chat_timeout",
+            "label": "Délai disparition des messages (s)",
+            "type": "number",
+            "default": "15"
+        }
+    ]
+}
