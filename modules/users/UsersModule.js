@@ -28,6 +28,7 @@ class UsersModule {
             hideCard: true,
             requiredPermission: 'view_users',
             category: 'Administration',
+            categoryOrder: 90,
             order: 1
         };
     }

@@ -13,10 +13,10 @@ class ActivityPlugin extends BasePlugin {
             await this.dispatcher.handleEvent(userId, event);
         });
     }
-    
+
     registerRoutes(router, isAuthenticated, requirePermission) {
         const controller = new ActivityController(this.context);
-        
+
         router.use('/assets/activity', express.static(path.join(__dirname, 'public')));
         router.get('/activity', isAuthenticated, requirePermission('basic_features'), (req, res) => controller.renderActivityPage(req, res));
     }
@@ -36,7 +36,7 @@ class ActivityPlugin extends BasePlugin {
             id: 'activity', name: "Flux d'Activité", icon: '🔔', path: '/activity',
             description: "Suivez l'historique persistant des abonnements, dons, Cheers et récompenses de points de chaîne de vos streams.",
             actionText: 'Ouvrir le flux', requiredPermission: 'basic_features',
-            category: 'Outils en direct', order: 3
+            category: 'Outils en direct', categoryOrder: 1, order: 3
         };
     }
 }

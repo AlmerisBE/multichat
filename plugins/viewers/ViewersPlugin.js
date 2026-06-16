@@ -44,7 +44,7 @@ class ViewersPlugin extends BasePlugin {
             id: 'viewers', name: 'Spectateurs Actifs', icon: '👥', path: '/viewers',
             description: 'Consultez la liste centralisée des spectateurs connectés sur vos différents chats avec option de recherche instantanée.',
             actionText: 'Consulter la liste', requiredPermission: 'basic_features',
-            category: 'Outils en direct', order: 2
+            category: 'Outils en direct', categoryOrder: 1, order: 2
         };
     }
 }

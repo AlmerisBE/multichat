@@ -17,7 +17,7 @@ class ProfileModule {
     }
 
     getManifest() {
-        return { id: 'profile-info', name: 'Mes coordonnées', icon: '👤', path: '/profile', hideCard: true, category: 'Mon compte', order: 1 };
+        return { id: 'profile-info', name: 'Mes coordonnées', icon: '👤', path: '/profile', hideCard: true, category: 'Mon compte', categoryOrder: 100, order: 1 };
     }
 }
 module.exports = ProfileModule;

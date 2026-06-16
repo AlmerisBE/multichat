@@ -24,7 +24,7 @@ class OverlaysPlugin extends BasePlugin {
             id: 'overlays-admin', name: 'Écrans de diffusion', icon: '🖥️', path: '/overlays-admin',
             description: 'Gérez vos écrans (Début de stream, Pause, Fin) et intégrez-les facilement comme sources navigateur dans OBS.',
             actionText: 'Gérer les écrans', requiredPermission: 'basic_features',
-            category: 'Overlays OBS', order: 2
+            category: 'Overlays OBS', categoryOrder: 25, order: 2
         };
     }
 }
