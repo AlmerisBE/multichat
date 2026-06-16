@@ -1,4 +1,6 @@
 const crypto = require('crypto');
+const fs = require('fs');
+const path = require('path');
 const TemplateManager = require('./TemplateManager'); // ⚡ Import du nouveau manager
 
 class OverlaysController {
