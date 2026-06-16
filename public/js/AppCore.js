@@ -161,7 +161,52 @@ class AppCore {
             this._setupOnAirManager();
         }
         await this._loadNavbar();
+        this._setupMobileNav();
         return true;
+    }
+
+    /**
+     * ⚡ Configure le menu Hamburger et l'Overlay pour les appareils mobiles
+     * @private
+     */
+    _setupMobileNav() {
+        const navbar = document.getElementById('navbar-placeholder');
+        if (!navbar || document.body.classList.contains('obs-mode')) return;
+
+        // 1. Création de l'Overlay (Fond sombre cliquable)
+        const overlay = document.createElement('div');
+        overlay.className = 'mobile-overlay';
+        document.body.appendChild(overlay);
+
+        // 2. Fonction de bascule (Toggle)
+        const toggleMenu = () => {
+            navbar.classList.toggle('mobile-open');
+            overlay.classList.toggle('active');
+        };
+
+        // Fermer le menu si on clique dans le vide
+        overlay.addEventListener('click', toggleMenu);
+
+        // 3. Injection du bouton dans la barre de titre
+        const statsBar = document.querySelector('.stats-bar');
+        if (statsBar) {
+            const btn = document.createElement('button');
+            btn.className = 'mobile-menu-btn';
+            btn.setAttribute('aria-label', 'Ouvrir le menu');
+            btn.innerHTML = '<i class="bi bi-list"></i>';
+            btn.addEventListener('click', toggleMenu);
+
+            // On insère le bouton tout à gauche de la stats-bar
+            statsBar.insertBefore(btn, statsBar.firstChild);
+
+            // Petit correctif flexbox pour aligner le texte de la stats bar s'il y a le bouton
+            const textSpan = statsBar.querySelector('.stats-text');
+            if (textSpan) {
+                textSpan.style.display = 'flex';
+                textSpan.style.alignItems = 'center';
+                textSpan.style.gap = '10px';
+            }
+        }
     }
 
     /**

@@ -151,10 +151,26 @@ h1 {
     box-shadow: 4px 0 15px rgba(0, 0, 0, 0.15);
     overflow-y: auto;
 }
+
 /* Scrollbars */
-#navbar-placeholder::-webkit-scrollbar, .viewer-list::-webkit-scrollbar, .chat-messages::-webkit-scrollbar { width: 6px; }
-#navbar-placeholder::-webkit-scrollbar-track, .viewer-list::-webkit-scrollbar-track, .chat-messages::-webkit-scrollbar-track { background: rgba(0, 0, 0, 0.1); }
-#navbar-placeholder::-webkit-scrollbar-thumb, .viewer-list::-webkit-scrollbar-thumb, .chat-messages::-webkit-scrollbar-thumb { background: var(--almeris-bright); border-radius: 3px; }
+#navbar-placeholder::-webkit-scrollbar,
+.viewer-list::-webkit-scrollbar,
+.chat-messages::-webkit-scrollbar {
+    width: 6px;
+}
+
+#navbar-placeholder::-webkit-scrollbar-track,
+.viewer-list::-webkit-scrollbar-track,
+.chat-messages::-webkit-scrollbar-track {
+    background: rgba(0, 0, 0, 0.1);
+}
+
+#navbar-placeholder::-webkit-scrollbar-thumb,
+.viewer-list::-webkit-scrollbar-thumb,
+.chat-messages::-webkit-scrollbar-thumb {
+    background: var(--almeris-bright);
+    border-radius: 3px;
+}
 
 /* Titre de l'application ancré en haut de la Sidebar */
 .sidebar-brand {
@@ -1361,4 +1377,122 @@ input:disabled+.slider {
     font-size: 0.85rem;
     color: rgba(255, 255, 255, 0.3);
     border-top: 1px solid var(--border-subtle);
+}
+
+/* ==========================================================================
+   📱 20. RESPONSIVE DESIGN (Mobiles & Tablettes)
+   ========================================================================== */
+
+/* Bouton Hamburger (Masqué par défaut sur Desktop) */
+.mobile-menu-btn {
+    display: none;
+    background: transparent;
+    border: none;
+    color: var(--text-pure);
+    font-size: 1.5rem;
+    cursor: pointer;
+    padding: 0 10px 0 0;
+}
+
+/* Overlay sombre derrière le menu mobile */
+.mobile-overlay {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.6);
+    z-index: 9998;
+    backdrop-filter: blur(3px);
+    opacity: 0;
+    transition: opacity 0.3s ease;
+}
+
+.mobile-overlay.active {
+    display: block;
+    opacity: 1;
+}
+
+@media (max-width: 768px) {
+
+    /* 1. Affichage du bouton Hamburger */
+    .mobile-menu-btn {
+        display: block !important;
+    }
+
+    /* 2. Transformation de la Sidebar en menu coulissant (Off-Canvas) */
+    #navbar-placeholder {
+        position: fixed;
+        left: -280px;
+        /* Masqué hors de l'écran */
+        top: 0;
+        bottom: 0;
+        z-index: 9999;
+        transition: left 0.3s cubic-bezier(0.175, 0.885, 0.32, 1);
+        box-shadow: none;
+        width: 260px;
+    }
+
+    #navbar-placeholder.mobile-open {
+        left: 0;
+        box-shadow: 4px 0 25px rgba(0, 0, 0, 0.5);
+    }
+
+    /* 3. Réduction des marges pour maximiser l'espace de contenu */
+    .main-content {
+        padding: 15px !important;
+    }
+
+    .stats-bar {
+        padding: 12px;
+        font-size: 0.95rem;
+        flex-wrap: wrap;
+        /* Le bouton OnAir passe à la ligne si besoin */
+        gap: 10px;
+    }
+
+    .content-wrapper {
+        padding-bottom: 30px;
+    }
+
+    /* 4. Comportement des Grilles et Formulaires */
+    .hub-grid,
+    .kpi-grid,
+    .platform-grid {
+        grid-template-columns: 1fr;
+        gap: 15px;
+    }
+
+    .form-row {
+        grid-template-columns: 1fr;
+        gap: 10px;
+    }
+
+    .hub-card,
+    .platform-manage-card,
+    .player-form-card,
+    .login-card {
+        padding: 15px;
+    }
+
+    /* 5. Ajustements Chat Combiné */
+    .chat-container {
+        height: calc(100vh - 160px);
+        margin-top: 10px;
+    }
+
+    .chat-input-area {
+        flex-wrap: wrap;
+    }
+
+    .chat-input-form {
+        width: 100%;
+    }
+
+    /* 6. Ajustements Statistiques */
+    .chart-container {
+        height: 300px !important;
+        padding: 10px;
+    }
 }
