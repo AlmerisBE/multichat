@@ -5,24 +5,24 @@
 class TimeManager {
     parse(input) {
         if (!input) return new Date();
-        
+
         // Cas 1 : Timestamp numérique (ex: Socket.io / Date.now())
         if (typeof input === 'number') return new Date(input);
 
         // Cas 2 : Chaîne brute SQLite (ex: "2026-06-12 18:50:00")
         if (typeof input === 'string') {
             let isoStr = input.trim();
-            
+
             // Remplacement de l'espace par le T de la norme ISO
             if (isoStr.includes(' ') && !isoStr.includes('T')) {
                 isoStr = isoStr.replace(' ', 'T');
             }
-            
+
             // Sécurité : On force le tag UTC 'Z' si aucun fuseau n'est déclaré
             if (!isoStr.endsWith('Z') && !isoStr.match(/[+\-]\d{2}:\d{2}$/)) {
                 isoStr += 'Z';
             }
-            
+
             return new Date(isoStr);
         }
         return new Date(input);
@@ -81,14 +81,14 @@ class I18nManager {
             const cacheBuster = `?v=${Date.now()}`;
             // ⚡ Appel à la nouvelle API d'agrégation au lieu du fichier statique
             let res = await fetch(`/api/locales/${this.locale}${cacheBuster}`, { method: 'GET' });
-            
+
             if (!res.ok) {
                 this.locale = 'fr';
                 res = await fetch(`/api/locales/fr${cacheBuster}`);
             }
-            
+
             this.translations = await res.json();
-            this.translateDOM(); 
+            this.translateDOM();
         } catch (e) {
             this.locale = 'fr';
             const res = await fetch(`/api/locales/fr?v=${Date.now()}`);
@@ -103,9 +103,9 @@ class I18nManager {
     t(key) {
         // Navigue dans l'objet JSON avec la notation pointée
         const text = key.split('.').reduce((obj, i) => obj ? obj[i] : null, this.translations);
-        
+
         // Si la clé n'existe pas, on affiche la clé brute pour aider au débogage
-        return text || `[${key}]`; 
+        return text || `[${key}]`;
     }
 
     /**
@@ -119,7 +119,7 @@ class I18nManager {
             // Gestion spéciale pour les inputs (placeholder)
             if (el.tagName === 'INPUT' && el.hasAttribute('placeholder')) {
                 el.placeholder = translation;
-            } 
+            }
             // Gestion par défaut pour le texte interne
             else {
                 el.textContent = translation;
@@ -147,7 +147,7 @@ class AppCore {
 
         this.onAirBtn = document.getElementById('onair-toggle');
         this.onAirLabel = this.onAirBtn?.querySelector('.onair-label');
-        this.platforms = {}; 
+        this.platforms = {};
 
         this.isReady = this._initializeCore();
     }
@@ -156,7 +156,7 @@ class AppCore {
         await this.i18n.init();
 
         await this._loadPlatformManifest();
-        
+
         if (this.onAirBtn) {
             this._setupOnAirManager();
         }
@@ -205,13 +205,13 @@ class AppCore {
         const toast = document.createElement('div');
         toast.className = `focal-toast ${isError ? 'toast-error' : 'toast-success'}`;
         toast.innerHTML = `<i class="bi ${isError ? 'bi-exclamation-triangle-fill' : 'bi-check-circle-fill'}"></i> <span>${message}</span>`;
-        
+
         document.body.appendChild(toast);
-        
+
         // Force un reflow du DOM pour que la transition CSS s'exécute
         void toast.offsetWidth;
         toast.classList.add('show');
-        
+
         // Disparition automatique après 4 secondes
         setTimeout(() => {
             toast.classList.remove('show');
@@ -230,7 +230,7 @@ class AppCore {
         try {
             const response = await fetch('/components/navbar.html');
             if (!response.ok) throw new Error("Fichier introuvable");
-            
+
             const html = await response.text();
             placeholder.innerHTML = html;
 
@@ -250,7 +250,7 @@ class AppCore {
                 this.uiManifest = await uiRes.json();
                 const navContainer = placeholder.querySelector('nav');
                 navContainer.innerHTML = ''; // Sécurité : on s'assure que le conteneur est vide
-                
+
                 const currentPath = window.location.pathname;
                 const currentHash = window.location.hash;
 
@@ -266,13 +266,43 @@ class AppCore {
                 const logoutItem = allowedItems.find(i => i.id === 'logout');
                 const menuItems = allowedItems.filter(i => i.id !== 'logout');
 
-                // 2. L'ordre absolu d'affichage des catégories demandé
-                const categories = ['root', 'Outils en direct', 'Réglages', 'Statistiques', 'Administration', 'Mon compte'];
+                // 2. Extraction dynamique et pondération des catégories
+                const categoryMap = new Map();
+
+                // La catégorie racine (Home) est prioritaire absolue (Poids 0)
+                categoryMap.set('root', 0);
+
+                menuItems.forEach(item => {
+                    if (item.category && item.category !== 'root') {
+                        // On cherche un "categoryOrder". S'il n'existe pas, on met 50 par défaut.
+                        const weight = item.categoryOrder !== undefined ? item.categoryOrder : 50;
+
+                        if (!categoryMap.has(item.category)) {
+                            categoryMap.set(item.category, weight);
+                        } else {
+                            // Si plusieurs items partagent la même catégorie, on conserve le poids le plus fort (le plus petit chiffre)
+                            categoryMap.set(item.category, Math.min(categoryMap.get(item.category), weight));
+                        }
+                    }
+                });
+
+                // Tri des catégories : Poids (croissant) puis Ordre Alphabétique FR
+                const categories = Array.from(categoryMap.keys()).sort((catA, catB) => {
+                    const weightA = categoryMap.get(catA);
+                    const weightB = categoryMap.get(catB);
+
+                    if (weightA !== weightB) {
+                        return weightA - weightB;
+                    }
+
+                    // En cas d'égalité de poids (ex: 50 et 50), on trie par ordre alphabétique localisé
+                    return catA.localeCompare(catB, 'fr-FR', { sensitivity: 'base' });
+                });
 
                 // 3. Rendu des tiroirs et liens standards
                 categories.forEach(cat => {
                     const items = menuItems.filter(i => i.category === cat).sort((a, b) => a.order - b.order);
-                    
+
                     if (items.length > 0) {
                         let targetContainer = navContainer;
 
@@ -280,15 +310,15 @@ class AppCore {
                         if (cat !== 'root') {
                             const catHeader = document.createElement('div');
                             catHeader.className = 'nav-category-header';
-                            
+
                             const catKey = `nav.cat_${cat.toLowerCase().replace(' ', '_').replace('é', 'e')}`;
                             const translatedCat = this.i18n.t(catKey) !== `[${catKey}]` ? this.i18n.t(catKey) : cat;
-                            
+
                             catHeader.innerHTML = `<span>${translatedCat}</span> <i class="bi bi-chevron-down chevron-icon"></i>`;
-                            
+
                             const catContent = document.createElement('div');
                             catContent.className = 'nav-category-content';
-                            
+
                             const hasActiveLink = items.some(item => {
                                 const itemPath = item.path.split('#')[0];
                                 const itemHash = item.path.split('#')[1] ? '#' + item.path.split('#')[1] : '';
@@ -316,42 +346,42 @@ class AppCore {
                             a.href = item.path;
                             a.className = 'nav-link';
                             a.setAttribute('data-path', item.path);
-                            
+
                             const linkKey = `nav.link_${item.id.toLowerCase().replace('-', '_')}`;
                             const displayName = this.i18n.t(linkKey) !== `[${linkKey}]` ? this.i18n.t(linkKey) : item.name;
-                            
+
                             a.innerHTML = `${item.icon} ${displayName}`;
 
                             // Surbrillance active
                             const itemPath = item.path.split('#')[0];
                             const itemHash = item.path.split('#')[1] ? '#' + item.path.split('#')[1] : '';
-                            
+
                             if (itemPath === currentPath) {
                                 if (!itemHash || itemHash === currentHash) {
                                     a.style.borderColor = 'var(--almeris-bright)';
                                     a.style.color = '#fff';
                                 }
                             }
-                            
+
                             targetContainer.appendChild(a);
                         });
                     }
                 });
-                
+
                 // 4. ⚡ NOUVEAU : Injection des actions fixes en bas (Déconnexion + Langue)
                 const bottomContainer = document.createElement('div');
                 bottomContainer.className = 'sidebar-bottom-actions';
-                
+
                 if (logoutItem) {
                     const a = document.createElement('a');
                     a.href = '#';
                     a.className = 'nav-link';
                     a.id = 'logout-btn';
-                    
+
                     const linkKey = `nav.link_logout`;
                     const displayName = this.i18n.t(linkKey) !== `[${linkKey}]` ? this.i18n.t(linkKey) : logoutItem.name;
                     a.innerHTML = `${logoutItem.icon} ${displayName}`;
-                    
+
                     this.logoutBtn = a;
                     a.addEventListener('click', (e) => {
                         e.preventDefault();
@@ -368,7 +398,7 @@ class AppCore {
                         <option value="en" ${this.i18n.locale === 'en' ? 'selected' : ''}>🇺🇸 English</option>
                     </select>
                 `;
-                
+
                 bottomContainer.appendChild(langContainer);
                 navContainer.appendChild(bottomContainer);
 
@@ -415,7 +445,7 @@ class AppCore {
 
                 const response = await fetch('/api/onair/toggle', { method: 'POST' });
                 if (!response.ok) throw new Error("Le serveur web ne répond pas.");
-                
+
                 const data = await response.json();
                 this.updateOnAirUI(data.isOnAir);
 
@@ -443,7 +473,7 @@ class AppCore {
      */
     updateOnAirUI(isOnAir) {
         if (!this.onAirBtn) return;
-        
+
         if (isOnAir) {
             this.onAirBtn.classList.add('active');
             if (this.onAirLabel) this.onAirLabel.textContent = "ON AIR";

@@ -36,7 +36,7 @@ class ChatPlugin extends BasePlugin {
             id: 'chat', name: 'Chat Combiné', icon: '💬', path: '/chat',
             description: 'Visualisez en temps réel les discussions fusionnées de Twitch et YouTube live avec distinction visuelle des plateformes.',
             actionText: 'Ouvrir le flux', requiredPermission: 'basic_features',
-            category: 'Outils en direct', order: 1
+            category: 'Outils en direct', categoryOrder: 1, order: 1
         };
     }
 }
