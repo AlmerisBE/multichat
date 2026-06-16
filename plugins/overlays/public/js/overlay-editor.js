@@ -116,6 +116,9 @@ document.addEventListener('DOMContentLoaded', async () => {
                 inputElement = document.createElement('input');
                 inputElement.type = field.type;
                 inputElement.className = 'login-input';
+                if (field.type === 'number') {
+                    inputElement.step = 'any';
+                }
                 inputElement.value = val;
                 wrapper.appendChild(inputElement);
             } else if (field.type === 'color') {
