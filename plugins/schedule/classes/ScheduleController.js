@@ -21,6 +21,16 @@ class ScheduleController {
         } catch (e) { res.status(500).json({ error: e.message }); }
     }
 
+    async updateSchedule(req, res) {
+        try {
+            const { start_time, duration_minutes, game_name, platforms } = req.body;
+            if (!start_time || !game_name) return res.status(400).json({ error: "Champs requis manquants." });
+
+            await this.scheduleRepo.updateSchedule(req.session.userId, req.params.id, start_time, duration_minutes, game_name, platforms || []);
+            res.json({ success: true });
+        } catch (e) { res.status(500).json({ error: e.message }); }
+    }
+
     async deleteSchedule(req, res) {
         try {
             await this.scheduleRepo.deleteSchedule(req.session.userId, req.params.id);

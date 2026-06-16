@@ -17,6 +17,12 @@ class ScheduleRepository {
         });
     }
 
+    async updateSchedule(userId, scheduleId, startTime, duration, gameName, platforms) {
+        const query = `UPDATE stream_schedule SET start_time = ?, duration_minutes = ?, game_name = ?, platforms = ? WHERE id = ? AND user_id = ?`;
+        await this.db.run(query, [startTime, duration, gameName, JSON.stringify(platforms), scheduleId, userId]);
+        return true;
+    }
+
     async deleteSchedule(userId, scheduleId) {
         await this.db.run(`DELETE FROM stream_schedule WHERE id = ? AND user_id = ?`, [scheduleId, userId]);
         return true;

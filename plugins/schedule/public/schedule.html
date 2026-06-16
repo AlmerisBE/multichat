@@ -6,6 +6,90 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Focal - Planification</title>
     <link rel="stylesheet" href="/css/style.css">
+    <script src='https://cdn.jsdelivr.net/npm/fullcalendar@6.1.10/index.global.min.js'></script>
+    <style>
+        /* Styles pour adapter le calendrier au thème sombre de Focal */
+        #calendar {
+            color: #fff;
+            background: var(--bg-dark);
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+        }
+
+        .fc-theme-standard td,
+        .fc-theme-standard th {
+            border-color: var(--border-color);
+        }
+
+        .fc .fc-toolbar-title {
+            font-size: 1.2rem;
+        }
+
+        .fc-button-primary {
+            background-color: var(--primary-color) !important;
+            border-color: var(--primary-color) !important;
+        }
+
+        .fc-timegrid-event {
+            cursor: pointer;
+            border: none;
+        }
+
+        .fc-v-event {
+            background-color: var(--primary-color);
+            border-left: 4px solid #fff;
+        }
+
+        /* Fenêtre Modale */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal-content {
+            background: var(--bg-card);
+            padding: 25px;
+            border-radius: 8px;
+            width: 400px;
+            max-width: 90%;
+            border: 1px solid var(--border-color);
+        }
+
+        .modal-actions {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 20px;
+            gap: 10px;
+        }
+
+        .btn-cancel {
+            background: transparent;
+            border: 1px solid var(--text-muted);
+            color: var(--text-muted);
+            padding: 8px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        .btn-delete {
+            background: rgba(230, 33, 23, 0.1);
+            border: 1px solid #ff4d4d;
+            color: #ff4d4d;
+            padding: 8px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+            display: none;
+        }
+    </style>
 </head>
 
 <body>
@@ -16,39 +100,45 @@
                 <span class="stats-text" data-i18n="schedule.bar_title">Agenda des diffusions</span>
             </div>
 
-            <div class="hub-card" style="margin-bottom: 20px;">
-                <h2 data-i18n="schedule.create_title">Programmer un live</h2>
-                <form id="schedule-form">
-                    <div class="form-row">
+            <div id="calendar"></div>
+
+            <div class="modal-overlay" id="event-modal">
+                <div class="modal-content">
+                    <h2 id="modal-title" style="margin-top: 0; color: #fff;">Programmer un live</h2>
+                    <form id="schedule-form">
+                        <input type="hidden" id="sch-id">
+
                         <div class="form-group">
-                            <label data-i18n="schedule.time_label">Date et Heure</label>
+                            <label>Date et Heure</label>
                             <input type="datetime-local" id="sch-time" class="login-input" required>
                         </div>
                         <div class="form-group">
-                            <label data-i18n="schedule.duration_label">Durée estimée (min)</label>
+                            <label>Durée estimée (min)</label>
                             <input type="number" id="sch-duration" class="login-input" value="120" required>
                         </div>
-                    </div>
-                    <div class="form-group">
-                        <label data-i18n="schedule.game_label">Jeu ou Catégorie</label>
-                        <input type="text" id="sch-game" class="login-input" placeholder="Ex: League of Legends"
-                            required>
-                    </div>
-                    <div class="form-group">
-                        <label data-i18n="schedule.platforms_label">Plateformes prévues</label>
-                        <div style="display: flex; gap: 15px; margin-top: 8px;">
-                            <label style="color: #fff;"><input type="checkbox" id="sch-plat-twitch"
-                                    style="accent-color: #6441A5;"> Twitch</label>
-                            <label style="color: #fff;"><input type="checkbox" id="sch-plat-youtube"
-                                    style="accent-color: #FF0000;"> YouTube</label>
+                        <div class="form-group">
+                            <label>Jeu ou Catégorie</label>
+                            <input type="text" id="sch-game" class="login-input" required>
                         </div>
-                    </div>
-                    <button type="submit" class="submit-btn" data-i18n="schedule.btn_submit">Ajouter au
-                        planning</button>
-                </form>
-            </div>
+                        <div class="form-group">
+                            <label>Plateformes</label>
+                            <div style="display: flex; gap: 15px; margin-top: 8px;">
+                                <label style="color: #fff;"><input type="checkbox" id="sch-plat-twitch"> Twitch</label>
+                                <label style="color: #fff;"><input type="checkbox" id="sch-plat-youtube">
+                                    YouTube</label>
+                            </div>
+                        </div>
 
-            <div id="schedule-list" style="display: flex; flex-direction: column; gap: 15px;"></div>
+                        <div class="modal-actions">
+                            <button type="button" class="btn-cancel" onclick="closeModal()">Annuler</button>
+                            <button type="button" class="btn-delete" id="btn-delete"
+                                onclick="deleteEvent()">Supprimer</button>
+                            <button type="submit" class="submit-btn"
+                                style="margin: 0; width: auto;">Enregistrer</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
         </div>
     </main>
 

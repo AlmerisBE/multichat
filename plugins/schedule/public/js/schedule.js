@@ -1,74 +1,147 @@
 document.addEventListener('DOMContentLoaded', async () => {
     await appCore.isReady;
 
+    let calendar;
+    const modal = document.getElementById('event-modal');
     const form = document.getElementById('schedule-form');
-    const listContainer = document.getElementById('schedule-list');
+    const deleteBtn = document.getElementById('btn-delete');
+    const modalTitle = document.getElementById('modal-title');
 
-    async function loadSchedules() {
-        try {
-            const res = await fetch('/api/schedule');
-            const data = await res.json();
-            listContainer.innerHTML = '';
+    // 1. Initialisation du Calendrier
+    const calendarEl = document.getElementById('calendar');
+    calendar = new FullCalendar.Calendar(calendarEl, {
+        initialView: 'timeGridWeek', // Vue semaine par défaut
+        locale: 'fr',
+        firstDay: 1, // La semaine commence le Lundi
+        headerToolbar: {
+            left: 'prev,next today',
+            center: 'title',
+            right: 'dayGridMonth,timeGridWeek,timeGridDay'
+        },
+        slotMinTime: '06:00:00', // Commence à 6h du matin
+        allDaySlot: false,
+        editable: false,
+        selectable: true,
 
-            if (data.length === 0) {
-                listContainer.innerHTML = `<p style="text-align: center; color: var(--text-muted);">${appCore.i18n.t('schedule.empty_list')}</p>`;
-                return;
+        // ⚡ FETCH DYNAMIQUE DE L'API
+        events: async function (info, successCallback, failureCallback) {
+            try {
+                const res = await fetch('/api/schedule');
+                const data = await res.json();
+
+                // Transformation des données BDD en événements FullCalendar
+                const events = data.map(item => {
+                    const startDate = new Date(item.start_time);
+                    const endDate = new Date(startDate.getTime() + item.duration_minutes * 60000);
+
+                    return {
+                        id: item.id,
+                        title: item.game_name,
+                        start: startDate,
+                        end: endDate,
+                        extendedProps: {
+                            duration: item.duration_minutes,
+                            platforms: item.platforms
+                        }
+                    };
+                });
+                successCallback(events);
+            } catch (error) {
+                failureCallback(error);
             }
+        },
 
-            data.forEach(item => {
-                const card = document.createElement('div');
-                card.className = 'hub-card';
-                card.style.flexDirection = 'row';
-                card.style.alignItems = 'center';
-
-                const date = appCore.time.formatDateTime(item.start_time);
-                const plats = item.platforms.map(p => `<span class="platform-badge ${p}"><i class="bi bi-${p}"></i> ${p}</span>`).join(' ');
-
-                card.innerHTML = `
-                    <div>
-                        <h3 style="margin: 0 0 5px 0; color: #fff;">${item.game_name}</h3>
-                        <p style="margin: 0; font-size: 0.9rem; color: #00ffcc;">📅 ${date} ⏱️ ${item.duration_minutes} min</p>
-                        <div style="margin-top: 10px; display:flex; gap: 5px;">${plats}</div>
-                    </div>
-                    <button class="submit-btn" style="background: rgba(230,33,23,0.1); color: #ff4d4d; border: 1px solid #ff4d4d; width: auto; margin:0;" onclick="deleteSchedule(${item.id})">Supprimer</button>
-                `;
-                listContainer.appendChild(card);
+        // Clic sur une case vide : Créer un événement
+        dateClick: function (info) {
+            openModal({
+                start: info.dateStr, // Récupère l'heure cliquée dans le bon fuseau
+                duration: 120,
+                title: '',
+                platforms: []
             });
-        } catch (e) { console.error(e); }
-    }
+        },
 
+        // Clic sur un événement existant : Modifier
+        eventClick: function (info) {
+            const ev = info.event;
+            // Formatage de la date pour l'input type="datetime-local"
+            const localISOTime = new Date(ev.start.getTime() - (ev.start.getTimezoneOffset() * 60000)).toISOString().slice(0, 16);
+
+            openModal({
+                id: ev.id,
+                start: localISOTime,
+                duration: ev.extendedProps.duration,
+                title: ev.title,
+                platforms: ev.extendedProps.platforms
+            });
+        }
+    });
+
+    calendar.render();
+
+    // 2. Gestion de la Fenêtre Modale
+    window.openModal = (data = {}) => {
+        document.getElementById('sch-id').value = data.id || '';
+        document.getElementById('sch-time').value = data.start ? data.start.substring(0, 16) : '';
+        document.getElementById('sch-duration').value = data.duration || 120;
+        document.getElementById('sch-game').value = data.title || '';
+
+        const plats = data.platforms || [];
+        document.getElementById('sch-plat-twitch').checked = plats.includes('twitch');
+        document.getElementById('sch-plat-youtube').checked = plats.includes('youtube');
+
+        modalTitle.innerText = data.id ? 'Modifier la diffusion' : 'Programmer un live';
+        deleteBtn.style.display = data.id ? 'block' : 'none';
+        modal.style.display = 'flex';
+    };
+
+    window.closeModal = () => {
+        modal.style.display = 'none';
+        form.reset();
+    };
+
+    // 3. Soumission du Formulaire (Création ou Mise à jour)
     form.addEventListener('submit', async (e) => {
         e.preventDefault();
 
-        // Convertir l'heure locale HTML en timestamp ISO UTC
+        const id = document.getElementById('sch-id').value;
         const localTime = new Date(document.getElementById('sch-time').value).toISOString();
-        const duration = document.getElementById('sch-duration').value;
-        const game = document.getElementById('sch-game').value;
+        const payload = {
+            start_time: localTime,
+            duration_minutes: document.getElementById('sch-duration').value,
+            game_name: document.getElementById('sch-game').value,
+            platforms: []
+        };
 
-        const platforms = [];
-        if (document.getElementById('sch-plat-twitch').checked) platforms.push('twitch');
-        if (document.getElementById('sch-plat-youtube').checked) platforms.push('youtube');
+        if (document.getElementById('sch-plat-twitch').checked) payload.platforms.push('twitch');
+        if (document.getElementById('sch-plat-youtube').checked) payload.platforms.push('youtube');
 
         try {
-            const res = await fetch('/api/schedule', {
-                method: 'POST',
+            const method = id ? 'PUT' : 'POST';
+            const url = id ? `/api/schedule/${id}` : '/api/schedule';
+
+            const res = await fetch(url, {
+                method: method,
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ start_time: localTime, duration_minutes: duration, game_name: game, platforms })
+                body: JSON.stringify(payload)
             });
 
             if (res.ok) {
-                appCore.showToast(appCore.i18n.t('global.toast_save_success'));
-                form.reset();
-                loadSchedules();
-            } else throw new Error("Erreur");
+                appCore.showToast('Planning mis à jour');
+                closeModal();
+                calendar.refetchEvents(); // Recharge visuellement le calendrier
+            } else throw new Error("Erreur de sauvegarde");
         } catch (e) { appCore.showToast(e.message, true); }
     });
 
-    window.deleteSchedule = async (id) => {
-        if (!confirm("Supprimer cette diffusion ?")) return;
-        await fetch(`/api/schedule/${id}`, { method: 'DELETE' });
-        loadSchedules();
-    };
+    // 4. Suppression
+    window.deleteEvent = async () => {
+        const id = document.getElementById('sch-id').value;
+        if (!id || !confirm("Voulez-vous vraiment supprimer cette diffusion ?")) return;
 
-    loadSchedules();
+        await fetch(`/api/schedule/${id}`, { method: 'DELETE' });
+        appCore.showToast('Diffusion supprimée');
+        closeModal();
+        calendar.refetchEvents();
+    };
 });
