@@ -85,14 +85,19 @@ class OverlaysController {
     async serveWidget(req, res) {
         try {
             const overlay = await this.db.get(`SELECT * FROM overlays WHERE uuid = ?`, [req.params.uuid]);
-            if (!overlay || !overlay.template_name) return res.status(404).send("Écran non configuré.");
+            if (!overlay) return res.status(404).send("Écran introuvable.");
 
-            const templatePath = path.join(__dirname, '../../templates', overlay.template_name, 'index.html');
+            // ⚡ CORRECTION 1 : On priorise le mode Preview demandé par l'éditeur
+            const templateName = req.query.preview || overlay.template_name;
+            if (!templateName) return res.status(404).send("Écran non configuré.");
+
+            // ⚡ CORRECTION 2 : Le bon chemin est '../templates' (on remonte d'un seul niveau)
+            const templatePath = path.join(__dirname, '../templates', templateName, 'index.html');
             if (!fs.existsSync(templatePath)) return res.status(404).send("Fichier de modèle introuvable.");
 
             let html = fs.readFileSync(templatePath, 'utf8');
 
-            // ⚡ INJECTION : On insère la configuration JSON de l'utilisateur directement dans le HEAD du modèle
+            // INJECTION : On insère la configuration JSON de l'utilisateur directement dans le HEAD du modèle
             const settingsScript = `<script>window.FOCAL_SETTINGS = ${overlay.settings_json || '{}'};</script>`;
             html = html.replace('</head>', `${settingsScript}</head>`);
 

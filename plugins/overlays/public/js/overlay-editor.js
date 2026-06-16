@@ -55,8 +55,13 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         templateSelect.addEventListener('change', (e) => {
             currentOverlay.template_name = e.target.value;
-            // On rafraîchit l'iframe avec le nouveau template
-            if (e.target.value) iframe.src = `/widget/overlay/${currentOverlay.uuid}`;
+
+            if (e.target.value) {
+                iframe.src = `/widget/overlay/${currentOverlay.uuid}?preview=${e.target.value}`;
+            } else {
+                iframe.src = 'about:blank';
+            }
+
             buildFields(e.target.value);
         });
     }
