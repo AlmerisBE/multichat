@@ -1,26 +1,29 @@
 const crypto = require('crypto');
 const mailer = require('../../../core/utils/Mailer');
+const UserRepository = require('../../../core/auth/classes/UserRepository');
 
 class ProfileController {
     constructor(context) {
         this.context = context;
-        this.db = context.db;
+        this.userRepo = new UserRepository(context.db);
     }
 
     async getProfile(req, res) {
-        try { res.json(await this.db.getUserProfile(req.session.userId)); } 
+        try {
+            res.json(await this.userRepo.getUserProfile(req.session.userId));
+        }
         catch (e) { res.status(500).json({ error: e.message }); }
     }
 
     async updateProfile(req, res) {
         try {
-            const currentUser = await this.db.getUserProfile(req.session.userId);
+            const currentUser = await this.userRepo.getUserProfile(req.session.userId);
             const newEmail = req.body.email ? req.body.email.toLowerCase().trim() : '';
             let emailChanged = (newEmail !== '' && newEmail !== currentUser.email);
             let pendingEmailConfig = null;
 
             if (emailChanged) {
-                const existingUser = await this.db.getUserByEmail(newEmail);
+                const existingUser = await this.userRepo.getUserByEmail(newEmail);
                 if (existingUser && existingUser.id !== req.session.userId) {
                     return res.status(400).json({ error: "Cette adresse email est déjà utilisée par un autre compte." });
                 }
@@ -31,8 +34,7 @@ class ProfileController {
                 };
             }
 
-            await this.db.updateUserProfile(req.session.userId, req.body, pendingEmailConfig);
-
+            await this.userRepo.updateUserProfile(req.session.userId, req.body, pendingEmailConfig);
             if (emailChanged) {
                 const protocol = req.secure || req.headers['x-forwarded-proto'] === 'https' ? 'https' : 'http';
                 const verificationLink = `${protocol}://${req.headers.host}/api/auth/verify-email?token=${pendingEmailConfig.token}`;

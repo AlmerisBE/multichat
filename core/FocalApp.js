@@ -1,7 +1,6 @@
 const express = require('express');
 const http = require('http');
 const db = require('./database/DatabaseManager');
-
 const SocketHandler = require('./sockets/SocketHandler');
 const PlatformManager = require('./platforms/PlatformManager');
 const SessionManager = require('./auth/SessionManager');
@@ -11,6 +10,7 @@ const PluginManager = require('./plugins/PluginManager');
 const ModuleManager = require('./modules/ModuleManager');
 const EventBus = require('./events/EventBus');
 const Logger = require('./utils/Logger');
+const ActivityRepository = require('../plugins/activity/classes/ActivityRepository');
 
 class FocalApp {
     /**
@@ -18,10 +18,10 @@ class FocalApp {
      */
     constructor(config) {
         this.config = config;
-        
         // Initialisation des dépendances HTTP fondamentales
         this.expressApp = express();
         this.httpServer = http.createServer(this.expressApp);
+        this.activityRepo = new ActivityRepository(db);
     }
 
     /**
@@ -29,10 +29,8 @@ class FocalApp {
      */
     async start() {
         Logger.info("[FocalApp] 🚀 Séquence d'amorçage initiée...");
-
         // On exige que la base de données soit migrée et à jour AVANT de lancer les managers
         await db._runMigrations();
-
         this._initializeManagers();
         this._setupMiddlewares();
         this._setupRoutes();
@@ -50,24 +48,22 @@ class FocalApp {
      * @private
      */
     _initializeManagers() {
-        this.eventBus = new EventBus(); // ⚡ Création du Bus Global
+        this.eventBus = new EventBus();
+        // Création du Bus Global
         this.sockets = new SocketHandler(this.httpServer);
-        
         this.sessionManager = new SessionManager();
-        
-        // Le contexte global est créé en premier !
-        this.appContext = { 
-            db, 
-            sockets: this.sockets, 
-            eventBus: this.eventBus,
-            config: this.config 
-        };
 
+        this.appContext = {
+            db,
+            sockets: this.sockets,
+            eventBus: this.eventBus,
+            config: this.config
+        };
         // OnAirManager prend désormais eventBus
         this.onAirManager = new OnAirManager({
             states: new Map(),
-            getOnAirState: function(id) { return this.states.get(id) || false; },
-            setOnAirState: function(id, st) { this.states.set(id, st); }
+            getOnAirState: function (id) { return this.states.get(id) || false; },
+            setOnAirState: function (id, st) { this.states.set(id, st); }
         }, this.sockets, this.eventBus);
         this.appContext.onAirManager = this.onAirManager;
 
@@ -110,8 +106,8 @@ class FocalApp {
     _setupSockets() {
         this.sockets.init(
             this.sessionMiddleware,
-            (userId) => this.onAirManager.getState(userId), 
-            (userId) => db.getRecentEvents(userId, 50),
+            (userId) => this.onAirManager.getState(userId),
+            (userId) => this.activityRepo.getRecentEvents(userId, 50),
             (userId) => this.onAirManager.toggleState(userId, !this.onAirManager.getState(userId)),
             (userId) => {
                 this.sessionManager.handleUserActive(userId);

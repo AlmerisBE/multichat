@@ -1,35 +1,36 @@
+const PlayerRepository = require('./PlayerRepository');
+
 class PlayerController {
-    // ⚡ On injecte le dispatcher dans le constructeur
     constructor(context, dispatcher) {
         this.context = context;
-        this.db = context.db;
+        this.playerRepo = new PlayerRepository(context.db);
         this.dispatcher = dispatcher;
     }
 
     async getPlayers(req, res) {
-        try { res.json(await this.db.getPlayerConfigsByUser(req.session.userId)); }
+        try { res.json(await this.playerRepo.getPlayerConfigsByUser(req.session.userId)); }
         catch (err) { res.status(500).json({ error: err.message }); }
     }
 
     async createPlayer(req, res) {
-        try { 
-            const result = await this.db.createPlayerConfig(req.session.userId, req.body.name, req.body.twitchChannel, req.body.youtubePlaylistId);
-            res.json({ success: true, ...result }); 
-        } catch (err) { 
-            res.status(err.message.includes('UNIQUE') ? 400 : 500).json({ error: err.message }); 
+        try {
+            const result = await this.playerRepo.createPlayerConfig(req.session.userId, req.body.name, req.body.twitchChannel, req.body.youtubePlaylistId);
+            res.json({ success: true, ...result });
+        } catch (err) {
+            res.status(err.message.includes('UNIQUE') ? 400 : 500).json({ error: err.message });
         }
     }
 
     async deletePlayer(req, res) {
         try {
-            await this.db.deletePlayerConfig(req.session.userId, req.params.id);
+            await this.playerRepo.deletePlayerConfig(req.session.userId, req.params.id);
             res.json({ success: true });
         } catch (err) { res.status(500).json({ error: err.message }); }
     }
 
     async getWidgetMedia(req, res) {
         try {
-            const config = await this.db.getPlayerConfigByUuid(req.params.uuid);
+            const config = await this.playerRepo.getPlayerConfigByUuid(req.params.uuid);
             if (!config) return res.status(404).json({ error: "Invalide" });
             res.json(await this._fetchMedia(config));
         } catch (err) { res.status(500).json({ error: err.message }); }
@@ -37,9 +38,8 @@ class PlayerController {
 
     async trackMedia(req, res) {
         try {
-            const config = await this.db.getPlayerConfigByUuid(req.params.uuid);
+            const config = await this.playerRepo.getPlayerConfigByUuid(req.params.uuid);
             if (config) {
-                // ⚡ Délégation propre de l'événementiel au Dispatcher
                 this.dispatcher.dispatchMediaPlayed(config.user_id, req.body.platform);
                 res.json({ success: true });
             } else {
@@ -48,7 +48,6 @@ class PlayerController {
         } catch (err) { res.status(500).json({ error: err.message }); }
     }
 
-    // Extraction agnostique déplacée du Plugin vers le Controller
     async _fetchMedia(config) {
         const userId = config.user_id;
         await this.context.platforms.initializeUserSession(userId);

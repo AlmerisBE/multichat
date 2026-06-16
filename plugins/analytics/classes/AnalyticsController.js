@@ -1,41 +1,43 @@
+const AnalyticsRepository = require('./AnalyticsRepository');
+
 class AnalyticsController {
     constructor(context) {
         this.context = context;
-        this.db = context.db;
+        this.analyticsRepo = new AnalyticsRepository(context.db);
     }
 
     async getSessions(req, res) {
-        try { res.json(await this.db.getStreamSessions(req.session.userId)); }
+        try { res.json(await this.analyticsRepo.getStreamSessions(req.session.userId)); }
         catch (e) { res.status(500).json({ error: e.message }); }
     }
 
     async getSessionById(req, res) {
         try {
-            const sessions = await this.db.getStreamSessions(req.session.userId, 100);
+            const sessions = await this.analyticsRepo.getStreamSessions(req.session.userId, 100);
             if (!sessions.find(s => s.id == req.params.id)) return res.status(403).json({ error: "Accès refusé" });
-            res.json(await this.db.getSessionMetrics(req.params.id));
+            res.json(await this.analyticsRepo.getSessionMetrics(req.params.id));
         } catch (e) { res.status(500).json({ error: e.message }); }
     }
 
     async getSessionEvents(req, res) {
-        try { res.json(await this.db.getSessionEvents(req.params.id, req.session.userId)); }
+        try { res.json(await this.analyticsRepo.getSessionEvents(req.params.id, req.session.userId)); }
         catch (e) { res.status(500).json({ error: e.message }); }
     }
 
     async getGlobalStats(req, res) {
-        try { res.json(await this.db.getGlobalSessionStats(req.session.userId)); }
+        try { res.json(await this.analyticsRepo.getGlobalSessionStats(req.session.userId)); }
         catch (e) { res.status(500).json({ error: e.message }); }
     }
 
     async getBots(req, res) {
-        try { res.json(await this.db.getUserBots(req.session.userId)); }
+        try { res.json(await this.analyticsRepo.getUserBots(req.session.userId)); }
         catch (e) { res.status(500).json({ error: e.message }); }
     }
 
     async updateBots(req, res) {
         try {
             const bots = Array.isArray(req.body.bots) ? req.body.bots.map(b => b.toLowerCase().trim()) : [];
-            await this.db.updateUserBots(req.session.userId, bots);
+            await this.analyticsRepo.updateUserBots(req.session.userId, bots);
             res.json({ success: true });
         } catch (e) { res.status(500).json({ error: e.message }); }
     }

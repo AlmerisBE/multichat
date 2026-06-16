@@ -1,0 +1,33 @@
+class AdminUserRepository {
+    constructor(dbManager) {
+        this.db = dbManager;
+    }
+
+    async getUsersListForAdmin() {
+        const query = `
+            SELECT u.id, u.username, u.email, u.phone, u.is_banned, u.created_at, r.name as role_name 
+            FROM users u
+            JOIN roles r ON u.role_id = r.id
+            ORDER BY u.created_at DESC
+        `;
+        const rows = await this.db.all(query);
+
+        return rows.map(user => {
+            if (user.email) {
+                const [name, domain] = user.email.split('@');
+                user.email = name.length > 2 ? `${name.substring(0, 2)}***@${domain}` : `***@${domain}`;
+            }
+            if (user.phone) {
+                user.phone = user.phone.length > 4 ? `${user.phone.substring(0, 4)} *** *** ${user.phone.slice(-2)}` : '***';
+            }
+            return user;
+        });
+    }
+
+    async toggleUserBan(targetUserId, banStatus) {
+        if (targetUserId === 1 || targetUserId === '1') throw new Error("Impossible de bannir le Super-Administrateur système.");
+        await this.db.run(`UPDATE users SET is_banned = ? WHERE id = ?`, [banStatus ? 1 : 0, targetUserId]);
+        return true;
+    }
+}
+module.exports = AdminUserRepository;

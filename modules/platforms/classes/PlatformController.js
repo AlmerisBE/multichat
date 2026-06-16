@@ -1,7 +1,9 @@
+const PlatformRepository = require('../../../core/platforms/classes/PlatformRepository');
+
 class PlatformController {
     constructor(context) {
         this.context = context;
-        this.db = context.db;
+        this.platformRepo = new PlatformRepository(context.db);
     }
 
     getManifest(req, res) {
@@ -21,14 +23,14 @@ class PlatformController {
 
     async togglePlatform(req, res) {
         try {
-            await this.db.updatePlatformStatus(req.session.userId, req.body.platform, req.body.enabled ? 1 : 0);
+            await this.platformRepo.updatePlatformStatus(req.session.userId, req.body.platform, req.body.enabled ? 1 : 0);
             res.json({ success: true });
         } catch (e) { res.status(500).json({ error: e.message }); }
     }
 
     async getPlatformStatus(req, res) {
         try {
-            const row = await this.db.getPlatformOAuthConfig(req.session.userId, req.params.platform);
+            const row = await this.platformRepo.getPlatformOAuthConfig(req.session.userId, req.params.platform);
             res.json({ hasTokens: !!row?.tokens_json, isEnabled: row?.is_enabled === 1 });
         } catch (e) { res.status(500).json({ error: e.message }); }
     }
@@ -44,15 +46,13 @@ class PlatformController {
             const platform = req.params.platform;
             const userId = req.session.userId;
 
-            await this.db.deleteTokens(userId, platform);
+            await this.platformRepo.deleteTokens(userId, platform);
 
             const inst = this.context.platforms.masterInstances.get(platform);
             if (inst) inst.emit('oauth_force_disconnect', userId);
 
             res.json({ success: true });
-        } catch (err) {
-            res.status(500).json({ error: err.message });
-        }
+        } catch (err) { res.status(500).json({ error: err.message }); }
     }
 }
 

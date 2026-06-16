@@ -1,16 +1,16 @@
+const AdminUserRepository = require('./AdminUserRepository');
+
 class UsersController {
     constructor(context) {
         this.context = context;
-        this.db = context.db;
+        this.adminUserRepo = new AdminUserRepository(context.db);
     }
 
     async getUsers(req, res) {
         try {
-            const users = await this.db.getUsersListForAdmin();
+            const users = await this.adminUserRepo.getUsersListForAdmin();
             res.json(users);
-        } catch (e) { 
-            res.status(500).json({ error: e.message }); 
-        }
+        } catch (e) { res.status(500).json({ error: e.message }); }
     }
 
     async toggleUserBan(req, res) {
@@ -18,16 +18,14 @@ class UsersController {
             const targetId = req.params.id;
             const banStatus = req.body.is_banned === true;
 
-            await this.db.toggleUserBan(targetId, banStatus);
-            
+            await this.adminUserRepo.toggleUserBan(targetId, banStatus);
+
             if (banStatus) {
                 this.context.platforms.destroyUserSession(targetId);
             }
 
             res.json({ success: true, message: banStatus ? "Utilisateur banni." : "Utilisateur réhabilité." });
-        } catch (e) { 
-            res.status(400).json({ error: e.message }); 
-        }
+        } catch (e) { res.status(400).json({ error: e.message }); }
     }
 }
 
