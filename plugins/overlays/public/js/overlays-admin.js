@@ -14,21 +14,26 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     let availableTemplates = [];
     let availablePlaylists = [];
+    let widgetKey = '';
     let currentOverlayId = null;
 
     // 1. Chargement initial des ressources
     async function init() {
         try {
             // On récupère en parallèle : Les Overlays de l'utilisateur, les Modèles, et les Régies OBS
-            const [overlaysRes, tplRes, plRes] = await Promise.all([
+            const [overlaysRes, tplRes, plRes, keyRes] = await Promise.all([
                 fetch('/api/overlays'),
                 fetch('/api/overlays/templates'),
-                fetch('/api/players')
+                fetch('/api/players'),
+                fetch('/api/profile/widget-key')
             ]);
 
             const overlays = await overlaysRes.json();
             availableTemplates = await tplRes.json();
             availablePlaylists = await plRes.json();
+
+            const keyData = await keyRes.json();
+            widgetKey = keyData.key;
 
             renderOverlays(overlays);
         } catch (err) { console.error("Erreur d'initialisation :", err); }
@@ -67,7 +72,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             clone.querySelector('.card-type').textContent = appCore.i18n.t(`overlays.type_${overlay.type}`);
 
             // Construction de l'URL publique pour OBS
-            const widgetUrl = `${window.location.origin}/widget/overlay/${overlay.uuid}`;
+            const widgetUrl = `${window.location.origin}/widget/overlay/${overlay.uuid}?key=${widgetKey}`;
             const urlInput = clone.querySelector('.url-input');
             urlInput.value = widgetUrl;
 

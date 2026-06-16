@@ -13,6 +13,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     let templates = [];
     let playlists = [];
     let liveSettings = {}; // L'état actuel des réglages
+    let widgetKey = '';
 
     // 1. Redimensionnement intelligent de l'iframe 1080p pour l'adapter à l'écran
     function resizeIframe() {
@@ -25,15 +26,19 @@ document.addEventListener('DOMContentLoaded', async () => {
     // 2. Initialisation
     async function init() {
         try {
-            const [overlayRes, tplRes, plRes] = await Promise.all([
+            const [overlayRes, tplRes, plRes, keyRes] = await Promise.all([
                 fetch(`/api/overlays/item/${overlayId}`),
                 fetch('/api/overlays/templates'),
-                fetch('/api/players')
+                fetch('/api/players'),
+                fetch('/api/profile/widget-key')
             ]);
 
             currentOverlay = await overlayRes.json();
             templates = await tplRes.json();
             playlists = await plRes.json();
+
+            const keyData = await keyRes.json();
+            widgetKey = keyData.key;
 
             document.getElementById('editor-title').textContent = `Studio d'Édition : ${currentOverlay.name}`;
 
@@ -175,7 +180,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (!currentOverlay || !currentOverlay.uuid) return;
 
         // Génération de l'URL absolue
-        const widgetUrl = `${window.location.origin}/widget/overlay/${currentOverlay.uuid}`;
+        const widgetUrl = `${window.location.origin}/widget/overlay/${currentOverlay.uuid}?key=${widgetKey}`;
 
         // Copie via l'API native du navigateur
         navigator.clipboard.writeText(widgetUrl).then(() => {
