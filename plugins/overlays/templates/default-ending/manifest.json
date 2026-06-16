@@ -1,0 +1,40 @@
+{
+    "id": "default-ending",
+    "name": "Fin de stream (Défaut)",
+    "description": "Écran de remerciement élégant pour clôturer votre diffusion en douceur.",
+    "compatible_types": [
+        "ending"
+    ],
+    "fields": [
+        {
+            "key": "main_title",
+            "label": "Titre principal",
+            "type": "text",
+            "default": "Merci d'avoir regardé !"
+        },
+        {
+            "key": "sub_text",
+            "label": "Message de fin",
+            "type": "text",
+            "default": "On se retrouve très vite pour le prochain live."
+        },
+        {
+            "key": "theme_color",
+            "label": "Couleur d'accentuation",
+            "type": "color",
+            "default": "#ff007f"
+        },
+        {
+            "key": "enable_media",
+            "label": "Activer la vidéo/musique de fond",
+            "type": "checkbox",
+            "default": false
+        },
+        {
+            "key": "media_playlist",
+            "label": "Régie OBS à diffuser",
+            "type": "playlist",
+            "description": "Ignoré si la vidéo de fond est désactivée. Un effet de flou sera appliqué à l'image."
+        }
+    ]
+}

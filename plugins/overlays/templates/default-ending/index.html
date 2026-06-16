@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <style>
+        body,
+        html {
+            margin: 0;
+            padding: 0;
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+            background: #050505;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+        }
+
+        /* Arrière-plan Média avec flou artistique */
+        .media-iframe {
+            position: absolute;
+            top: -5%;
+            left: -5%;
+            width: 110%;
+            height: 110%;
+            /* Légèrement plus grand pour cacher les bords flous */
+            border: none;
+            z-index: 1;
+            filter: blur(8px) brightness(0.4);
+        }
+
+        /* Vignettage pour focaliser l'attention au centre */
+        .bg-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: radial-gradient(circle at center, transparent 0%, rgba(0, 0, 0, 0.8) 100%);
+            z-index: 2;
+        }
+
+        /* Conteneur de texte central */
+        .content-box {
+            z-index: 10;
+            text-align: center;
+            padding: 60px 100px;
+            background: rgba(15, 15, 15, 0.7);
+            border-top: 4px solid var(--theme-color, #ff007f);
+            border-bottom: 4px solid var(--theme-color, #ff007f);
+            backdrop-filter: blur(15px);
+            box-shadow: 0 15px 50px rgba(0, 0, 0, 0.8);
+            animation: fadeIn 2s ease;
+        }
+
+        h1 {
+            font-size: 5rem;
+            margin: 0 0 20px 0;
+            text-transform: uppercase;
+            letter-spacing: 4px;
+            text-shadow: 0 0 20px var(--theme-color, #ff007f);
+            transition: color 0.3s, text-shadow 0.3s;
+        }
+
+        p {
+            font-size: 2rem;
+            color: rgba(255, 255, 255, 0.8);
+            margin: 0;
+            font-weight: 300;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: scale(0.95);
+            }
+
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <iframe id="media-iframe" class="media-iframe" src="about:blank" style="display: none;"></iframe>
+    <div class="bg-overlay"></div>
+
+    <div class="content-box">
+        <h1 id="title-el">Chargement...</h1>
+        <p id="sub-el"></p>
+    </div>
+
+    <script>
+        const titleEl = document.getElementById('title-el');
+        const subEl = document.getElementById('sub-el');
+        const mediaIframe = document.getElementById('media-iframe');
+        const root = document.documentElement;
+
+        function applySettings(settings) {
+            titleEl.textContent = settings.main_title || "Merci d'avoir regardé !";
+            subEl.textContent = settings.sub_text || "";
+
+            if (settings.theme_color) {
+                root.style.setProperty('--theme-color', settings.theme_color);
+            }
+
+            // Gestion de l'Iframe OBS
+            if (settings.enable_media && settings.media_playlist) {
+                mediaIframe.style.display = 'block';
+                if (!mediaIframe.src.includes(settings.media_playlist)) {
+                    mediaIframe.src = `/widget/player/${settings.media_playlist}`;
+                }
+            } else {
+                mediaIframe.style.display = 'none';
+                mediaIframe.src = 'about:blank';
+            }
+        }
+
+        // Initialisation standard
+        if (window.FOCAL_SETTINGS) applySettings(window.FOCAL_SETTINGS);
+
+        // Mise à jour en direct depuis le Studio
+        window.addEventListener('message', (event) => {
+            if (event.data && event.data.type === 'FOCAL_SETTINGS_UPDATE') {
+                applySettings(event.data.settings);
+            }
+        });
+    </script>
+</body>
+
+</html>
