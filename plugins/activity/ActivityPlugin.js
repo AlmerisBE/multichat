@@ -1,6 +1,7 @@
 const BasePlugin = require('../../core/plugins/BasePlugin');
 const ActivityController = require('./classes/ActivityController');
 const ActivityDispatcher = require('./classes/ActivityDispatcher');
+const ActivityRepository = require('./classes/ActivityRepository');
 const express = require('express');
 const path = require('path');
 
@@ -8,6 +9,8 @@ class ActivityPlugin extends BasePlugin {
     constructor(context) {
         super(context);
         this.dispatcher = new ActivityDispatcher(this.context);
+        // ⚡ Instanciation
+        this.activityRepo = new ActivityRepository(this.context.db);
 
         this.context.eventBus.on('streamEvent', async ({ userId, event }) => {
             await this.dispatcher.handleEvent(userId, event);
@@ -16,13 +19,13 @@ class ActivityPlugin extends BasePlugin {
 
     registerRoutes(router, isAuthenticated, requirePermission) {
         const controller = new ActivityController(this.context);
-
         router.use('/assets/activity', express.static(path.join(__dirname, 'public')));
         router.get('/activity', isAuthenticated, requirePermission('basic_features'), (req, res) => controller.renderActivityPage(req, res));
     }
 
     registerSocket(socket, userId) {
-        this.context.db.getRecentEvents(userId, 50).then(history => socket.emit('activity-history', history));
+        // ⚡ Appel au Repository
+        this.activityRepo.getRecentEvents(userId, 50).then(history => socket.emit('activity-history', history));
     }
 
     getDispatchers() {

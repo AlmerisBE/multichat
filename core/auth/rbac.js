@@ -1,4 +1,5 @@
 const db = require('../database/DatabaseManager');
+const UserRepository = require('./classes/UserRepository');
 
 /**
  * Middleware qui vérifie si l'utilisateur possède une permission spécifique.
@@ -12,8 +13,9 @@ const requirePermission = (requiredPermission) => {
                 return res.status(401).json({ error: "Non authentifié." });
             }
 
-            // 2. Récupérer ses permissions en base
-            const { role_name, permissions } = await db.getUserPermissions(req.session.userId);
+            // 2. Instancier le dépôt et récupérer les permissions en base
+            const userRepo = new UserRepository(db);
+            const { role_name, permissions } = await userRepo.getUserPermissions(req.session.userId);
 
             // 3. Le Super-Admin a tous les droits grâce au joker "*"
             if (permissions.includes('*')) {
@@ -27,7 +29,6 @@ const requirePermission = (requiredPermission) => {
 
             // 5. Rejet
             return res.status(403).json({ error: `Accès refusé. Nécessite la permission : ${requiredPermission}` });
-
         } catch (error) {
             return res.status(500).json({ error: "Erreur lors de la vérification des droits." });
         }

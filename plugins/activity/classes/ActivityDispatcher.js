@@ -1,13 +1,15 @@
+const ActivityRepository = require('./ActivityRepository');
+
 class ActivityDispatcher {
     constructor(context) {
         this.context = context;
+        // ⚡ Instanciation
+        this.activityRepo = new ActivityRepository(context.db);
     }
 
-    /**
-     * Traite un événement de flux (sub, cheer, etc.) ou de statut de diffusion
-     */
     async handleEvent(userId, event) {
-        await this.context.db.logStreamEvent(userId, event);
+        // ⚡ Appel au Repository
+        await this.activityRepo.logStreamEvent(userId, event);
         this.context.sockets.broadcastEvent(userId, event);
 
         // Pilotage de la régie

@@ -1,12 +1,13 @@
 const Logger = require('../../../core/utils/Logger');
+const AnalyticsRepository = require('./AnalyticsRepository');
 
 class AnalyticsDispatcher {
     constructor(context) {
         this.context = context;
         this.sessions = new Map();
+        // ⚡ Instanciation
+        this.analyticsRepo = new AnalyticsRepository(context.db);
     }
-
-    // --- ECOUTEURS PUBLICS ---
 
     async handleOnAirStatusChanged(userId, online) {
         if (online) await this._startSession(userId);
@@ -19,7 +20,6 @@ class AnalyticsDispatcher {
             const authorLower = msg.author.toLowerCase();
             const isIgnored = session.ignoredBots && session.ignoredBots.includes(authorLower);
 
-            // ⚡ TRI : On sépare les organiques des bots
             if (isIgnored) {
                 session.ignoredMessagesCount[msg.platform] = (session.ignoredMessagesCount[msg.platform] || 0) + 1;
                 if (!session.ignoredUsers[msg.platform]) session.ignoredUsers[msg.platform] = new Set();
@@ -39,20 +39,18 @@ class AnalyticsDispatcher {
         }
     }
 
-    // --- LOGIQUE INTERNE DE SESSION ---
-
     async _startSession(userId) {
         if (this.sessions.has(userId)) return;
         try {
-            const sessionId = await this.context.db.startStreamSession(userId);
-            const ignoredBots = await this.context.db.getUserBots(userId);
+            // ⚡ Appels au Repository
+            const sessionId = await this.analyticsRepo.startStreamSession(userId);
+            const ignoredBots = await this.analyticsRepo.getUserBots(userId);
 
             Logger.info(`[ANALYTICS] 📊 Nouvelle session (ID: ${sessionId}). Bots filtrés : ${ignoredBots.length}`);
             const intervalId = setInterval(() => this._collectMetricsTick(userId, sessionId), 5 * 60 * 1000);
-            
-            // ⚡ RAM : Ajout des structures de données pour les bots
-            this.sessions.set(userId, { 
-                sessionId, intervalId, 
+
+            this.sessions.set(userId, {
+                sessionId, intervalId,
                 messagesCount: {}, mediaPlayedCount: {}, activeUsers: {},
                 ignoredMessagesCount: {}, ignoredUsers: {}, ignoredBots
             });
@@ -65,7 +63,8 @@ class AnalyticsDispatcher {
         if (!session) return;
         clearInterval(session.intervalId);
         try {
-            await this.context.db.endStreamSession(session.sessionId);
+            // ⚡ Appel au Repository
+            await this.analyticsRepo.endStreamSession(session.sessionId);
             Logger.info(`[ANALYTICS] 🛑 Session de collecte ${session.sessionId} clôturée.`);
         } catch (err) { Logger.error("[ANALYTICS] Erreur lors de la clôture :", err.message); }
         this.sessions.delete(userId);
@@ -75,22 +74,21 @@ class AnalyticsDispatcher {
         const session = this.sessions.get(userId);
         if (!session) return;
 
-        // Copie de l'état
         const messagesCount = { ...session.messagesCount };
         const mediaPlayedCount = { ...session.mediaPlayedCount };
         const ignoredMessagesCount = { ...session.ignoredMessagesCount };
-        
+
         const activeUsers = {};
         for (const [plat, set] of Object.entries(session.activeUsers)) { activeUsers[plat] = set.size; }
-        
+
         const ignoredUsers = {};
         for (const [plat, set] of Object.entries(session.ignoredUsers)) { ignoredUsers[plat] = set.size; }
-        
-        // Reset RAM
+
         session.messagesCount = {}; session.mediaPlayedCount = {}; session.activeUsers = {};
         session.ignoredMessagesCount = {}; session.ignoredUsers = {};
 
-        let totalLiveViewers = 0; let combinedGameName = "Just Chatting";
+        let totalLiveViewers = 0;
+        let combinedGameName = "Just Chatting";
         const externalMetrics = await this.context.platforms.getMetrics(userId);
         const allPlatforms = new Set([...Object.keys(messagesCount), ...Object.keys(ignoredMessagesCount), ...Object.keys(externalMetrics)]);
 
@@ -105,9 +103,9 @@ class AnalyticsDispatcher {
             totalLiveViewers += ext.viewers;
             if (ext.gameName) combinedGameName = ext.gameName;
 
-            // ⚡ BDD : On enregistre si n'importe laquelle des statistiques a bougé
             if (ext.viewers > 0 || msgs > 0 || media > 0 || iMsgs > 0) {
-                await this.context.db.logStreamMetric(sessionId, platformName, ext.gameName || 'Just Chatting', ext.viewers, chatters, msgs, media, iChatters, iMsgs);
+                // ⚡ Appel au Repository
+                await this.analyticsRepo.logStreamMetric(sessionId, platformName, ext.gameName || 'Just Chatting', ext.viewers, chatters, msgs, media, iChatters, iMsgs);
             }
         }
 
