@@ -7,6 +7,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const templateSelect = document.getElementById('template-select');
     const fieldsContainer = document.getElementById('dynamic-fields');
     const saveBtn = document.getElementById('save-btn');
+    const copyLinkBtn = document.getElementById('copy-link-btn');
 
     let currentOverlay = null;
     let templates = [];
@@ -128,6 +129,32 @@ document.addEventListener('DOMContentLoaded', async () => {
             if (res.ok) appCore.showToast(appCore.i18n.t('global.toast_save_success'));
             else throw new Error("Erreur de sauvegarde.");
         } catch (e) { appCore.showToast(e.message, true); }
+    });
+
+    if (copyLinkBtn) {
+        copyLinkBtn.addEventListener('click', () => {
+            const url = `${window.location.origin}/widget/overlay/${currentOverlay.uuid}`;
+            navigator.clipboard.writeText(url).then(() => {
+                appCore.showToast("Lien copié dans le presse-papiers ! ✅");
+            }).catch(() => {
+                appCore.showToast("Erreur de copie.", true);
+            });
+        });
+    }
+
+    // 5. Copie du lien dans le presse-papier
+    copyLinkBtn.addEventListener('click', () => {
+        if (!currentOverlay || !currentOverlay.uuid) return;
+
+        // Génération de l'URL absolue
+        const widgetUrl = `${window.location.origin}/widget/overlay/${currentOverlay.uuid}`;
+
+        // Copie via l'API native du navigateur
+        navigator.clipboard.writeText(widgetUrl).then(() => {
+            appCore.showToast("Lien du widget copié !");
+        }).catch(() => {
+            appCore.showToast("Erreur lors de la copie du lien.", true);
+        });
     });
 
     init();
