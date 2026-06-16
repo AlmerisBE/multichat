@@ -5,6 +5,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const iframe = document.getElementById('preview-iframe');
     const container = document.getElementById('preview-container');
     const templateSelect = document.getElementById('template-select');
+    const resolutionSelect = document.getElementById('resolution-select');
     const fieldsContainer = document.getElementById('dynamic-fields');
     const saveBtn = document.getElementById('save-btn');
     const copyLinkBtn = document.getElementById('copy-link-btn');
@@ -14,13 +15,31 @@ document.addEventListener('DOMContentLoaded', async () => {
     let playlists = [];
     let liveSettings = {}; // L'état actuel des réglages
     let widgetKey = '';
+    let previewWidth = 1920;
+    let previewHeight = 1080;
 
-    // 1. Redimensionnement intelligent de l'iframe 1080p pour l'adapter à l'écran
+    // 1. Redimensionnement intelligent de l'iframe pour l'adapter à l'écran
     function resizeIframe() {
-        const scale = Math.min(container.clientWidth / 1920, container.clientHeight / 1080) * 0.95;
+        // ⚡ On applique d'abord les dimensions choisies
+        iframe.style.width = previewWidth + 'px';
+        iframe.style.height = previewHeight + 'px';
+
+        // ⚡ On calcule l'échelle pour que ça rentre dans l'écran de l'utilisateur
+        const scale = Math.min(container.clientWidth / previewWidth, container.clientHeight / previewHeight) * 0.95;
         iframe.style.transform = `scale(${scale})`;
     }
     window.addEventListener('resize', resizeIframe);
+
+    // ⚡ On met à jour les dimensions quand l'utilisateur change la liste déroulante
+    if (resolutionSelect) {
+        resolutionSelect.addEventListener('change', (e) => {
+            const [w, h] = e.target.value.split('x');
+            previewWidth = parseInt(w, 10);
+            previewHeight = parseInt(h, 10);
+            resizeIframe();
+        });
+    }
+
     resizeIframe();
 
     // 2. Initialisation
