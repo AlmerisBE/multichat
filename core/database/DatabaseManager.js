@@ -571,40 +571,6 @@ class DatabaseManager {
     }
 
     // ==========================================================================
-    // 🖥️ GESTION DES ÉCRANS (OVERLAYS OBS)
-    // ==========================================================================
-
-    createOverlay(userId, name, type) {
-        return new Promise((resolve, reject) => {
-            const crypto = require('crypto');
-            const uuid = crypto.randomUUID();
-            const query = `INSERT INTO overlays (user_id, uuid, name, type) VALUES (?, ?, ?, ?)`;
-            this.db.run(query, [userId, uuid, name.trim(), type], function (err) {
-                if (err) reject(err);
-                else resolve({ id: this.lastID, uuid });
-            });
-        });
-    }
-
-    getOverlaysByUser(userId) {
-        return new Promise((resolve, reject) => {
-            const query = `SELECT * FROM overlays WHERE user_id = ? ORDER BY created_at DESC`;
-            this.db.all(query, [userId], (err, rows) => {
-                if (err) reject(err); else resolve(rows || []);
-            });
-        });
-    }
-
-    deleteOverlay(userId, overlayId) {
-        return new Promise((resolve, reject) => {
-            const query = `DELETE FROM overlays WHERE user_id = ? AND id = ?`;
-            this.db.run(query, [userId, overlayId], (err) => {
-                if (err) reject(err); else resolve(true);
-            });
-        });
-    }
-
-    // ==========================================================================
     // 📊 ANALYTICS & DATA LAKE (Statistiques et Engagement)
     // ==========================================================================
 
@@ -723,6 +689,47 @@ class DatabaseManager {
             this.db.run(query, [sessionId, userId], (err) => {
                 if (err) reject(err);
                 else resolve(true);
+            });
+        });
+    }
+
+    // ==========================================================================
+    // 🛠️ API GÉNÉRIQUE (Pour les Modules et Plugins autonomes)
+    // ==========================================================================
+
+    /**
+     * Exécute une requête d'écriture (INSERT, UPDATE, DELETE)
+     * @returns {Promise<{lastID: number, changes: number}>}
+     */
+    async run(sql, params = []) {
+        return new Promise((resolve, reject) => {
+            this.db.run(sql, params, function (err) {
+                if (err) reject(err);
+                else resolve(this); // L'objet 'this' de sqlite3 contient lastID et changes
+            });
+        });
+    }
+
+    /**
+     * Exécute une requête de lecture pour un résultat unique (SELECT)
+     */
+    async get(sql, params = []) {
+        return new Promise((resolve, reject) => {
+            this.db.get(sql, params, (err, row) => {
+                if (err) reject(err);
+                else resolve(row || null);
+            });
+        });
+    }
+
+    /**
+     * Exécute une requête de lecture pour une liste de résultats (SELECT)
+     */
+    async all(sql, params = []) {
+        return new Promise((resolve, reject) => {
+            this.db.all(sql, params, (err, rows) => {
+                if (err) reject(err);
+                else resolve(rows || []);
             });
         });
     }
