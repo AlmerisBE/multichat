@@ -17,6 +17,10 @@ class OverlaysPlugin extends BasePlugin {
         router.get('/api/overlays', isAuthenticated, requirePermission('basic_features'), (req, res) => controller.getOverlays(req, res));
         router.post('/api/overlays', isAuthenticated, requirePermission('basic_features'), express.json(), (req, res) => controller.createOverlay(req, res));
         router.delete('/api/overlays/:id', isAuthenticated, requirePermission('basic_features'), (req, res) => controller.deleteOverlay(req, res));
+
+        // API des Templates et de la Sauvegarde JSON
+        router.get('/api/overlays/templates', isAuthenticated, requirePermission('basic_features'), (req, res) => controller.getTemplates(req, res));
+        router.put('/api/overlays/:id/config', isAuthenticated, requirePermission('basic_features'), express.json(), (req, res) => controller.updateOverlayConfig(req, res));
     }
 
     getManifest() {

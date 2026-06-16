@@ -1,0 +1,35 @@
+{
+    "id": "neon-brb",
+    "name": "Néon Cyberpunk - Pause",
+    "description": "Un écran de pause animé avec esthétique néon.",
+    "compatible_types": [
+        "brb",
+        "starting"
+    ],
+    "fields": [
+        {
+            "key": "main_title",
+            "label": "Titre principal",
+            "type": "text",
+            "default": "Je reviens très vite !"
+        },
+        {
+            "key": "sub_text",
+            "label": "Sous-titre (Optionnel)",
+            "type": "text",
+            "default": "Prenez un café ☕"
+        },
+        {
+            "key": "theme_color",
+            "label": "Couleur du Néon",
+            "type": "color",
+            "default": "#00ffcc"
+        },
+        {
+            "key": "media_playlist",
+            "label": "Playlist d'attente (Régie OBS)",
+            "type": "playlist",
+            "description": "Sélectionnez une régie configurée pour diffuser des clips/vidéos en fond."
+        }
+    ]
+}
