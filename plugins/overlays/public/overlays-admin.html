@@ -86,26 +86,6 @@
                 </div>
             </div>
         </template>
-        <div id="config-modal" class="focal-modal-overlay hidden">
-            <div class="focal-modal-content">
-                <div style="display: flex; justify-content: space-between; margin-bottom: 20px;">
-                    <h2 id="modal-title" style="margin: 0; color: #00ffcc;">Configurer l'écran</h2>
-                    <button id="close-modal-btn"
-                        style="background: transparent; border: none; color: white; font-size: 1.2rem; cursor: pointer;">✖</button>
-                </div>
-
-                <div class="form-group">
-                    <label>Modèle Visuel (Template)</label>
-                    <select id="modal-template-select" class="login-input" style="padding: 10px;"></select>
-                </div>
-
-                <form id="dynamic-config-form">
-                    <div id="dynamic-fields-container">
-                    </div>
-                    <button type="submit" class="submit-btn" style="margin-top: 25px;">Sauvegarder les réglages</button>
-                </form>
-            </div>
-        </div>
     </main>
 
     <script src="/socket.io/socket.io.js"></script>

@@ -69,6 +69,34 @@ class OverlaysController {
             res.json({ success: true });
         } catch (err) { res.status(500).json({ error: err.message }); }
     }
+
+    // Récupère un seul écran pour l'éditeur
+    async getOverlayById(req, res) {
+        try {
+            const overlay = await this.db.get(`SELECT * FROM overlays WHERE id = ? AND user_id = ?`, [req.params.id, req.session.userId]);
+            if (!overlay) return res.status(404).json({ error: "Écran introuvable." });
+            res.json(overlay);
+        } catch (err) { res.status(500).json({ error: err.message }); }
+    }
+
+    // 🌐 ROUTE PUBLIQUE OBS : Génère et sert le fichier HTML final du modèle
+    async serveWidget(req, res) {
+        try {
+            const overlay = await this.db.get(`SELECT * FROM overlays WHERE uuid = ?`, [req.params.uuid]);
+            if (!overlay || !overlay.template_name) return res.status(404).send("Écran non configuré.");
+
+            const templatePath = path.join(__dirname, '../../templates', overlay.template_name, 'index.html');
+            if (!fs.existsSync(templatePath)) return res.status(404).send("Fichier de modèle introuvable.");
+
+            let html = fs.readFileSync(templatePath, 'utf8');
+
+            // ⚡ INJECTION : On insère la configuration JSON de l'utilisateur directement dans le HEAD du modèle
+            const settingsScript = `<script>window.FOCAL_SETTINGS = ${overlay.settings_json || '{}'};</script>`;
+            html = html.replace('</head>', `${settingsScript}</head>`);
+
+            res.send(html);
+        } catch (err) { res.status(500).send("Erreur serveur."); }
+    }
 }
 
 module.exports = OverlaysController;
