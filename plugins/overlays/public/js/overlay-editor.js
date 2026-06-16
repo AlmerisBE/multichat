@@ -99,6 +99,8 @@ document.addEventListener('DOMContentLoaded', async () => {
 
             const val = liveSettings[field.key] !== undefined ? liveSettings[field.key] : (field.default !== undefined ? field.default : '');
 
+            liveSettings[field.key] = val;
+
             // Si c'est une checkbox, on change un peu la disposition
             if (field.type === 'checkbox') {
                 wrapper.innerHTML = `
