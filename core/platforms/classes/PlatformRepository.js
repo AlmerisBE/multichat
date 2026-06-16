@@ -8,7 +8,7 @@ class PlatformRepository {
      */
     async getTokens(userId, platform) {
         const row = await this.db.get(
-            `SELECT tokens_json FROM user_platforms WHERE user_id = ? AND platform_name = ?`,
+            `SELECT tokens_json FROM oauth_tokens WHERE user_id = ? AND platform = ? AND is_enabled = 1`,
             [userId, platform]
         );
         if (row && row.tokens_json) {
@@ -27,31 +27,34 @@ class PlatformRepository {
     async saveTokens(userId, platform, tokens) {
         const tokensJson = JSON.stringify(tokens);
         await this.db.run(
-            `INSERT INTO user_platforms (user_id, platform_name, tokens_json, is_enabled)
-             VALUES (?, ?, ?, 1)
-             ON CONFLICT(user_id, platform_name) 
-             DO UPDATE SET tokens_json = excluded.tokens_json`,
+            `INSERT INTO oauth_tokens (user_id, platform, tokens_json, is_enabled, updated_at)
+             VALUES (?, ?, ?, 1, CURRENT_TIMESTAMP)
+             ON CONFLICT(user_id, platform) 
+             DO UPDATE SET tokens_json = excluded.tokens_json, updated_at = CURRENT_TIMESTAMP`,
             [userId, platform, tokensJson]
         );
     }
 
     /**
-     * Supprime les jetons et désactive la plateforme
+     * Supprime purement et simplement les jetons et la liaison de la base
      */
     async deleteTokens(userId, platform) {
         await this.db.run(
-            `UPDATE user_platforms SET tokens_json = NULL, is_enabled = 0 WHERE user_id = ? AND platform_name = ?`,
+            `DELETE FROM oauth_tokens WHERE user_id = ? AND platform = ?`,
             [userId, platform]
         );
     }
 
     /**
-     * Active ou désactive manuellement une plateforme
+     * Active ou désactive manuellement la scrutation (sans supprimer les jetons)
      */
     async updatePlatformStatus(userId, platform, isEnabled) {
         await this.db.run(
-            `UPDATE user_platforms SET is_enabled = ? WHERE user_id = ? AND platform_name = ?`,
-            [isEnabled ? 1 : 0, userId, platform]
+            `INSERT INTO oauth_tokens (user_id, platform, tokens_json, is_enabled, updated_at)
+             VALUES (?, ?, NULL, ?, CURRENT_TIMESTAMP)
+             ON CONFLICT(user_id, platform) 
+             DO UPDATE SET is_enabled = excluded.is_enabled, updated_at = CURRENT_TIMESTAMP`,
+            [userId, platform, isEnabled ? 1 : 0]
         );
     }
 
@@ -60,9 +63,20 @@ class PlatformRepository {
      */
     async getPlatformOAuthConfig(userId, platform) {
         return await this.db.get(
-            `SELECT tokens_json, is_enabled FROM user_platforms WHERE user_id = ? AND platform_name = ?`,
+            `SELECT tokens_json, is_enabled FROM oauth_tokens WHERE user_id = ? AND platform = ?`,
             [userId, platform]
         );
+    }
+
+    /**
+     * Vérifie si la plateforme est activée
+     */
+    async getPlatformStatus(userId, platform) {
+        const row = await this.db.get(
+            `SELECT is_enabled FROM oauth_tokens WHERE user_id = ? AND platform = ?`,
+            [userId, platform]
+        );
+        return row ? row.is_enabled === 1 : false;
     }
 }
 
