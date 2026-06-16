@@ -70,6 +70,11 @@ document.addEventListener('DOMContentLoaded', async () => {
             const widgetUrl = `${window.location.origin}/widget/overlay/${overlay.uuid}`;
             clone.querySelector('.url-input').value = widgetUrl;
 
+            // Bouton Configurer (Ouvre l'éditeur dans un nouvel onglet)
+            clone.querySelector('.btn-config').addEventListener('click', () => {
+                window.open(`/overlay-editor/${overlay.id}`, '_blank');
+            });
+
             // Bouton Supprimer
             clone.querySelector('.btn-delete-config').addEventListener('click', async () => {
                 if (confirm(appCore.i18n.t('overlays.confirm_delete').replace('{name}', overlay.name))) {
