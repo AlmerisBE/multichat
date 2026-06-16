@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <style>
+        body,
+        html {
+            margin: 0;
+            padding: 0;
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+            background: transparent;
+            /* Fond transparent pour OBS */
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #alert-container {
+            opacity: 0;
+            transform: scale(0.8) translateY(50px);
+            transition: all 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            background: linear-gradient(135deg, rgba(0, 0, 0, 0.9), rgba(20, 20, 20, 0.9));
+            border: 4px solid var(--primary-color, #ff007f);
+            border-radius: 16px;
+            padding: 30px 50px;
+            text-align: center;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5), 0 0 30px var(--primary-color, #ff007f);
+            min-width: 400px;
+            will-change: transform, opacity;
+        }
+
+        #alert-container.show {
+            opacity: 1;
+            transform: scale(1) translateY(0);
+        }
+
+        #alert-title {
+            font-size: 2rem;
+            font-weight: 800;
+            color: var(--primary-color, #ff007f);
+            margin: 0 0 5px 0;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.8);
+            transition: color 0.3s;
+        }
+
+        #alert-user {
+            font-size: 3.5rem;
+            font-weight: 800;
+            color: var(--text-color, #ffffff);
+            margin: 0 0 15px 0;
+            text-transform: uppercase;
+            transition: color 0.3s;
+        }
+
+        #alert-desc {
+            font-size: 1.5rem;
+            color: rgba(255, 255, 255, 0.8);
+            margin: 0;
+            font-weight: bold;
+        }
+
+        .alert-icon {
+            font-size: 4rem;
+            margin-bottom: -10px;
+            display: block;
+            filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.5));
+        }
+    </style>
+</head>
+
+<body>
+
+    <div id="alert-container">
+        <span id="alert-icon" class="alert-icon">✨</span>
+        <h2 id="alert-title">Nouvel Événement</h2>
+        <h1 id="alert-user">Pseudo</h1>
+        <p id="alert-desc">Description de l'événement</p>
+    </div>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+        const container = document.getElementById('alert-container');
+        const titleEl = document.getElementById('alert-title');
+        const userEl = document.getElementById('alert-user');
+        const descEl = document.getElementById('alert-desc');
+        const iconEl = document.getElementById('alert-icon');
+        const root = document.documentElement;
+
+        let currentSettings = { alert_duration: 5, primary_color: '#ff007f', text_color: '#ffffff' };
+
+        // ⚡ MOTEUR DE FILE D'ATTENTE (Pour ne pas écraser les alertes simultanées)
+        let alertQueue = [];
+        let isPlaying = false;
+
+        // Dictionnaires pour habiller les données brutes de la BDD
+        const iconMap = { 'sub': '⭐', 'sub_gift': '🎁', 'cheer': '💎', 'superchat': '💸', 'redeem': '🎯' };
+        const titleMap = { 'sub': 'Nouvel Abonné', 'sub_gift': 'Abonnement Offert', 'cheer': 'Généreux Donateur', 'superchat': 'Super Chat', 'redeem': 'Points de Chaîne' };
+
+        // --- GESTION DU STUDIO D'ÉDITION ---
+        function applySettings(settings) {
+            currentSettings = {
+                alert_duration: parseInt(settings.alert_duration) || 5,
+                primary_color: settings.primary_color || '#ff007f',
+                text_color: settings.text_color || '#ffffff'
+            };
+
+            root.style.setProperty('--primary-color', currentSettings.primary_color);
+            root.style.setProperty('--text-color', currentSettings.text_color);
+        }
+
+        if (window.FOCAL_SETTINGS) applySettings(window.FOCAL_SETTINGS);
+
+        window.addEventListener('message', (event) => {
+            if (event.data && event.data.type === 'FOCAL_SETTINGS_UPDATE') {
+                applySettings(event.data.settings);
+                // On déclenche une fausse alerte pour visualiser les changements de couleur
+                triggerAlert({ type: 'sub', username: 'Almeris', detail_text: 'Test de personnalisation !' });
+            }
+        });
+
+        // --- LOGIQUE DE LA FILE D'ATTENTE ---
+        function triggerAlert(eventData) {
+            alertQueue.push(eventData);
+            processQueue();
+        }
+
+        function processQueue() {
+            if (isPlaying || alertQueue.length === 0) return;
+            isPlaying = true;
+
+            const currentEvent = alertQueue.shift();
+
+            // Remplissage des données
+            iconEl.textContent = iconMap[currentEvent.type] || '✨';
+            titleEl.textContent = titleMap[currentEvent.type] || 'Alerte Système';
+            userEl.textContent = currentEvent.username;
+            descEl.textContent = currentEvent.detail_text || '';
+
+            // Animation d'entrée
+            container.classList.add('show');
+
+            // Minuteur de maintien à l'écran
+            setTimeout(() => {
+                // Animation de sortie
+                container.classList.remove('show');
+
+                // On attend que la boîte soit redescendue et disparue (0.5s) avant de passer à l'alerte suivante
+                setTimeout(() => {
+                    isPlaying = false;
+                    processQueue();
+                }, 600);
+
+            }, currentSettings.alert_duration * 1000);
+        }
+
+        // --- GESTION DU FLUX WEBSOCKETS (OBS) ---
+        if (window.FOCAL_SYSTEM && window.FOCAL_SYSTEM.widgetKey) {
+            const socket = io({ query: { widgetKey: window.FOCAL_SYSTEM.widgetKey } });
+
+            socket.on('new-stream-event', (eventData) => {
+                // On ignore les événements techniques comme l'allumage ou l'extinction du stream
+                if (['live_online', 'live_offline'].includes(eventData.type)) return;
+                triggerAlert(eventData);
+            });
+        }
+    </script>
+</body>
+
+</html>

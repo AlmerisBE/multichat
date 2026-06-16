@@ -1,0 +1,31 @@
+{
+    "id": "widget-alerts",
+    "name": "Widget - Alertes (Subs, Dons)",
+    "description": "Affiche une notification animée au centre de l'écran lorsqu'un événement majeur survient.",
+    "compatible_types": [
+        "chatting",
+        "starting",
+        "brb",
+        "ending"
+    ],
+    "fields": [
+        {
+            "key": "alert_duration",
+            "label": "Durée d'affichage (secondes)",
+            "type": "number",
+            "default": "5"
+        },
+        {
+            "key": "primary_color",
+            "label": "Couleur d'accentuation (Bordure & Titre)",
+            "type": "color",
+            "default": "#ff007f"
+        },
+        {
+            "key": "text_color",
+            "label": "Couleur du pseudo",
+            "type": "color",
+            "default": "#ffffff"
+        }
+    ]
+}
