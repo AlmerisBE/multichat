@@ -31,6 +31,7 @@ class ScheduleController {
             if (!start_time || !game_name) return res.status(400).json({ error: "Champs requis manquants." });
 
             const id = await this.scheduleRepo.createSchedule(req.session.userId, start_time, duration_minutes, game_name, episode, difficulty, objective, platforms || [], title, description);
+            this.context.eventBus.emit('scheduleUpdated', { userId: req.session.userId });
             res.json({ success: true, id });
         } catch (e) {
             res.status(500).json({ error: e.message });
@@ -43,6 +44,7 @@ class ScheduleController {
             if (!start_time || !game_name) return res.status(400).json({ error: "Champs requis manquants." });
 
             await this.scheduleRepo.updateSchedule(req.session.userId, req.params.id, start_time, duration_minutes, game_name, episode, difficulty, objective, platforms || [], title, description);
+            this.context.eventBus.emit('scheduleUpdated', { userId: req.session.userId });
             res.json({ success: true });
         } catch (e) {
             res.status(500).json({ error: e.message });

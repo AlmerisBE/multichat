@@ -5,6 +5,15 @@ const express = require('express');
 const path = require('path');
 
 class SchedulePlugin extends BasePlugin {
+    constructor(context) {
+        super(context);
+
+        // Fait le pont entre l'événement interne et le flux WebSocket de l'utilisateur
+        this.context.eventBus.on('scheduleUpdated', ({ userId }) => {
+            this.context.sockets.io.to(`user_room_${userId}`).emit('schedule-updated');
+        });
+    }
+
     registerRoutes(router, isAuthenticated, requirePermission) {
         const controller = new ScheduleController(this.context);
 

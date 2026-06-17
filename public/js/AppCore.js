@@ -161,6 +161,9 @@ class AppCore {
             this._setupOnAirManager();
         }
         this._loadNextSchedule();
+        this.socket.on('schedule-updated', () => {
+            this._loadNextSchedule();
+        });
         await this._loadNavbar();
         this._setupMobileNav();
         return true;
@@ -244,7 +247,6 @@ class AppCore {
      * ⚡ Injecte dynamiquement le rappel de la prochaine diffusion à côté du bouton OnAir
      */
     async _loadNextSchedule() {
-        // On ne l'affiche pas dans les widgets OBS pour gagner de la place
         if (document.body.classList.contains('obs-mode')) return;
 
         const statsBar = document.querySelector('.stats-bar');
@@ -255,17 +257,38 @@ class AppCore {
             if (!res.ok) return;
             const schedule = await res.json();
 
-            // Création du badge d'information
-            const infoDiv = document.createElement('div');
-            infoDiv.style.display = 'flex';
-            infoDiv.style.alignItems = 'center';
-            infoDiv.style.gap = '10px';
-            infoDiv.style.fontSize = '0.9rem';
-            infoDiv.style.padding = '6px 14px';
-            infoDiv.style.background = 'rgba(0, 0, 0, 0.2)';
-            infoDiv.style.borderRadius = '8px';
-            infoDiv.style.border = '1px solid var(--border-subtle)';
+            // ⚡ SÉCURITÉ : On cherche si l'encart existe déjà pour ne pas le dupliquer
+            let infoDiv = document.getElementById('focal-next-schedule');
 
+            if (!infoDiv) {
+                // Création initiale de la structure
+                infoDiv = document.createElement('div');
+                infoDiv.id = 'focal-next-schedule';
+                infoDiv.style.display = 'flex';
+                infoDiv.style.alignItems = 'center';
+                infoDiv.style.gap = '10px';
+                infoDiv.style.fontSize = '0.9rem';
+                infoDiv.style.padding = '6px 14px';
+                infoDiv.style.background = 'rgba(0, 0, 0, 0.2)';
+                infoDiv.style.borderRadius = '8px';
+                infoDiv.style.border = '1px solid var(--border-subtle)';
+
+                const rightGroup = document.createElement('div');
+                rightGroup.style.display = 'flex';
+                rightGroup.style.alignItems = 'center';
+                rightGroup.style.gap = '15px';
+
+                if (this.onAirBtn) {
+                    this.onAirBtn.parentNode.insertBefore(rightGroup, this.onAirBtn);
+                    rightGroup.appendChild(infoDiv);
+                    rightGroup.appendChild(this.onAirBtn);
+                } else {
+                    statsBar.appendChild(rightGroup);
+                    rightGroup.appendChild(infoDiv);
+                }
+            }
+
+            // On modifie uniquement le contenu interne
             if (schedule) {
                 const dateStr = this.time.formatDateTime(schedule.start_time);
                 infoDiv.innerHTML = `
@@ -278,22 +301,6 @@ class AppCore {
                     <span style="color: var(--text-muted);"><i class="bi bi-calendar2-x"></i> ${this.i18n.t('schedule.no_next_live')}</span>
                     <a href="/schedule" style="color: var(--almeris-bright); font-weight: bold; text-decoration: none;">${this.i18n.t('schedule.schedule_one')} <i class="bi bi-arrow-right-short"></i></a>
                 `;
-            }
-
-            // Regroupement flexible pour garder le bouton OnAir sur la même ligne
-            const rightGroup = document.createElement('div');
-            rightGroup.style.display = 'flex';
-            rightGroup.style.alignItems = 'center';
-            rightGroup.style.gap = '15px';
-
-            if (this.onAirBtn) {
-                // On insère le groupe avant le bouton existant, puis on déplace le bouton dans le groupe
-                this.onAirBtn.parentNode.insertBefore(rightGroup, this.onAirBtn);
-                rightGroup.appendChild(infoDiv);
-                rightGroup.appendChild(this.onAirBtn);
-            } else {
-                statsBar.appendChild(rightGroup);
-                rightGroup.appendChild(infoDiv);
             }
 
         } catch (e) {
