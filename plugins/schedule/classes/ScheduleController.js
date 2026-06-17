@@ -54,6 +54,7 @@ class ScheduleController {
     async deleteSchedule(req, res) {
         try {
             await this.scheduleRepo.deleteSchedule(req.session.userId, req.params.id);
+            this.context.eventBus.emit('scheduleUpdated', { userId: req.session.userId });
             res.json({ success: true });
         } catch (e) {
             res.status(500).json({ error: e.message });
