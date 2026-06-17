@@ -16,6 +16,12 @@
         "desc_label": "Stream Description",
         "desc_placeholder": "Ex: Testing the new patch...",
         "err_ai_busy": "The generation service is currently experiencing high demand. Please try again in a few moments.",
-        "err_ai_generic": "An error occurred during generation. Please try again."
+        "err_ai_generic": "An error occurred during generation. Please try again.",
+        "episode_label": "Episode / Session",
+        "episode_placeholder": "Ex: 37",
+        "diff_label": "Difficulty",
+        "diff_placeholder": "Ex: Death March",
+        "obj_label": "Stream Objectives",
+        "obj_placeholder": "Ex: Collect all Gwent cards..."
     }
 }

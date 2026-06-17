@@ -18,10 +18,10 @@ class ScheduleController {
 
     async createSchedule(req, res) {
         try {
-            const { start_time, duration_minutes, game_name, platforms, title, description } = req.body;
+            const { start_time, duration_minutes, game_name, episode, difficulty, objective, platforms, title, description } = req.body;
             if (!start_time || !game_name) return res.status(400).json({ error: "Champs requis manquants." });
 
-            const id = await this.scheduleRepo.createSchedule(req.session.userId, start_time, duration_minutes, game_name, platforms || [], title, description);
+            const id = await this.scheduleRepo.createSchedule(req.session.userId, start_time, duration_minutes, game_name, episode, difficulty, objective, platforms || [], title, description);
             res.json({ success: true, id });
         } catch (e) {
             res.status(500).json({ error: e.message });
@@ -30,10 +30,10 @@ class ScheduleController {
 
     async updateSchedule(req, res) {
         try {
-            const { start_time, duration_minutes, game_name, platforms, title, description } = req.body;
+            const { start_time, duration_minutes, game_name, episode, difficulty, objective, platforms, title, description } = req.body;
             if (!start_time || !game_name) return res.status(400).json({ error: "Champs requis manquants." });
 
-            await this.scheduleRepo.updateSchedule(req.session.userId, req.params.id, start_time, duration_minutes, game_name, platforms || [], title, description);
+            await this.scheduleRepo.updateSchedule(req.session.userId, req.params.id, start_time, duration_minutes, game_name, episode, difficulty, objective, platforms || [], title, description);
             res.json({ success: true });
         } catch (e) {
             res.status(500).json({ error: e.message });
@@ -51,7 +51,7 @@ class ScheduleController {
 
     async generateMetadata(req, res) {
         try {
-            const { game_name, duration_minutes } = req.body;
+            const { game_name, duration_minutes, episode, difficulty, objective } = req.body;
             if (!game_name) return res.status(400).json({ error: "Le nom du jeu est requis pour générer du contenu." });
 
             if (!process.env.GEMINI_API_KEY) {
@@ -61,9 +61,21 @@ class ScheduleController {
             const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
             const model = genAI.getGenerativeModel({ model: "gemini-3.5-flash" });
 
-            const prompt = `Agis comme un expert en communication Twitch/YouTube. 
-            Génère un titre accrocheur (max 60 caractères, avec 1 ou 2 emojis) et une description dynamique (max 200 caractères) pour une diffusion en direct sur le jeu ou la catégorie "${game_name}". La durée prévue est de ${duration_minutes} minutes.
-            Renvoie UNIQUEMENT un objet JSON strict avec deux clés: "title" et "description". Aucun formatage markdown autour.`;
+            // Le nouveau Prompt optimisé SEO YouTube
+            const prompt = `Agis comme un expert en communication et SEO pour YouTube et Twitch.
+Ta mission : générer un titre et une description pour une diffusion en direct, en optimisant le clic et le référencement.
+
+--- CONTEXTE DU LIVE ---
+Jeu / Catégorie : "${game_name}"
+Durée prévue : ${duration_minutes} minutes
+${episode ? `Épisode / Session : ${episode}` : ''}
+${difficulty ? `Difficulté : ${difficulty}` : ''}
+${objective ? `Objectif(s) : ${objective}` : ''}
+
+--- RÈGLES ---
+1. "title": Titre accrocheur (max 100 caractères, 1 à 2 emojis). Intègre l'épisode ou la difficulté si pertinent.
+2. "description": Paragraphe engageant façon description YouTube (max 350 caractères). Donne le contexte, explique ce qu'il va se passer et utilise des mots-clés naturels liés au jeu.
+3. Renvoie UNIQUEMENT un objet JSON strict avec les clés "title" et "description". Sans bloc markdown autour.`;
 
             const result = await model.generateContent(prompt);
             let text = result.response.text().trim();
@@ -75,20 +87,10 @@ class ScheduleController {
 
         } catch (error) {
             console.error("[IA] Erreur de génération :", error);
-
-            // Détection de l'erreur 503 ou de la surcharge du modèle
-            if (error.status === 503 || error.message.includes('503') || error.message.includes('high demand')) {
-                return res.status(503).json({
-                    errorCode: "schedule.err_ai_busy",
-                    error: "Service indisponible (Surcharge)"
-                });
+            if (error.status === 503 || (error.message && error.message.includes('503'))) {
+                return res.status(503).json({ errorCode: "schedule.err_ai_busy", error: "Surcharge" });
             }
-
-            // Pour toutes les autres erreurs
-            res.status(500).json({
-                errorCode: "schedule.err_ai_generic",
-                error: `Erreur IA : ${error.message}`
-            });
+            res.status(500).json({ errorCode: "schedule.err_ai_generic", error: `Erreur IA : ${error.message}` });
         }
     }
 }

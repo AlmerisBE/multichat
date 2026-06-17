@@ -56,9 +56,12 @@ document.addEventListener('DOMContentLoaded', async () => {
                         extendedProps: {
                             duration: item.duration_minutes,
                             platforms: item.platforms,
-                            gameName: item.game_name,   // ⚡ Ajout du jeu brut
-                            rawTitle: item.title,       // ⚡ Ajout du titre brut
-                            description: item.description // ⚡ Ajout de la description
+                            gameName: item.game_name,
+                            rawTitle: item.title,
+                            description: item.description,
+                            episode: item.episode,
+                            difficulty: item.difficulty,
+                            objective: item.objective
                         }
                     };
                 });
@@ -91,7 +94,10 @@ document.addEventListener('DOMContentLoaded', async () => {
                 game: ev.extendedProps.gameName,
                 title: ev.extendedProps.rawTitle,
                 description: ev.extendedProps.description,
-                platforms: ev.extendedProps.platforms
+                platforms: ev.extendedProps.platforms,
+                episode: ev.extendedProps.episode,
+                difficulty: ev.extendedProps.difficulty,
+                objective: ev.extendedProps.objective
             });
         }
     });
@@ -117,6 +123,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         document.getElementById('sch-game').value = data.game || '';
         document.getElementById('sch-title').value = data.title || '';
         document.getElementById('sch-desc').value = data.description || '';
+        document.getElementById('sch-episode').value = data.episode || '';
+        document.getElementById('sch-diff').value = data.difficulty || '';
+        document.getElementById('sch-obj').value = data.objective || '';
 
         const plats = data.platforms || [];
         document.getElementById('sch-plat-twitch').checked = plats.includes('twitch');
@@ -142,6 +151,9 @@ document.addEventListener('DOMContentLoaded', async () => {
             start_time: localTime,
             duration_minutes: document.getElementById('sch-duration').value,
             game_name: document.getElementById('sch-game').value,
+            episode: document.getElementById('sch-episode').value,
+            difficulty: document.getElementById('sch-diff').value,
+            objective: document.getElementById('sch-obj').value,
             platforms: []
         };
 
@@ -182,6 +194,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     generateAiBtn.addEventListener('click', async () => {
         const game = document.getElementById('sch-game').value.trim();
         const duration = document.getElementById('sch-duration').value || 120;
+        const episode = document.getElementById('sch-episode').value.trim();
+        const difficulty = document.getElementById('sch-diff').value.trim();
+        const objective = document.getElementById('sch-obj').value.trim();
 
         if (!game) return appCore.showToast("Veuillez d'abord saisir un jeu ou une catégorie.", true);
 
@@ -194,7 +209,13 @@ document.addEventListener('DOMContentLoaded', async () => {
             const res = await fetch('/api/schedule/generate-ai', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ game_name: game, duration_minutes: duration })
+                body: JSON.stringify({
+                    game_name: game,
+                    duration_minutes: duration,
+                    episode: episode,
+                    difficulty: difficulty,
+                    objective: objective
+                })
             });
 
             const data = await res.json();
