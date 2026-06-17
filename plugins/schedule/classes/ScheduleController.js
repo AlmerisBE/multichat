@@ -52,7 +52,7 @@ class ScheduleController {
 
             // Initialisation de l'IA (Modèle Flash : ultra rapide et peu coûteux)
             const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
-            const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
+            const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash-latest" });
 
             // Le Prompt (contexte + instruction)
             const prompt = `Agis comme un expert en communication Twitch/YouTube. 
@@ -69,8 +69,9 @@ class ScheduleController {
             res.json({ success: true, title: jsonContent.title, description: jsonContent.description });
 
         } catch (error) {
-            console.error("[IA] Erreur de génération :", error.message);
-            res.status(500).json({ error: "Échec de la génération IA. Veuillez réessayer." });
+            console.error("[IA] Erreur de génération :", error);
+            // On renvoie l'erreur exacte générée par Google pour faciliter le débogage
+            res.status(500).json({ error: `Erreur IA : ${error.message}` });
         }
     }
 }
