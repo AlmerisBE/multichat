@@ -2,8 +2,9 @@ const ScheduleRepository = require('./ScheduleRepository');
 const { GoogleGenerativeAI } = require('@google/generative-ai');
 
 class ScheduleController {
-    constructor(db) {
-        this.scheduleRepo = new ScheduleRepository(db);
+    constructor(context) {
+        this.context = context;
+        this.scheduleRepo = new ScheduleRepository(context.db);
     }
 
     async getSchedules(req, res) {
