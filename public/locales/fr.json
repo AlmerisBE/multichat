@@ -24,5 +24,23 @@
     "mins_ago": "Il y a {m} min",
     "hours_ago": "Il y a {h} h",
     "days_ago": "Il y a {d} j"
+  },
+  "mail": {
+    "verify_subject": "Bienvenue sur Focal ! Validez votre adresse email",
+    "verify_title": "Validation de compte",
+    "verify_p1": "Bonjour,",
+    "verify_p2": "Merci de rejoindre Focal. Pour activer votre compte et commencer à utiliser la console de supervision, veuillez cliquer sur le bouton ci-dessous :",
+    "verify_btn": "Valider mon compte",
+    "verify_p3": "Ce lien est valable pendant 1 heure.",
+    "reset_subject": "Réinitialisation de votre mot de passe Focal",
+    "reset_title": "Mot de passe oublié ?",
+    "reset_p1": "Vous avez demandé à réinitialiser votre mot de passe.",
+    "reset_p2": "Cliquez sur le bouton ci-dessous pour en créer un nouveau :",
+    "reset_p3": "Si vous n'êtes pas à l'origine de cette demande, vous pouvez l'ignorer en toute sécurité.",
+    "reset_btn": "Réinitialiser mon mot de passe",
+    "reset_expires": "Ce lien expirera dans 1 heure.",
+    "reset_p4": "À très vite sur la console,",
+    "footer_automated": "Ceci est un message automatisé, merci de ne pas y répondre.",
+    "footer_copyright": "© 2026 Focal Almeris. Tous droits réservés."
   }
 }
