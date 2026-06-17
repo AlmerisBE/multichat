@@ -1,19 +1,21 @@
 {
     "nav": {
-        "link_schedule": "Planification"
+        "link_schedule": "Schedule"
     },
     "schedule": {
-        "bar_title": "Agenda des diffusions",
-        "create_title": "Programmer un live",
-        "time_label": "Date et Heure",
-        "duration_label": "Durée estimée (min)",
-        "game_label": "Jeu ou Catégorie",
-        "platforms_label": "Plateformes prévues",
-        "btn_submit": "Ajouter au planning",
-        "empty_list": "Aucune diffusion programmée.",
-        "title_label": "Titre du live",
-        "title_placeholder": "Ex : Soirée découverte !",
-        "desc_label": "Description du programme",
-        "desc_placeholder": "Ex : On teste le nouveau patch..."
+        "bar_title": "Stream Schedule",
+        "create_title": "Schedule a Stream",
+        "time_label": "Date and Time",
+        "duration_label": "Estimated Duration (min)",
+        "game_label": "Game or Category",
+        "platforms_label": "Planned Platforms",
+        "btn_submit": "Add to Schedule",
+        "empty_list": "No streams scheduled.",
+        "title_label": "Stream Title",
+        "title_placeholder": "Ex: First playthrough!",
+        "desc_label": "Stream Description",
+        "desc_placeholder": "Ex: Testing the new patch...",
+        "err_ai_busy": "The generation service is currently experiencing high demand. Please try again in a few moments.",
+        "err_ai_generic": "An error occurred during generation. Please try again."
     }
 }

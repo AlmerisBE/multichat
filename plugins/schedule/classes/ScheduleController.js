@@ -75,7 +75,20 @@ class ScheduleController {
 
         } catch (error) {
             console.error("[IA] Erreur de génération :", error);
-            res.status(500).json({ error: `Erreur IA : ${error.message}` });
+
+            // Détection de l'erreur 503 ou de la surcharge du modèle
+            if (error.status === 503 || error.message.includes('503') || error.message.includes('high demand')) {
+                return res.status(503).json({
+                    errorCode: "schedule.err_ai_busy",
+                    error: "Service indisponible (Surcharge)"
+                });
+            }
+
+            // Pour toutes les autres erreurs
+            res.status(500).json({
+                errorCode: "schedule.err_ai_generic",
+                error: `Erreur IA : ${error.message}`
+            });
         }
     }
 }

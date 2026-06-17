@@ -198,7 +198,18 @@ document.addEventListener('DOMContentLoaded', async () => {
             });
 
             const data = await res.json();
-            if (!res.ok) throw new Error(data.error || "Erreur lors de la génération.");
+            if (!response.ok || data.error) {
+                // Si le backend renvoie un code de traduction (errorCode), on le traduit
+                if (data.errorCode) {
+                    // Remplacez i18next.t par la fonction de traduction que votre app utilise (ex: $t, i18n.t, etc.)
+                    const localizedMessage = i18next.t(data.errorCode);
+                    appCore.showToast(localizedMessage);
+                } else {
+                    // Sécurité de secours : affiche le message brut s'il n'y a pas de code
+                    appCore.showToast(data.error || "Erreur inconnue");
+                }
+                return;
+            }
 
             // Animation visuelle sympa et remplissage
             document.getElementById('sch-title').value = data.title;
