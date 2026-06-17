@@ -160,13 +160,31 @@ class AppCore {
         if (this.onAirBtn) {
             this._setupOnAirManager();
         }
-        this._loadNextSchedule();
-        this.socket.on('schedule-updated', () => {
-            this._loadNextSchedule();
-        });
         await this._loadNavbar();
+        this._loadGlobalPluginScripts();
         this._setupMobileNav();
         return true;
+    }
+
+    /**
+     * ⚡ Parcourt le manifeste UI et injecte les scripts globaux des plugins
+     */
+    _loadGlobalPluginScripts() {
+        if (!this.uiManifest) return;
+
+        this.uiManifest.forEach(item => {
+            if (item.globalScripts && Array.isArray(item.globalScripts)) {
+                item.globalScripts.forEach(src => {
+                    // Évite de charger un script en double
+                    if (!document.querySelector(`script[src="${src}"]`)) {
+                        const script = document.createElement('script');
+                        script.src = src;
+                        script.async = true;
+                        document.body.appendChild(script);
+                    }
+                });
+            }
+        });
     }
 
     /**
@@ -240,82 +258,6 @@ class AppCore {
             }
         } catch (err) {
             console.error("[AppCore] Échec du téléchargement du Manifeste :", err);
-        }
-    }
-
-    /**
-     * ⚡ Injecte dynamiquement le rappel de la prochaine diffusion à côté du bouton OnAir
-     */
-    async _loadNextSchedule() {
-        if (document.body.classList.contains('obs-mode')) return;
-
-        const statsBar = document.querySelector('.stats-bar');
-        if (!statsBar) return;
-
-        try {
-            const res = await fetch('/api/schedule/next');
-            if (!res.ok) return;
-            const schedule = await res.json();
-
-            // ⚡ SÉCURITÉ : On cherche si l'encart existe déjà pour ne pas le dupliquer
-            let infoDiv = document.getElementById('focal-next-schedule');
-
-            if (!infoDiv) {
-                // Création initiale de la structure
-                infoDiv = document.createElement('div');
-                infoDiv.id = 'focal-next-schedule';
-                infoDiv.style.display = 'flex';
-                infoDiv.style.alignItems = 'center';
-                infoDiv.style.gap = '10px';
-                infoDiv.style.fontSize = '0.9rem';
-                infoDiv.style.padding = '6px 14px';
-                infoDiv.style.background = 'rgba(0, 0, 0, 0.2)';
-                infoDiv.style.borderRadius = '8px';
-                infoDiv.style.border = '1px solid var(--border-subtle)';
-
-                const rightGroup = document.createElement('div');
-                rightGroup.style.display = 'flex';
-                rightGroup.style.alignItems = 'center';
-                rightGroup.style.gap = '15px';
-
-                if (this.onAirBtn) {
-                    this.onAirBtn.parentNode.insertBefore(rightGroup, this.onAirBtn);
-                    rightGroup.appendChild(infoDiv);
-                    rightGroup.appendChild(this.onAirBtn);
-                } else {
-                    statsBar.appendChild(rightGroup);
-                    rightGroup.appendChild(infoDiv);
-                }
-            }
-
-            // On modifie uniquement le contenu interne
-            if (schedule) {
-                const dateStr = this.time.formatDateTime(schedule.start_time);
-
-                // Vérifie si l'heure actuelle a dépassé l'heure de début prévue
-                const startObj = this.time.parse(schedule.start_time);
-                const isLiveNow = Date.now() >= startObj.getTime();
-
-                // Personnalisation dynamique selon le statut
-                const labelKey = isLiveNow ? 'schedule.live_now' : 'schedule.next_live';
-                const iconClass = isLiveNow ? 'bi-record-circle' : 'bi-calendar2-event';
-                const labelColor = isLiveNow ? '#ff4d4d' : 'var(--text-muted)';
-                const labelWeight = isLiveNow ? 'bold' : 'normal';
-
-                infoDiv.innerHTML = `
-                    <span style="color: ${labelColor}; font-weight: ${labelWeight};"><i class="bi ${iconClass}"></i> ${this.i18n.t(labelKey)}</span>
-                    <strong style="color: #00ffcc; text-transform: uppercase;">${schedule.game_name}</strong>
-                    <span style="opacity: 0.6; font-size: 0.85rem;">— ${dateStr}</span>
-                `;
-            } else {
-                infoDiv.innerHTML = `
-                    <span style="color: var(--text-muted);"><i class="bi bi-calendar2-x"></i> ${this.i18n.t('schedule.no_next_live')}</span>
-                    <a href="/schedule" style="color: var(--almeris-bright); font-weight: bold; text-decoration: none;">${this.i18n.t('schedule.schedule_one')} <i class="bi bi-arrow-right-short"></i></a>
-                `;
-            }
-
-        } catch (e) {
-            console.error("[AppCore] Impossible de charger le prochain stream :", e);
         }
     }
 

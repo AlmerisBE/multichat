@@ -35,7 +35,8 @@ class SchedulePlugin extends BasePlugin {
             id: 'schedule', name: 'Planification', icon: '📅', path: '/schedule',
             description: 'Gérez l\'agenda de vos prochaines diffusions sur Twitch et YouTube.',
             actionText: 'Gérer le planning', requiredPermission: 'basic_features',
-            category: 'Outils en direct', categoryOrder: 1, order: 4
+            category: 'Outils en direct', categoryOrder: 1, order: 4,
+            globalScripts: ['/assets/schedule/js/schedule-global.js']
         };
     }
 }
