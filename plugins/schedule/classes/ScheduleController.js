@@ -52,7 +52,7 @@ class ScheduleController {
 
             // Initialisation de l'IA (Modèle Flash : ultra rapide et peu coûteux)
             const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
-            const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash-latest" });
+            const model = genAI.getGenerativeModel({ model: "gemini-3.5-flash" });
 
             // Le Prompt (contexte + instruction)
             const prompt = `Agis comme un expert en communication Twitch/YouTube. 
