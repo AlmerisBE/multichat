@@ -10,6 +10,10 @@
         "game_label": "Jeu ou Catégorie",
         "platforms_label": "Plateformes prévues",
         "btn_submit": "Ajouter au planning",
-        "empty_list": "Aucune diffusion programmée."
+        "empty_list": "Aucune diffusion programmée.",
+        "title_label": "Titre du live",
+        "title_placeholder": "Ex : Soirée découverte !",
+        "desc_label": "Description du programme",
+        "desc_placeholder": "Ex : On teste le nouveau patch..."
     }
 }

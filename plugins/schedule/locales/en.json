@@ -1,0 +1,19 @@
+{
+    "nav": {
+        "link_schedule": "Planification"
+    },
+    "schedule": {
+        "bar_title": "Agenda des diffusions",
+        "create_title": "Programmer un live",
+        "time_label": "Date et Heure",
+        "duration_label": "Durée estimée (min)",
+        "game_label": "Jeu ou Catégorie",
+        "platforms_label": "Plateformes prévues",
+        "btn_submit": "Ajouter au planning",
+        "empty_list": "Aucune diffusion programmée.",
+        "title_label": "Titre du live",
+        "title_placeholder": "Ex : Soirée découverte !",
+        "desc_label": "Description du programme",
+        "desc_placeholder": "Ex : On teste le nouveau patch..."
+    }
+}
