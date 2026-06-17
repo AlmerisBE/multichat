@@ -45,11 +45,11 @@ jobs:
           script: |
             cd /volume1/docker/multichat/dev
             
-            git fetch --all
-            git reset --hard origin/dev
+            /usr/local/bin/git fetch --all
+            /usr/local/bin/git reset --hard origin/dev
             
             # ⚡ SÉCURITÉ : On nettoie tout SAUF nos fichiers/dossiers vitaux
-            git clean -fd -e .env -e data/ -e config.json
+            /usr/local/bin/git clean -fd -e .env -e data/ -e config.json
             
-            docker-compose up -d --build --force-recreate --remove-orphans
-            docker image prune -f
+            /usr/local/bin/docker-compose up -d --build --force-recreate --remove-orphans
+            /usr/local/bin/docker image prune -f
