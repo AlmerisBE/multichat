@@ -49,12 +49,16 @@ document.addEventListener('DOMContentLoaded', async () => {
 
                     return {
                         id: item.id,
-                        title: item.game_name,
+                        // ⚡ Si un titre existe, on l'affiche avec le jeu entre parenthèses
+                        title: item.title ? `${item.title} (${item.game_name})` : item.game_name,
                         start: startDate,
                         end: endDate,
                         extendedProps: {
                             duration: item.duration_minutes,
-                            platforms: item.platforms
+                            platforms: item.platforms,
+                            gameName: item.game_name,   // ⚡ Ajout du jeu brut
+                            rawTitle: item.title,       // ⚡ Ajout du titre brut
+                            description: item.description // ⚡ Ajout de la description
                         }
                     };
                 });
@@ -67,24 +71,26 @@ document.addEventListener('DOMContentLoaded', async () => {
         // Clic sur une case vide : Créer un événement
         dateClick: function (info) {
             openModal({
-                start: info.dateStr, // Récupère l'heure cliquée dans le bon fuseau
+                start: info.dateStr,
                 duration: 120,
+                game: '',
                 title: '',
+                description: '',
                 platforms: []
             });
         },
 
-        // Clic sur un événement existant : Modifier
         eventClick: function (info) {
             const ev = info.event;
-            // Formatage de la date pour l'input type="datetime-local"
             const localISOTime = new Date(ev.start.getTime() - (ev.start.getTimezoneOffset() * 60000)).toISOString().slice(0, 16);
 
             openModal({
                 id: ev.id,
                 start: localISOTime,
                 duration: ev.extendedProps.duration,
-                title: ev.title,
+                game: ev.extendedProps.gameName,
+                title: ev.extendedProps.rawTitle,
+                description: ev.extendedProps.description,
                 platforms: ev.extendedProps.platforms
             });
         }
@@ -106,13 +112,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     // 2. Gestion de la Fenêtre Modale
     window.openModal = (data = {}) => {
         document.getElementById('sch-id').value = data.id || '';
-        if (data.start) {
-            timePicker.setDate(data.start.substring(0, 16));
-        } else {
-            timePicker.clear();
-        }
+        if (data.start) timePicker.setDate(data.start.substring(0, 16)); else timePicker.clear();
         document.getElementById('sch-duration').value = data.duration || 120;
-        document.getElementById('sch-game').value = data.title || '';
+        document.getElementById('sch-game').value = data.game || '';
+        document.getElementById('sch-title').value = data.title || '';
+        document.getElementById('sch-desc').value = data.description || '';
 
         const plats = data.platforms || [];
         document.getElementById('sch-plat-twitch').checked = plats.includes('twitch');

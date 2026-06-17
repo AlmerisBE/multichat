@@ -13,21 +13,23 @@ class ScheduleController {
 
     async createSchedule(req, res) {
         try {
-            const { start_time, duration_minutes, game_name, platforms } = req.body;
+            // ⚡ Ajout de title et description
+            const { start_time, duration_minutes, game_name, platforms, title, description } = req.body;
             if (!start_time || !game_name) return res.status(400).json({ error: "Champs requis manquants." });
 
-            const id = await this.scheduleRepo.createSchedule(req.session.userId, start_time, duration_minutes, game_name, platforms || []);
+            const id = await this.scheduleRepo.createSchedule(req.session.userId, start_time, duration_minutes, game_name, platforms || [], title, description);
             res.json({ success: true, id });
         } catch (e) { res.status(500).json({ error: e.message }); }
     }
 
-    async updateSchedule(req, res) {
+    async createSchedule(req, res) {
         try {
-            const { start_time, duration_minutes, game_name, platforms } = req.body;
+            // ⚡ Ajout de title et description
+            const { start_time, duration_minutes, game_name, platforms, title, description } = req.body;
             if (!start_time || !game_name) return res.status(400).json({ error: "Champs requis manquants." });
 
-            await this.scheduleRepo.updateSchedule(req.session.userId, req.params.id, start_time, duration_minutes, game_name, platforms || []);
-            res.json({ success: true });
+            const id = await this.scheduleRepo.createSchedule(req.session.userId, start_time, duration_minutes, game_name, platforms || [], title, description);
+            res.json({ success: true, id });
         } catch (e) { res.status(500).json({ error: e.message }); }
     }
 

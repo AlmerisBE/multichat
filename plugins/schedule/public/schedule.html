@@ -178,8 +178,20 @@
                             <input type="number" id="sch-duration" class="login-input" value="120" required>
                         </div>
                         <div class="form-group">
-                            <label>Jeu ou Catégorie</label>
+                            <label data-i18n="schedule.game_label">Jeu ou Catégorie</label>
                             <input type="text" id="sch-game" class="login-input" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label data-i18n="schedule.title_label">Titre du live</label>
+                            <input type="text" id="sch-title" class="login-input" data-i18n="schedule.title_placeholder"
+                                placeholder="Ex: Soirée découverte !">
+                        </div>
+                        <div class="form-group">
+                            <label data-i18n="schedule.desc_label">Description du programme</label>
+                            <textarea id="sch-desc" class="login-input" rows="3"
+                                style="resize: vertical; font-family: inherit;" data-i18n="schedule.desc_placeholder"
+                                placeholder="Ex: On teste le nouveau patch..."></textarea>
                         </div>
                         <div class="form-group">
                             <label>Plateformes</label>

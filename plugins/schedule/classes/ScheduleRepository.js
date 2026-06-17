@@ -3,9 +3,9 @@ class ScheduleRepository {
         this.db = dbManager;
     }
 
-    async createSchedule(userId, startTime, duration, gameName, platforms) {
-        const query = `INSERT INTO stream_schedule (user_id, start_time, duration_minutes, game_name, platforms) VALUES (?, ?, ?, ?, ?)`;
-        const result = await this.db.run(query, [userId, startTime, duration, gameName, JSON.stringify(platforms)]);
+    async createSchedule(userId, startTime, duration, gameName, platforms, title, description) {
+        const query = `INSERT INTO stream_schedule (user_id, start_time, duration_minutes, game_name, platforms, title, description) VALUES (?, ?, ?, ?, ?, ?, ?)`;
+        const result = await this.db.run(query, [userId, startTime, duration, gameName, JSON.stringify(platforms), title || '', description || '']);
         return result.lastID;
     }
 
@@ -17,9 +17,9 @@ class ScheduleRepository {
         });
     }
 
-    async updateSchedule(userId, scheduleId, startTime, duration, gameName, platforms) {
-        const query = `UPDATE stream_schedule SET start_time = ?, duration_minutes = ?, game_name = ?, platforms = ? WHERE id = ? AND user_id = ?`;
-        await this.db.run(query, [startTime, duration, gameName, JSON.stringify(platforms), scheduleId, userId]);
+    async updateSchedule(userId, scheduleId, startTime, duration, gameName, platforms, title, description) {
+        const query = `UPDATE stream_schedule SET start_time = ?, duration_minutes = ?, game_name = ?, platforms = ?, title = ?, description = ? WHERE id = ? AND user_id = ?`;
+        await this.db.run(query, [startTime, duration, gameName, JSON.stringify(platforms), title || '', description || '', scheduleId, userId]);
         return true;
     }
 
