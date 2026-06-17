@@ -176,4 +176,44 @@ document.addEventListener('DOMContentLoaded', async () => {
         closeModal();
         calendar.refetchEvents();
     };
+
+    // 5. Génération IA
+    const generateAiBtn = document.getElementById('btn-generate-ai');
+    generateAiBtn.addEventListener('click', async () => {
+        const game = document.getElementById('sch-game').value.trim();
+        const duration = document.getElementById('sch-duration').value || 120;
+
+        if (!game) return appCore.showToast("Veuillez d'abord saisir un jeu ou une catégorie.", true);
+
+        const originalText = generateAiBtn.innerHTML;
+        generateAiBtn.innerHTML = "⏳ Génération...";
+        generateAiBtn.disabled = true;
+        generateAiBtn.style.opacity = "0.7";
+
+        try {
+            const res = await fetch('/api/schedule/generate-ai', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ game_name: game, duration_minutes: duration })
+            });
+
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.error || "Erreur lors de la génération.");
+
+            // Animation visuelle sympa et remplissage
+            document.getElementById('sch-title').value = data.title;
+            document.getElementById('sch-desc').value = data.description;
+
+            // Déclenche l'événement 'input' si vous écoutez les changements sur ces champs plus tard
+            document.getElementById('sch-title').dispatchEvent(new Event('input'));
+
+            appCore.showToast("Titre et description générés par l'IA !");
+        } catch (e) {
+            appCore.showToast(e.message, true);
+        } finally {
+            generateAiBtn.innerHTML = originalText;
+            generateAiBtn.disabled = false;
+            generateAiBtn.style.opacity = "1";
+        }
+    });
 });

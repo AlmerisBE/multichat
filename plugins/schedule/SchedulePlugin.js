@@ -16,6 +16,8 @@ class SchedulePlugin extends BasePlugin {
         router.post('/api/schedule', isAuthenticated, requirePermission('basic_features'), express.json(), (req, res) => controller.createSchedule(req, res));
         router.put('/api/schedule/:id', isAuthenticated, requirePermission('basic_features'), express.json(), (req, res) => controller.updateSchedule(req, res));
         router.delete('/api/schedule/:id', isAuthenticated, requirePermission('basic_features'), (req, res) => controller.deleteSchedule(req, res));
+
+        router.post('/api/schedule/generate-ai', isAuthenticated, requirePermission('basic_features'), express.json(), (req, res) => controller.generateMetadata(req, res));
     }
 
     getManifest() {

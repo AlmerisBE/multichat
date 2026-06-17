@@ -182,8 +182,14 @@
                             <input type="text" id="sch-game" class="login-input" required>
                         </div>
 
-                        <div class="form-group">
-                            <label data-i18n="schedule.title_label">Titre du live</label>
+                        <div class="form-group" style="position: relative;">
+                            <div
+                                style="display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 8px;">
+                                <label data-i18n="schedule.title_label" style="margin: 0;">Titre du live</label>
+                                <button type="button" id="btn-generate-ai"
+                                    style="padding: 4px 12px; font-size: 0.8rem; background: linear-gradient(135deg, #9a22b8, #00ffcc); border: none; border-radius: 4px; color: #111; font-weight: bold; cursor: pointer; transition: transform 0.2s;">✨
+                                    Générer avec l'IA</button>
+                            </div>
                             <input type="text" id="sch-title" class="login-input" data-i18n="schedule.title_placeholder"
                                 placeholder="Ex: Soirée découverte !">
                         </div>
