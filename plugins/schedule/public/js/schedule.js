@@ -12,7 +12,18 @@ document.addEventListener('DOMContentLoaded', async () => {
     calendar = new FullCalendar.Calendar(calendarEl, {
         height: 'auto',
         initialView: 'timeGridWeek',
-        locale: appCore.i18n.locale,
+
+        // 👈 Sécurisation : on extrait juste "fr" ou "en" au cas où le format serait "fr-FR"
+        locale: (appCore.i18n.locale || 'fr').substring(0, 2),
+
+        // 👈 Ajout : Traduction forcée et personnalisée des boutons
+        buttonText: {
+            today: "Aujourd'hui",
+            month: 'Mois',
+            week: 'Semaine',
+            day: 'Jour'
+        },
+
         firstDay: 1,
         headerToolbar: {
             left: 'prev,next today',
