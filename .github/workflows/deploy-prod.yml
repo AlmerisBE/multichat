@@ -1,0 +1,36 @@
+name: 🚀 Déploiement PROD (focal.app)
+
+on:
+  push:
+    tags:
+      - 'v*' # Se déclenche uniquement lors de la création d'un tag (ex: v1.2)
+
+jobs:
+  deploy-prod:
+    name: Déploiement en Production
+    runs-on: ubuntu-latest
+    steps:
+      - name: 🔌 Connexion SSH et déploiement NAS
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.NAS_HOST }}
+          username: ${{ secrets.NAS_USER }}
+          key: ${{ secrets.NAS_SSH_KEY }}
+          port: ${{ secrets.NAS_PORT }}
+          script: |
+            # On cible le dossier de production
+            cd /volume1/docker/multichat/prod
+            
+            # Récupération de tous les tags et branches
+            /usr/local/bin/git fetch --all --tags
+            
+            # ⚡ Bascule exacte sur le tag qui a déclenché le workflow
+            /usr/local/bin/git checkout tags/${{ github.ref_name }}
+            
+            # Nettoyage sécurisé
+            /usr/local/bin/git clean -fd -e .env -e data/ -e config.json
+            
+            # Construction et redémarrage ciblés sur le fichier compose de prod
+            /usr/local/bin/docker-compose -f docker-compose.prod.yml up -d --build --force-recreate --remove-orphans
+            
+            /usr/local/bin/docker image prune -f
