@@ -2,12 +2,13 @@ version: '3.8'
 
 services:
   multichat-dev:
-    image: node:lts-alpine
+    build: .
     container_name: multichat-dev
-    working_dir: /usr/src/app
-    volumes:
-      - /volume1/docker/multichat/dev:/usr/src/app
     ports:
       - "3033:3000"
-    command: node server.js
+    env_file:
+      - .env
+    volumes:
+      - /volume1/docker/multichat/dev/data:/usr/src/app/data
+      - /volume1/docker/multichat/dev/config.json:/usr/src/app/config.json
     restart: always

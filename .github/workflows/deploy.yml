@@ -43,17 +43,13 @@ jobs:
           key: ${{ secrets.NAS_SSH_KEY }}
           port: ${{ secrets.NAS_PORT }}
           script: |
-            # 1. Déplacement et récupération du code
             cd /volume1/docker/multichat/dev
             
-            /usr/local/bin/git fetch --all
-            /usr/local/bin/git reset --hard origin/dev
+            git fetch --all
+            git reset --hard origin/dev
             
-            # 2. On coupe l'application actuelle proprement pour libérer la RAM et les fichiers
-            /usr/local/bin/docker-compose down
+            # ⚡ SÉCURITÉ : On nettoie tout SAUF nos fichiers/dossiers vitaux
+            git clean -fd -e .env -e data/ -e config.json
             
-            # 3. On crée un conteneur éphémère basé sur ton image Alpine juste pour l'installation
-            /usr/local/bin/docker-compose run --rm multichat-dev npm ci
-            
-            # 4. On rallume l'application finale avec les dépendances toutes neuves
-            /usr/local/bin/docker-compose up -d
+            docker-compose up -d --build --force-recreate --remove-orphans
+            docker image prune -f
