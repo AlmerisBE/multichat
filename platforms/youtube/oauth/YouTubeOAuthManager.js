@@ -7,7 +7,7 @@ class YouTubeOAuthManager extends BaseOAuthPlatform {
         super('youtube', config, context, {
             clientId: process.env.YOUTUBE_CLIENT_ID,
             clientSecret: process.env.YOUTUBE_CLIENT_SECRET,
-            redirectUri: 'https://multichat.home.almeris.net/auth/youtube/callback',
+            redirectUri: process.env.YOUTUBE_REDIRECT_URI,
             authEndpoint: 'https://accounts.google.com/o/oauth2/v2/auth',
             tokenEndpoint: 'https://oauth2.googleapis.com/token'
         });
