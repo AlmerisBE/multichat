@@ -2,6 +2,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     await appCore.isReady;
 
     let calendar;
+    let timePicker;
     const modal = document.getElementById('event-modal');
     const form = document.getElementById('schedule-form');
     const deleteBtn = document.getElementById('btn-delete');
@@ -91,10 +92,25 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     calendar.render();
 
+    // Initialisation de Flatpickr pour forcer l'affichage en 24h et en Français
+    timePicker = flatpickr("#sch-time", {
+        enableTime: true,
+        time_24hr: true,
+        dateFormat: "Y-m-d\\TH:i", // Format technique ISO lu par la base de données
+        altInput: true,
+        altInputClass: "login-input", // Conserve le design de l'application
+        altFormat: "d/m/Y à H:i", // Format visuel affiché à l'utilisateur (ex: 17/06/2026 à 20:00)
+        locale: (appCore.i18n.locale || 'fr').substring(0, 2) === 'fr' ? 'fr' : 'en'
+    });
+
     // 2. Gestion de la Fenêtre Modale
     window.openModal = (data = {}) => {
         document.getElementById('sch-id').value = data.id || '';
-        document.getElementById('sch-time').value = data.start ? data.start.substring(0, 16) : '';
+        if (data.start) {
+            timePicker.setDate(data.start.substring(0, 16));
+        } else {
+            timePicker.clear();
+        }
         document.getElementById('sch-duration').value = data.duration || 120;
         document.getElementById('sch-game').value = data.title || '';
 
