@@ -1,0 +1,14 @@
+version: '3.8'
+
+services:
+  multichat-prod:
+    build: .
+    container_name: multichat-prod
+    ports:
+      - "3034:3000" # Le port 3034 du NAS redirige vers le port 3000 du conteneur
+    env_file:
+      - .env
+    volumes:
+      - /volume1/docker/multichat/prod/data:/usr/src/app/data
+      - /volume1/docker/multichat/prod/config.json:/usr/src/app/config.json
+    restart: always
