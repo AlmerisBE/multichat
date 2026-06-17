@@ -83,6 +83,9 @@ class FocalApp {
      * @private
      */
     _setupMiddlewares() {
+        // On indique à Express de faire confiance au Reverse Proxy (Nginx)
+        // Indispensable pour que express-rate-limit lise la bonne adresse IP
+        this.expressApp.set('trust proxy', 1);
         this.sessionMiddleware = this.sessionManager.createMiddleware();
         // On augmente la limite à 5MB pour tolérer les images Base64
         this.expressApp.use(express.json({ limit: '5mb' }));
