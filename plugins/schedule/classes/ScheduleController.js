@@ -16,6 +16,15 @@ class ScheduleController {
         }
     }
 
+    async getNextSchedule(req, res) {
+        try {
+            const schedule = await this.scheduleRepo.getNextSchedule(req.session.userId);
+            res.json(schedule || null);
+        } catch (e) {
+            res.status(500).json({ error: e.message });
+        }
+    }
+
     async createSchedule(req, res) {
         try {
             const { start_time, duration_minutes, game_name, episode, difficulty, objective, platforms, title, description } = req.body;

@@ -22,6 +22,9 @@
         "diff_label": "Difficulty",
         "diff_placeholder": "Ex: Death March",
         "obj_label": "Stream Objectives",
-        "obj_placeholder": "Ex: Collect all Gwent cards..."
+        "obj_placeholder": "Ex: Collect all Gwent cards...",
+        "next_live": "Next stream:",
+        "no_next_live": "No scheduled stream.",
+        "schedule_one": "Schedule one"
     }
 }

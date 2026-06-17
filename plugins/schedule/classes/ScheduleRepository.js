@@ -17,6 +17,17 @@ class ScheduleRepository {
         });
     }
 
+    async getNextSchedule(userId) {
+        const query = `
+            SELECT * FROM stream_schedule 
+            WHERE user_id = ? 
+            AND datetime(start_time, '+' || duration_minutes || ' minutes') > datetime('now') 
+            ORDER BY start_time ASC 
+            LIMIT 1
+        `;
+        return await this.db.get(query, [userId]);
+    }
+
     async updateSchedule(userId, scheduleId, startTime, duration, gameName, episode, difficulty, objective, platforms, title, description) {
         const query = `UPDATE stream_schedule SET start_time = ?, duration_minutes = ?, game_name = ?, episode = ?, difficulty = ?, objective = ?, platforms = ?, title = ?, description = ? WHERE id = ? AND user_id = ?`;
         await this.db.run(query, [startTime, duration, gameName, episode || '', difficulty || '', objective || '', JSON.stringify(platforms), title || '', description || '', scheduleId, userId]);

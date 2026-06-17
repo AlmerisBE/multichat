@@ -160,6 +160,7 @@ class AppCore {
         if (this.onAirBtn) {
             this._setupOnAirManager();
         }
+        this._loadNextSchedule();
         await this._loadNavbar();
         this._setupMobileNav();
         return true;
@@ -236,6 +237,67 @@ class AppCore {
             }
         } catch (err) {
             console.error("[AppCore] Échec du téléchargement du Manifeste :", err);
+        }
+    }
+
+    /**
+     * ⚡ Injecte dynamiquement le rappel de la prochaine diffusion à côté du bouton OnAir
+     */
+    async _loadNextSchedule() {
+        // On ne l'affiche pas dans les widgets OBS pour gagner de la place
+        if (document.body.classList.contains('obs-mode')) return;
+
+        const statsBar = document.querySelector('.stats-bar');
+        if (!statsBar) return;
+
+        try {
+            const res = await fetch('/api/schedule/next');
+            if (!res.ok) return;
+            const schedule = await res.json();
+
+            // Création du badge d'information
+            const infoDiv = document.createElement('div');
+            infoDiv.style.display = 'flex';
+            infoDiv.style.alignItems = 'center';
+            infoDiv.style.gap = '10px';
+            infoDiv.style.fontSize = '0.9rem';
+            infoDiv.style.padding = '6px 14px';
+            infoDiv.style.background = 'rgba(0, 0, 0, 0.2)';
+            infoDiv.style.borderRadius = '8px';
+            infoDiv.style.border = '1px solid var(--border-subtle)';
+
+            if (schedule) {
+                const dateStr = this.time.formatDateTime(schedule.start_time);
+                infoDiv.innerHTML = `
+                    <span style="color: var(--text-muted);"><i class="bi bi-calendar2-event"></i> ${this.i18n.t('global.next_live')}</span>
+                    <strong style="color: #00ffcc; text-transform: uppercase;">${schedule.game_name}</strong>
+                    <span style="opacity: 0.6; font-size: 0.85rem;">— ${dateStr}</span>
+                `;
+            } else {
+                infoDiv.innerHTML = `
+                    <span style="color: var(--text-muted);"><i class="bi bi-calendar2-x"></i> ${this.i18n.t('global.no_next_live')}</span>
+                    <a href="/schedule" style="color: var(--almeris-bright); font-weight: bold; text-decoration: none;">${this.i18n.t('global.schedule_one')} <i class="bi bi-arrow-right-short"></i></a>
+                `;
+            }
+
+            // Regroupement flexible pour garder le bouton OnAir sur la même ligne
+            const rightGroup = document.createElement('div');
+            rightGroup.style.display = 'flex';
+            rightGroup.style.alignItems = 'center';
+            rightGroup.style.gap = '15px';
+
+            if (this.onAirBtn) {
+                // On insère le groupe avant le bouton existant, puis on déplace le bouton dans le groupe
+                this.onAirBtn.parentNode.insertBefore(rightGroup, this.onAirBtn);
+                rightGroup.appendChild(infoDiv);
+                rightGroup.appendChild(this.onAirBtn);
+            } else {
+                statsBar.appendChild(rightGroup);
+                rightGroup.appendChild(infoDiv);
+            }
+
+        } catch (e) {
+            console.error("[AppCore] Impossible de charger le prochain stream :", e);
         }
     }
 
