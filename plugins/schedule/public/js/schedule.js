@@ -11,15 +11,15 @@ document.addEventListener('DOMContentLoaded', async () => {
     const calendarEl = document.getElementById('calendar');
     calendar = new FullCalendar.Calendar(calendarEl, {
         height: 'auto',
-        initialView: 'timeGridWeek', // Vue semaine par défaut
-        locale: 'fr',
-        firstDay: 1, // La semaine commence le Lundi
+        initialView: 'timeGridWeek',
+        locale: appCore.i18n.locale,
+        firstDay: 1,
         headerToolbar: {
             left: 'prev,next today',
             center: 'title',
             right: 'dayGridMonth,timeGridWeek,timeGridDay'
         },
-        slotMinTime: '06:00:00', // Commence à 6h du matin
+        slotMinTime: '06:00:00',
         allDaySlot: false,
         editable: false,
         selectable: true,
