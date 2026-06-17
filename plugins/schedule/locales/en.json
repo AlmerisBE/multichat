@@ -23,6 +23,7 @@
         "diff_placeholder": "Ex: Death March",
         "obj_label": "Stream Objectives",
         "obj_placeholder": "Ex: Collect all Gwent cards...",
+        "live_now": "Live now:",
         "next_live": "Next stream:",
         "no_next_live": "No scheduled stream.",
         "schedule_one": "Schedule one"

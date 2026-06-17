@@ -291,8 +291,19 @@ class AppCore {
             // On modifie uniquement le contenu interne
             if (schedule) {
                 const dateStr = this.time.formatDateTime(schedule.start_time);
+
+                // Vérifie si l'heure actuelle a dépassé l'heure de début prévue
+                const startObj = this.time.parse(schedule.start_time);
+                const isLiveNow = Date.now() >= startObj.getTime();
+
+                // Personnalisation dynamique selon le statut
+                const labelKey = isLiveNow ? 'schedule.live_now' : 'schedule.next_live';
+                const iconClass = isLiveNow ? 'bi-record-circle' : 'bi-calendar2-event';
+                const labelColor = isLiveNow ? '#ff4d4d' : 'var(--text-muted)';
+                const labelWeight = isLiveNow ? 'bold' : 'normal';
+
                 infoDiv.innerHTML = `
-                    <span style="color: var(--text-muted);"><i class="bi bi-calendar2-event"></i> ${this.i18n.t('schedule.next_live')}</span>
+                    <span style="color: ${labelColor}; font-weight: ${labelWeight};"><i class="bi ${iconClass}"></i> ${this.i18n.t(labelKey)}</span>
                     <strong style="color: #00ffcc; text-transform: uppercase;">${schedule.game_name}</strong>
                     <span style="opacity: 0.6; font-size: 0.85rem;">— ${dateStr}</span>
                 `;

@@ -23,6 +23,7 @@
         "diff_placeholder": "Ex : Marche de la Mort",
         "obj_label": "Objectifs du live",
         "obj_placeholder": "Ex : Récupérer toutes les cartes de gwynt...",
+        "live_now": "En direct :",
         "next_live": "Prochain direct :",
         "no_next_live": "Aucune diffusion prévue.",
         "schedule_one": "Programmer"
