@@ -269,14 +269,14 @@ class AppCore {
             if (schedule) {
                 const dateStr = this.time.formatDateTime(schedule.start_time);
                 infoDiv.innerHTML = `
-                    <span style="color: var(--text-muted);"><i class="bi bi-calendar2-event"></i> ${this.i18n.t('global.next_live')}</span>
+                    <span style="color: var(--text-muted);"><i class="bi bi-calendar2-event"></i> ${this.i18n.t('schedule.next_live')}</span>
                     <strong style="color: #00ffcc; text-transform: uppercase;">${schedule.game_name}</strong>
                     <span style="opacity: 0.6; font-size: 0.85rem;">— ${dateStr}</span>
                 `;
             } else {
                 infoDiv.innerHTML = `
-                    <span style="color: var(--text-muted);"><i class="bi bi-calendar2-x"></i> ${this.i18n.t('global.no_next_live')}</span>
-                    <a href="/schedule" style="color: var(--almeris-bright); font-weight: bold; text-decoration: none;">${this.i18n.t('global.schedule_one')} <i class="bi bi-arrow-right-short"></i></a>
+                    <span style="color: var(--text-muted);"><i class="bi bi-calendar2-x"></i> ${this.i18n.t('schedule.no_next_live')}</span>
+                    <a href="/schedule" style="color: var(--almeris-bright); font-weight: bold; text-decoration: none;">${this.i18n.t('schedule.schedule_one')} <i class="bi bi-arrow-right-short"></i></a>
                 `;
             }
 
