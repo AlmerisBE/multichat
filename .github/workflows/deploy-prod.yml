@@ -3,7 +3,7 @@ name: 🚀 Déploiement PROD (focal.app)
 on:
   push:
     tags:
-      - 'v*' # Se déclenche uniquement lors de la création d'un tag (ex: v1.2)
+      - 'v*'
 
 jobs:
   deploy-prod:
