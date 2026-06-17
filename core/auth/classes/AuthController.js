@@ -16,8 +16,17 @@ class AuthController {
             return res.status(400).json({ error: "Une adresse email valide est requise." });
         }
 
+        let id;
+        // ÉTAPE 1 : Création en base de données
         try {
-            const id = await this.userRepo.createUser(req.body.username, req.body.email, await bcrypt.hash(req.body.password, 12));
+            id = await this.userRepo.createUser(req.body.username, req.body.email, await bcrypt.hash(req.body.password, 12));
+        } catch (dbError) {
+            // Si ça plante ici, c'est bien un doublon
+            return res.status(400).json({ error: "Ce nom d'utilisateur ou cet email est déjà pris." });
+        }
+
+        // ÉTAPE 2 : Génération du token et envoi de l'e-mail
+        try {
             const verificationToken = crypto.randomBytes(32).toString('hex');
             const expiry = Date.now() + 3600000; // 1 heure
 
@@ -27,9 +36,10 @@ class AuthController {
 
             await mailer.sendEmailVerification(req.body.email, verificationLink);
             res.json({ success: true, message: "Email de validation envoyé." });
-        }
-        catch (e) {
-            res.status(400).json({ error: "Ce nom d'utilisateur ou cet email est déjà pris." });
+        } catch (emailError) {
+            console.error("[AUTH] Erreur d'envoi d'email lors de l'inscription :", emailError.message);
+            // On informe l'utilisateur que le compte existe mais que l'e-mail a échoué
+            res.status(500).json({ error: "Votre compte a été créé, mais l'envoi de l'email de validation a échoué. Veuillez contacter l'administrateur." });
         }
     }
 
