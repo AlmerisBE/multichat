@@ -7,6 +7,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const form = document.getElementById('schedule-form');
     const deleteBtn = document.getElementById('btn-delete');
     const modalTitle = document.getElementById('modal-title');
+    const gameInput = document.getElementById('sch-game');
 
     // 1. Initialisation du Calendrier
     const calendarEl = document.getElementById('calendar');
@@ -14,10 +15,10 @@ document.addEventListener('DOMContentLoaded', async () => {
         height: 'auto',
         initialView: 'timeGridWeek',
 
-        // 👈 Sécurisation : on extrait juste "fr" ou "en" au cas où le format serait "fr-FR"
+        // Sécurisation : on extrait juste "fr" ou "en" au cas où le format serait "fr-FR"
         locale: (appCore.i18n.locale || 'fr').substring(0, 2),
 
-        // 👈 Ajout : Traduction forcée et personnalisée des boutons
+        // Traduction forcée et personnalisée des boutons
         buttonText: {
             today: "Aujourd'hui",
             month: 'Mois',
@@ -41,6 +42,33 @@ document.addEventListener('DOMContentLoaded', async () => {
             try {
                 const res = await fetch('/api/schedule');
                 const data = await res.json();
+
+                // On crée un dictionnaire qui stockera les dernières infos de chaque jeu
+                window.gameHistory = {};
+
+                data.forEach(item => {
+                    const game = item.game_name ? item.game_name.trim() : null;
+                    if (!game) return;
+
+                    // Si le jeu n'est pas encore dans l'historique, ou si cette diffusion est plus récente
+                    if (!window.gameHistory[game] || new Date(item.start_time) > new Date(window.gameHistory[game].date)) {
+                        window.gameHistory[game] = {
+                            date: item.start_time,
+                            duration: item.duration_minutes,
+                            difficulty: item.difficulty,
+                            episode: item.episode
+                        };
+                    }
+                });
+
+                // On remplit le combobox (datalist) avec les jeux uniques
+                const dataList = document.getElementById('game-history-list');
+                dataList.innerHTML = ''; // On vide au cas où
+                Object.keys(window.gameHistory).forEach(game => {
+                    const option = document.createElement('option');
+                    option.value = game;
+                    dataList.appendChild(option);
+                });
 
                 // Transformation des données BDD en événements FullCalendar
                 const events = data.map(item => {
@@ -219,11 +247,10 @@ document.addEventListener('DOMContentLoaded', async () => {
             });
 
             const data = await res.json();
-            if (!response.ok || data.error) {
+            if (!res.ok || data.error) {
                 // Si le backend renvoie un code de traduction (errorCode), on le traduit
                 if (data.errorCode) {
-                    // Remplacez i18next.t par la fonction de traduction que votre app utilise (ex: $t, i18n.t, etc.)
-                    const localizedMessage = i18next.t(data.errorCode);
+                    const localizedMessage = appCore.i18n.t(data.errorCode);
                     appCore.showToast(localizedMessage);
                 } else {
                     // Sécurité de secours : affiche le message brut s'il n'y a pas de code
@@ -246,6 +273,36 @@ document.addEventListener('DOMContentLoaded', async () => {
             generateAiBtn.innerHTML = originalText;
             generateAiBtn.disabled = false;
             generateAiBtn.style.opacity = "1";
+        }
+    });
+
+    gameInput.addEventListener('input', (e) => {
+        // Sécurité : On s'assure qu'on est en mode "Création" et non en "Édition"
+        // (Ajustez 'currentEditId' selon la variable que vous utilisez pour savoir si un ID est en cours d'édition)
+        if (document.getElementById('sch-id').value) return;
+
+        const selectedGame = e.target.value.trim();
+        const history = window.gameHistory ? window.gameHistory[selectedGame] : null;
+
+        if (history) {
+            // 1. Préremplissage de la durée et de la difficulté
+            document.getElementById('sch-duration').value = history.duration || '';
+            document.getElementById('sch-diff').value = history.difficulty || '';
+
+            // 2. Calcul intelligent de l'épisode suivant
+            let nextEpisode = '';
+            const lastEpString = history.episode || '';
+
+            // Cherche un nombre dans la chaîne (ex: "37", "Ep 37", "S01E05") et l'incrémente
+            const numMatch = lastEpString.match(/\d+/);
+            if (numMatch) {
+                nextEpisode = lastEpString.replace(/\d+/, (n) => parseInt(n) + 1);
+            } else if (lastEpString !== '') {
+                // Si ce n'est pas un nombre (ex: "Pilot"), on remet juste la même chaîne
+                nextEpisode = lastEpString;
+            }
+
+            document.getElementById('sch-episode').value = nextEpisode;
         }
     });
 });
