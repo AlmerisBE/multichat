@@ -8,7 +8,7 @@ class TwitchOAuthManager extends BaseOAuthPlatform {
         super('twitch', config, context, {
             clientId: process.env.TWITCH_CLIENT_ID,
             clientSecret: process.env.TWITCH_CLIENT_SECRET,
-            redirectUri: 'https://multichat.home.almeris.net/auth/twitch/callback',
+            redirectUri: process.env.TWITCH_REDIRECT_URI,
             authEndpoint: 'https://id.twitch.tv/oauth2/authorize',
             tokenEndpoint: 'https://id.twitch.tv/oauth2/token'
         });
