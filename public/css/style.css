@@ -568,7 +568,10 @@ body.obs-mode .platform-badge {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: 15px 50px;
+    padding: 0 50px;
+    /* ⚡ Le padding top/bottom est géré par la hauteur fixe */
+    height: 70px;
+    /* ⚡ Improvise une hauteur stricte et inaltérable */
     background: rgba(46, 10, 55, 0.85);
     backdrop-filter: blur(10px);
     border-bottom: 1px solid var(--border-subtle);
@@ -577,7 +580,6 @@ body.obs-mode .platform-badge {
     left: 0;
     width: 100%;
     box-sizing: border-box;
-    /* ⚡ Maintient le bandeau dans l'écran */
     z-index: 1000;
 }
 
@@ -589,6 +591,12 @@ body.obs-mode .platform-badge {
     color: var(--text-pure);
     text-transform: uppercase;
     letter-spacing: 1px;
+    margin: 0 !important;
+    /* ⚡ Neutralise le margin-bottom des <h1> */
+    line-height: 1;
+    /* ⚡ Standardise la boîte de texte */
+    display: flex;
+    align-items: center;
 }
 
 .landing-nav-actions {
@@ -609,6 +617,11 @@ body.obs-mode .platform-badge {
     transition: background 0.2s;
     text-decoration: none;
     font-size: 0.95rem;
+    white-space: nowrap;
+    /* ⚡ Empêche le texte de passer sur deux lignes */
+    display: flex;
+    align-items: center;
+    justify-content: center;
 }
 
 .landing-nav-actions .hub-btn:hover {
