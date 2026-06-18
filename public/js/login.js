@@ -1,7 +1,7 @@
 document.addEventListener('DOMContentLoaded', () => {
     const currentLang = localStorage.getItem('focal_lang') || navigator.language.split('-')[0] || 'fr';
     const loginSelect = document.getElementById('login-lang-select');
-    
+
     if (loginSelect) {
         loginSelect.value = currentLang;
         loginSelect.addEventListener('change', (e) => {
@@ -54,13 +54,13 @@ document.addEventListener('DOMContentLoaded', () => {
     const formBtn = document.getElementById('btn-submit');
     const errorBox = document.getElementById('error-box');
     const successBox = document.getElementById('success-box');
-    
+
     const cardTitle = document.getElementById('card-title');
     const cardSubtitle = document.getElementById('card-subtitle');
     const toggleLink = document.getElementById('toggle-mode-link');
     const toggleText = document.getElementById('toggle-text');
     const forgotLink = document.getElementById('forgot-pwd-link');
-    
+
     const emailGroup = document.getElementById('email-group');
     const usernameGroup = document.getElementById('username-group');
     const passwordGroup = document.getElementById('password-group');
@@ -117,7 +117,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (forgotLink) forgotLink.style.display = 'inline';
 
             if (urlParams.get('verified') === 'true') {
-                successBox.textContent = lang === 'fr' 
+                successBox.textContent = lang === 'fr'
                     ? "Votre adresse email a été validée avec succès ! Vous pouvez maintenant entrer dans le HUB."
                     : "Your email address has been successfully verified! You can now enter the HUB.";
                 successBox.style.display = 'block';
@@ -179,19 +179,37 @@ document.addEventListener('DOMContentLoaded', () => {
             let res, data;
 
             if (currentMode === 'login') {
-                res = await fetch('/api/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+                res = await fetch('/api/auth/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
                 data = await res.json();
+
                 if (res.ok && data.success) {
-                    if (data.requires2FA) setMode('2fa');
+                    // ⚡ CORRECTION CRITIQUE : Si le compte requiert l'A2F, on bloque la redirection !
+                    if (data.requires2FA) {
+                        setMode('2fa');
+                        return; // On stoppe l'exécution ici pour laisser l'utilisateur saisir le code
+                    }
+                    // Si pas d'A2F, redirection normale
                     window.location.href = '/home';
-                } else throw new Error(data.error);
-            } 
+                } else {
+                    throw new Error(data.error);
+                }
+            }
             else if (currentMode === '2fa') {
                 const token = document.getElementById('totp-token').value;
-                res = await fetch('/api/auth/login/2fa', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token }) });
+                res = await fetch('/api/auth/login/2fa', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ token })
+                });
                 data = await res.json();
-                if (res.ok && data.success) window.location.href = '/home';
-                else {
+
+                if (res.ok && data.success) {
+                    window.location.href = '/home';
+                } else {
                     document.getElementById('totp-token').value = '';
                     throw new Error(data.error);
                 }
