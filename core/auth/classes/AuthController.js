@@ -47,7 +47,11 @@ class AuthController {
         try {
             const userId = await this.userRepo.verifyUserEmail(req.query.token);
             if (userId) {
-                res.redirect('/login?verified=true');
+                // On détruit la session active (s'il y en a une) pour forcer la bascule
+                req.session.destroy(() => {
+                    res.clearCookie('connect.sid');
+                    res.redirect('/login?verified=true');
+                });
             } else {
                 res.status(400).send("Ce lien d'activation est invalide ou a déjà été utilisé.");
             }
