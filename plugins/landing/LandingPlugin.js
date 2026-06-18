@@ -1,5 +1,7 @@
 const BasePlugin = require('../../core/plugins/BasePlugin');
 const LandingController = require('./classes/LandingController');
+const express = require('express');
+const path = require('path');
 
 class LandingPlugin extends BasePlugin {
     registerRoutes(router, isAuthenticated, requirePermission) {
