@@ -16,6 +16,8 @@ class AuthController {
             return res.status(400).json({ error: "Une adresse email valide est requise." });
         }
 
+        await this.userRepo.purgeExpiredUnverifiedAccounts();
+
         const existingEmail = await this.userRepo.getUserByEmail(req.body.email);
         if (existingEmail) {
             return res.status(400).json({ error: "Cette adresse email est déjà associée à un compte existant." });
