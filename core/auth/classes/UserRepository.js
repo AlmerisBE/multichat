@@ -10,6 +10,20 @@ class UserRepository {
         return result.lastID;
     }
 
+    /**
+     * Supprime définitivement les comptes non vérifiés dont le token a expiré.
+     * Permet de libérer les adresses e-mails bloquées.
+     */
+    async purgeExpiredUnverifiedAccounts() {
+        const now = Date.now();
+        // On cible spécifiquement les comptes non validés avec une date d'expiration dépassée
+        await this.db.run(
+            `DELETE FROM users WHERE is_verified = 0 AND verification_expires IS NOT NULL AND verification_expires < ?`,
+            [now]
+        );
+        return true;
+    }
+
     async getUserByUsername(username) {
         const cleanUsername = username.toLowerCase().trim();
         return await this.db.get(`SELECT * FROM users WHERE username = ? COLLATE NOCASE`, [cleanUsername]);

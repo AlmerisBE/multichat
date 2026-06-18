@@ -6,6 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Focal - Gestion des Plateformes</title>
     <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="/assets/platforms/css/platforms.css?v=APP_VERSION">
 </head>
 
 <body>
@@ -16,9 +17,11 @@
         <div class="content-wrapper">
 
             <div class="stats-bar">
-                <span class="stats-text" data-i18n="platforms.bar_title">Gestion des Autorisations API & Liaisons de Flux</span>
+                <span class="stats-text" data-i18n="platforms.bar_title">Gestion des Autorisations API & Liaisons de
+                    Flux</span>
                 <button id="onair-toggle" class="onair-btn">
-                    <span class="onair-indicator"></span><span class="onair-label" data-i18n="global.status_offline">HORS LIGNE</span>
+                    <span class="onair-indicator"></span><span class="onair-label"
+                        data-i18n="global.status_offline">HORS LIGNE</span>
                 </button>
             </div>
 
@@ -29,12 +32,13 @@
                     <div>
                         <div class="platform-header">
                             <h2 class="platform-title">
-                                <i class="platform-icon bi" style="color: white; padding: 4px; border-radius: 4px;"></i> 
+                                <i class="platform-icon bi" style="color: white; padding: 4px; border-radius: 4px;"></i>
                                 <span class="platform-name"></span>
                             </h2>
                             <span class="status-indicator-badge status-disconnected platform-status">...</span>
                         </div>
-                        <p data-i18n="platforms.description">Activez la connexion à l'API pour autoriser Focal à récupérer les alertes et les messages du tchat en direct de cette plateforme.</p>
+                        <p data-i18n="platforms.description">Activez la connexion à l'API pour autoriser Focal à
+                            récupérer les alertes et les messages du tchat en direct de cette plateforme.</p>
                         <div class="toggle-container">
                             <span class="toggle-label" data-i18n="platforms.toggle_label">Activer la scrutation</span>
                             <label class="switch">
@@ -44,8 +48,10 @@
                         </div>
                     </div>
                     <div class="platform-actions">
-                        <button class="action-btn btn-connect platform-auth-btn" data-i18n="platforms.btn_connect">Associer mon compte</button>
-                        <button class="action-btn btn-disconnect platform-disconnect-btn hidden" data-i18n="platforms.btn_remove">Retirer</button>
+                        <button class="action-btn btn-connect platform-auth-btn"
+                            data-i18n="platforms.btn_connect">Associer mon compte</button>
+                        <button class="action-btn btn-disconnect platform-disconnect-btn hidden"
+                            data-i18n="platforms.btn_remove">Retirer</button>
                     </div>
                 </div>
             </template>
@@ -57,4 +63,5 @@
     <script src="/js/AppCore.js"></script>
     <script src="/assets/platforms/js/platforms.js"></script>
 </body>
+
 </html>

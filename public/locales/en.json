@@ -24,5 +24,23 @@
     "mins_ago": "{m} mins ago",
     "hours_ago": "{h} hours ago",
     "days_ago": "{d} days ago"
+  },
+  "mail": {
+    "verify_subject": "Welcome to Focal! Verify your email address",
+    "verify_title": "Account Verification",
+    "verify_p1": "Hello,",
+    "verify_p2": "Thank you for joining Focal. To activate your account and start using the supervision console, please click the button below:",
+    "verify_btn": "Verify my account",
+    "verify_p3": "This link is valid for 1 hour.",
+    "reset_subject": "Reset your Focal password",
+    "reset_title": "Forgot your password?",
+    "reset_p1": "You requested a password reset.",
+    "reset_p2": "Click the button below to create a new one:",
+    "reset_p3": "If you did not request this, you can safely ignore this email.",
+    "reset_btn": "Reset my password",
+    "reset_expires": "This link will expire in 1 hour.",
+    "reset_p4": "See you soon on the console,",
+    "footer_automated": "This is an automated message, please do not reply.",
+    "footer_copyright": "© 2026 Focal Almeris. All rights reserved."
   }
 }
