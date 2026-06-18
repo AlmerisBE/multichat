@@ -64,8 +64,8 @@ class ScheduleController {
     async generateMetadata(req, res) {
         try {
             const { game_name, duration_minutes, episode, difficulty, objective } = req.body;
-            if (!game_name) return res.status(400).json({ error: "Le nom du jeu est requis pour générer du contenu." });
 
+            if (!game_name) return res.status(400).json({ error: "Le nom du jeu est requis pour générer du contenu." });
             if (!process.env.GEMINI_API_KEY) {
                 return res.status(500).json({ error: "Clé API Gemini manquante dans le fichier .env." });
             }
@@ -73,7 +73,6 @@ class ScheduleController {
             const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
             const model = genAI.getGenerativeModel({ model: "gemini-3.5-flash" });
 
-            // Le nouveau Prompt optimisé SEO YouTube
             const prompt = `Agis comme un expert en communication et SEO pour YouTube et Twitch.
 Ta mission : générer un titre et une description pour une diffusion en direct, en optimisant le clic et le référencement.
 
@@ -89,16 +88,37 @@ ${objective ? `Objectif(s) : ${objective}` : ''}
 2. "description": Paragraphe engageant façon description YouTube (max 350 caractères). Donne le contexte, explique ce qu'il va se passer et utilise des mots-clés naturels liés au jeu.
 3. Renvoie UNIQUEMENT un objet JSON strict avec les clés "title" et "description". Sans bloc markdown autour.`;
 
-            const result = await model.generateContent(prompt);
-            let text = result.response.text().trim();
+            // ⚡ NOUVEAU : Mécanisme d'Auto-Retry (Exponential Backoff)
+            let retries = 3;
+            let delay = 1000; // Délai initial de 1 seconde
 
-            if (text.startsWith('```json')) text = text.replace(/```json/g, '').replace(/```/g, '').trim();
+            while (retries > 0) {
+                try {
+                    const result = await model.generateContent(prompt);
+                    let text = result.response.text().trim();
 
-            const jsonContent = JSON.parse(text);
-            res.json({ success: true, title: jsonContent.title, description: jsonContent.description });
+                    if (text.startsWith('```json')) text = text.replace(/```json/g, '').replace(/```/g, '').trim();
+
+                    const jsonContent = JSON.parse(text);
+                    return res.json({ success: true, title: jsonContent.title, description: jsonContent.description });
+
+                } catch (apiError) {
+                    // Si l'erreur est une surcharge (503) et qu'il reste des tentatives
+                    if ((apiError.status === 503 || (apiError.message && apiError.message.includes('503'))) && retries > 1) {
+                        console.warn(`[IA] Surcharge API détectée. Nouvelle tentative silencieuse dans ${delay / 1000}s...`);
+                        await new Promise(resolve => setTimeout(resolve, delay));
+                        delay *= 2; // On double le temps d'attente (2 secondes au prochain tour)
+                        retries--;
+                    } else {
+                        // On relance l'erreur vers le catch global si ce n'est pas un 503 ou si on a épuisé les essais
+                        throw apiError;
+                    }
+                }
+            }
 
         } catch (error) {
-            console.error("[IA] Erreur de génération :", error);
+            console.error("[IA] Erreur définitive de génération :", error);
+
             if (error.status === 503 || (error.message && error.message.includes('503'))) {
                 return res.status(503).json({ errorCode: "schedule.err_ai_busy", error: "Surcharge" });
             }
