@@ -5,7 +5,7 @@ class AdminUserRepository {
 
     async getUsersListForAdmin() {
         const query = `
-            SELECT u.id, u.username, u.email, u.phone, u.is_banned, u.created_at, r.name as role_name 
+            SELECT u.id, u.username, u.email, u.phone, u.is_banned, u.is_verified, u.created_at, r.name as role_name 
             FROM users u
             JOIN roles r ON u.role_id = r.id
             ORDER BY u.created_at DESC
@@ -22,6 +22,17 @@ class AdminUserRepository {
             }
             return user;
         });
+    }
+
+    async verifyUserManually(targetUserId) {
+        await this.db.run(`UPDATE users SET is_verified = 1 WHERE id = ?`, [targetUserId]);
+        return true;
+    }
+
+    async deleteUser(targetUserId) {
+        if (targetUserId === 1 || targetUserId === '1') throw new Error("Impossible de supprimer le Super-Administrateur système.");
+        await this.db.run(`DELETE FROM users WHERE id = ?`, [targetUserId]);
+        return true;
     }
 
     async toggleUserBan(targetUserId, banStatus) {

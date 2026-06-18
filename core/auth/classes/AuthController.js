@@ -16,6 +16,11 @@ class AuthController {
             return res.status(400).json({ error: "Une adresse email valide est requise." });
         }
 
+        const existingEmail = await this.userRepo.getUserByEmail(req.body.email);
+        if (existingEmail) {
+            return res.status(400).json({ error: "Cette adresse email est déjà associée à un compte existant." });
+        }
+
         let id;
         // ÉTAPE 1 : Création en base de données
         try {

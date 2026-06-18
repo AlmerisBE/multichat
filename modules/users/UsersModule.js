@@ -17,6 +17,8 @@ class UsersModule {
 
         router.get('/api/users', isAuthenticated, requirePermission('view_users'), (req, res) => controller.getUsers(req, res));
         router.put('/api/users/:id/ban', isAuthenticated, requirePermission('ban_users'), (req, res) => controller.toggleUserBan(req, res));
+        router.put('/api/users/:id/verify', isAuthenticated, requirePermission('ban_users'), (req, res) => controller.verifyUser(req, res));
+        router.delete('/api/users/:id', isAuthenticated, requirePermission('ban_users'), (req, res) => controller.deleteUser(req, res));
     }
 
     getManifest() {
