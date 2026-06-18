@@ -119,7 +119,7 @@ body.obs-mode.page-chat .main-content {
 }
 
 body.obs-mode.page-chat .content-wrapper {
-    height: 100vh !important;
+    height: 100% !important;
 }
 
 /* Suppression des bordures et marges pour un rendu bord à bord */

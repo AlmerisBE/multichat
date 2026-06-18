@@ -39,8 +39,17 @@
     color: var(--text-pure);
 }
 
-.event-user { font-weight: 700; color: var(--text-pure); }
-.event-detail { color: var(--text-muted); font-style: italic; font-size: 0.95rem; }
+.event-user {
+    font-weight: 700;
+    color: var(--text-pure);
+}
+
+.event-detail {
+    color: var(--text-muted);
+    font-style: italic;
+    font-size: 0.95rem;
+}
+
 .event-time {
     font-size: 0.8rem;
     color: rgba(255, 255, 255, 0.4);
@@ -49,10 +58,38 @@
 }
 
 /* COMPORTEMENT OBS STUDIO */
-body.obs-mode.page-activity .activity-feed { margin-top: 5px; gap: 6px; }
-body.obs-mode.page-activity .event-card { padding: 8px 14px; border-radius: 5px; }
-body.obs-mode.page-activity .event-info { gap: 10px; }
-body.obs-mode.page-activity .event-type-badge { font-size: 0.7rem; padding: 2px 6px; }
-body.obs-mode.page-activity .event-user { font-size: 0.85rem; }
-body.obs-mode.page-activity .event-detail { font-size: 0.8rem; }
-body.obs-mode.page-activity .event-time { font-size: 0.75rem; }
+body.obs-mode.page-activity .activity-feed {
+    margin-top: 5px;
+    gap: 6px;
+    flex: 1;
+    /* ⚡ S'étire dynamiquement */
+    overflow-y: auto;
+    /* ⚡ Crée un ascenseur uniquement quand c'est nécessaire */
+    margin-bottom: 0;
+}
+
+body.obs-mode.page-activity .event-card {
+    padding: 8px 14px;
+    border-radius: 5px;
+}
+
+body.obs-mode.page-activity .event-info {
+    gap: 10px;
+}
+
+body.obs-mode.page-activity .event-type-badge {
+    font-size: 0.7rem;
+    padding: 2px 6px;
+}
+
+body.obs-mode.page-activity .event-user {
+    font-size: 0.85rem;
+}
+
+body.obs-mode.page-activity .event-detail {
+    font-size: 0.8rem;
+}
+
+body.obs-mode.page-activity .event-time {
+    font-size: 0.75rem;
+}

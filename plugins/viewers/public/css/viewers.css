@@ -53,11 +53,31 @@ body.obs-mode.page-viewers .stats-bar {
     border-left: 4px solid #00ffcc;
     box-shadow: none;
 }
+
 body.obs-mode.page-viewers .search-box {
     padding: 10px 14px;
     font-size: 0.9rem;
     margin-bottom: 12px;
 }
-body.obs-mode.page-viewers .viewer-list { display: flex; flex-direction: column; gap: 8px; }
-body.obs-mode.page-viewers .viewer-card { padding: 8px 12px; border-radius: 5px; }
-body.obs-mode.page-viewers .viewer-card .viewer-name { font-size: 0.9rem; }
+
+body.obs-mode.page-viewers .viewer-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    flex: 1;
+    /* ⚡ S'étire dynamiquement */
+    overflow-y: auto;
+    /* ⚡ Crée l'ascenseur de liste */
+    max-height: none;
+    /* ⚡ Annule la limite de la vue bureau */
+    margin-bottom: 0;
+}
+
+body.obs-mode.page-viewers .viewer-card {
+    padding: 8px 12px;
+    border-radius: 5px;
+}
+
+body.obs-mode.page-viewers .viewer-card .viewer-name {
+    font-size: 0.9rem;
+}
