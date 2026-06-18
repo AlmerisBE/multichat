@@ -562,6 +562,84 @@ body.obs-mode .platform-badge {
 }
 
 /* ==========================================================================
+   🧭 NAVIGATION HAUTE (Partagée : Accueil public & Connexion)
+   ========================================================================== */
+.landing-nav {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    box-sizing: border-box;
+    /* ⚡ Maintient le bandeau dans les limites de l'écran */
+    background: rgba(46, 10, 55, 0.85);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border-subtle);
+    z-index: 1000;
+}
+
+.landing-nav .nav-container {
+    width: 100%;
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 15px 30px;
+    box-sizing: border-box;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.landing-nav .landing-brand {
+    font-family: 'Exo', sans-serif;
+    font-size: 1.8rem;
+    font-weight: 800;
+    color: var(--text-pure);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    text-decoration: none;
+}
+
+.landing-nav .nav-links {
+    display: flex;
+    align-items: center;
+    gap: 25px;
+}
+
+.landing-nav .nav-links a {
+    font-family: 'Ubuntu', sans-serif;
+    color: var(--text-muted);
+    text-decoration: none;
+    font-weight: 500;
+    font-size: 0.95rem;
+    transition: color 0.2s ease;
+}
+
+.landing-nav .nav-links a:hover {
+    color: var(--text-pure);
+}
+
+.landing-nav .hub-btn {
+    padding: 8px 16px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid var(--almeris-light);
+    border-radius: 6px;
+    font-weight: 600;
+    color: var(--text-pure);
+    transition: background 0.2s;
+    text-decoration: none;
+}
+
+.landing-nav .hub-btn:hover {
+    background: var(--almeris-bright);
+    border-color: var(--almeris-bright);
+}
+
+@media (max-width: 768px) {
+    .landing-nav {
+        padding: 15px 20px;
+    }
+}
+
+/* ==========================================================================
    🔐 11. MODULE : AUTHENTIFICATION (/login)
    ========================================================================== */
 .login-body {
