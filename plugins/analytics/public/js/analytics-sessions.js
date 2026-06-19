@@ -1,5 +1,5 @@
 document.addEventListener('DOMContentLoaded', async () => {
-    await appCore.isReady; 
+    await appCore.isReady;
 
     const selector = document.getElementById('session-selector');
     let chartInstance = null;
@@ -8,7 +8,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         try {
             const res = await fetch('/api/analytics/sessions');
             const sessions = await res.json();
-            
+
             selector.innerHTML = '';
             if (sessions.length === 0) {
                 selector.innerHTML = `<option value="">${appCore.i18n.t('analytics.empty_sessions')}</option>`;
@@ -21,7 +21,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 const capitalizedWeekday = appCore.time.formatDayName(s.start_time);
                 const dateStr = appCore.time.formatDate(s.start_time);
                 const startTimeStr = appCore.time.formatTime(s.start_time);
-                
+
                 let timingInfo = `${startTimeStr}${appCore.i18n.t('analytics.timing_live')}`;
 
                 if (s.end_time) {
@@ -31,7 +31,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                     const totalMins = Math.floor(diffMs / 60000);
                     const h = Math.floor(totalMins / 60);
                     const m = totalMins % 60;
-                    
+
                     const durationStr = h > 0 ? `${h}h${m > 0 ? m.toString().padStart(2, '0') : '00'}` : `${m}min`;
                     timingInfo = `${startTimeStr} - ${endTimeStr} (${durationStr})`;
                 }
@@ -43,7 +43,17 @@ document.addEventListener('DOMContentLoaded', async () => {
                 selector.appendChild(option);
             });
 
-            loadSessionData(sessions[0].id);
+            // ⚡ NOUVEAU : Deep-linking depuis le calendrier
+            const urlParams = new URLSearchParams(window.location.search);
+            const requestedSession = urlParams.get('session');
+
+            if (requestedSession && Array.from(selector.options).some(o => o.value == requestedSession)) {
+                selector.value = requestedSession;
+                loadSessionData(requestedSession);
+            } else {
+                loadSessionData(sessions[0].id); // Comportement par défaut (dernière session)
+            }
+
         } catch (e) { console.error("Erreur de chargement des sessions", e); }
     }
 

@@ -10,7 +10,19 @@ class ScheduleRepository {
     }
 
     async getSchedules(userId) {
-        const rows = await this.db.all(`SELECT * FROM stream_schedule WHERE user_id = ? ORDER BY start_time ASC`, [userId]);
+        // ⚡ NOUVEAU : On cherche la première session dont le début chevauche le créneau prévu (-30 min à la fin du live)
+        const query = `
+            SELECT s.*, 
+                (SELECT id FROM stream_sessions ss 
+                 WHERE ss.user_id = s.user_id 
+                 AND ss.start_time >= datetime(s.start_time, '-30 minutes') 
+                 AND ss.start_time <= datetime(s.start_time, '+' || s.duration_minutes || ' minutes')
+                 ORDER BY ss.start_time ASC LIMIT 1) as linked_session_id
+            FROM stream_schedule s 
+            WHERE s.user_id = ? 
+            ORDER BY s.start_time ASC
+        `;
+        const rows = await this.db.all(query, [userId]);
         return rows.map(r => {
             try { r.platforms = JSON.parse(r.platforms); } catch (e) { r.platforms = []; }
             return r;
