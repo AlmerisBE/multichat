@@ -193,6 +193,8 @@ document.addEventListener('DOMContentLoaded', async () => {
             episode: document.getElementById('sch-episode').value,
             difficulty: document.getElementById('sch-diff').value,
             objective: document.getElementById('sch-obj').value,
+            title: document.getElementById('sch-title').value,
+            description: document.getElementById('sch-desc').value,
             platforms: []
         };
 
