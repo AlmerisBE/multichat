@@ -127,7 +127,6 @@ class TwitchPlatform extends BasePlatform {
 
             if (broadcasterId) {
                 const clipsRes = await this.apiClient.get('/clips', { broadcaster_id: broadcasterId, first: 30 });
-
                 if (clipsRes.data.data) {
                     let gqlRes = null;
                     try {
@@ -135,12 +134,15 @@ class TwitchPlatform extends BasePlatform {
                             operationName: "VideoAccessToken_Clip", variables: { slug: c.id },
                             extensions: { persistedQuery: { version: 1, sha256Hash: "36b89d2507fce29e5ca551df756d27c1cfe079e2609642b4390aa4c35796eb11" } }
                         }));
+
+                        // ⚡ CORRECTION : Restauration du header Device-ID pour passer le filtre anti-bot Twitch
                         gqlRes = await axios.post('https://gql.twitch.tv/gql', gqlPayload, {
                             headers: {
                                 'Client-ID': 'kimne78kx3ncx6brgo4mv6wki5h1ko',
                                 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
                                 'Origin': 'https://www.twitch.tv',
-                                'Referer': 'https://www.twitch.tv/'
+                                'Referer': 'https://www.twitch.tv/',
+                                'Device-ID': 'focal-almeris-player'
                             }
                         });
                     } catch (e) { Logger.warn("[TWITCH] Avertissement GQL :", e.message); }
@@ -148,36 +150,25 @@ class TwitchPlatform extends BasePlatform {
                     twitchClips = clipsRes.data.data.map((c, i) => {
                         let mp4Url = "";
                         let fallbackUrl = "";
-
-                        const clipNode = gqlRes && gqlRes.data[i]?.data?.clip;
-                        const tk = clipNode?.playbackAccessToken;
-                        const vq = clipNode?.videoQualities;
+                        const tk = gqlRes && gqlRes.data[i]?.data?.clip?.playbackAccessToken;
 
                         if (tk && tk.signature && tk.value) {
-                            // ⚡ 1. Méthode moderne (Twitch VAP / Nouveaux serveurs)
-                            if (vq && vq.length > 0) {
-                                mp4Url = `${vq[0].sourceURL}?sig=${tk.signature}&token=${encodeURIComponent(tk.value)}`;
-                                // On cherche le 720p en secours, sinon on prend la qualité la plus basse dispo
-                                const fallbackNode = vq.find(q => q.quality === '720' || q.quality === '720p') || vq[vq.length - 1];
-                                fallbackUrl = `${fallbackNode.sourceURL}?sig=${tk.signature}&token=${encodeURIComponent(tk.value)}`;
-                            }
-                            // ⚡ 2. Méthode historique (Fallback pour les très vieux clips)
-                            else {
-                                try {
-                                    const tokenData = JSON.parse(tk.value);
-                                    if (tokenData.clip_uri) {
-                                        const baseUrl = tokenData.clip_uri;
-                                        mp4Url = `${baseUrl}?sig=${tk.signature}&token=${encodeURIComponent(tk.value)}`;
-                                        fallbackUrl = mp4Url.replace('1080/index.mp4', '720/index.mp4');
-                                    } else {
-                                        const baseUrl = c.thumbnail_url.split('-preview')[0] + '.mp4';
-                                        mp4Url = `${baseUrl}?sig=${tk.signature}&token=${encodeURIComponent(tk.value)}`;
-                                        fallbackUrl = mp4Url;
-                                    }
-                                } catch (err) { Logger.error("[TWITCH] Erreur parsing token :", err.message); }
-                            }
+                            try {
+                                const tokenData = JSON.parse(tk.value);
+                                if (tokenData.clip_uri) {
+                                    // 🟢 Nouveau format (VAP)
+                                    const baseUrl = tokenData.clip_uri;
+                                    mp4Url = `${baseUrl}?sig=${tk.signature}&token=${encodeURIComponent(tk.value)}`;
+                                    fallbackUrl = mp4Url.replace('1080/index.mp4', '720/index.mp4');
+                                } else {
+                                    // 🟠 Ancien format (Legacy)
+                                    const baseUrl = c.thumbnail_url.split('-preview-')[0] + '.mp4';
+                                    mp4Url = `${baseUrl}?sig=${tk.signature}&token=${encodeURIComponent(tk.value)}`;
+                                    fallbackUrl = mp4Url;
+                                }
+                            } catch (err) { Logger.error("[TWITCH] Erreur parsing token :", err.message); }
                         } else {
-                            // Secours absolu
+                            // 🔴 Secours en cas d'échec GQL
                             const baseUrl = c.thumbnail_url.split('-preview')[0] + '.mp4';
                             mp4Url = baseUrl;
                             fallbackUrl = baseUrl;
