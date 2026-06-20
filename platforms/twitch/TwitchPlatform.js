@@ -9,12 +9,12 @@ const axios = require('axios');
 class TwitchPlatform extends BasePlatform {
     constructor(config, context, userId = null) {
         super('twitch', config, context, userId);
-        
+
         this.oauthManager = new TwitchOAuthManager(config, this.context);
         this.apiClient = new TwitchApiClient(this.userId, this.oauthManager);
         this.eventManager = new TwitchEventManager(config, this.oauthManager, this.apiClient, (type, payload) => this._handleSubManagerEvents(type, payload));
         this.analyticsManager = new TwitchAnalyticsManager(this.userId, this.apiClient);
-        
+
         this.router = this.oauthManager.router;
 
         // ⚡ RELAIS VITAL : On fait remonter les événements OAuth vers le PlatformManager
@@ -124,10 +124,10 @@ class TwitchPlatform extends BasePlatform {
         try {
             const userRes = await this.apiClient.get('/users', { login: channelName.trim() });
             const broadcasterId = userRes.data.data[0]?.id;
-            
+
             if (broadcasterId) {
                 const clipsRes = await this.apiClient.get('/clips', { broadcaster_id: broadcasterId, first: 30 });
-                
+
                 if (clipsRes.data.data) {
                     let gqlRes = null;
                     try {
@@ -136,46 +136,61 @@ class TwitchPlatform extends BasePlatform {
                             extensions: { persistedQuery: { version: 1, sha256Hash: "36b89d2507fce29e5ca551df756d27c1cfe079e2609642b4390aa4c35796eb11" } }
                         }));
                         gqlRes = await axios.post('https://gql.twitch.tv/gql', gqlPayload, {
-                            headers: { 
+                            headers: {
                                 'Client-ID': 'kimne78kx3ncx6brgo4mv6wki5h1ko',
                                 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
                                 'Origin': 'https://www.twitch.tv',
                                 'Referer': 'https://www.twitch.tv/'
-                            } 
+                            }
                         });
                     } catch (e) { Logger.warn("[TWITCH] Avertissement GQL :", e.message); }
-                
+
                     twitchClips = clipsRes.data.data.map((c, i) => {
                         let mp4Url = "";
                         let fallbackUrl = "";
-                        const tk = gqlRes && gqlRes.data[i]?.data?.clip?.playbackAccessToken;
+
+                        const clipNode = gqlRes && gqlRes.data[i]?.data?.clip;
+                        const tk = clipNode?.playbackAccessToken;
+                        const vq = clipNode?.videoQualities;
 
                         if (tk && tk.signature && tk.value) {
-                            try {
-                                const tokenData = JSON.parse(tk.value);
-                                if (tokenData.clip_uri) {
-                                    const baseUrl = tokenData.clip_uri;
-                                    mp4Url = `${baseUrl}?sig=${tk.signature}&token=${encodeURIComponent(tk.value)}`;
-                                    fallbackUrl = mp4Url.replace('1080/index.mp4', '720/index.mp4');
-                                } else {
-                                    const baseUrl = c.thumbnail_url.split('-preview-')[0] + '.mp4';
-                                    mp4Url = `${baseUrl}?sig=${tk.signature}&token=${encodeURIComponent(tk.value)}`;
-                                    fallbackUrl = mp4Url;
-                                }
-                            } catch (err) { Logger.error("[TWITCH] Erreur parsing token :", err.message); }
+                            // ⚡ 1. Méthode moderne (Twitch VAP / Nouveaux serveurs)
+                            if (vq && vq.length > 0) {
+                                mp4Url = `${vq[0].sourceURL}?sig=${tk.signature}&token=${encodeURIComponent(tk.value)}`;
+                                // On cherche le 720p en secours, sinon on prend la qualité la plus basse dispo
+                                const fallbackNode = vq.find(q => q.quality === '720' || q.quality === '720p') || vq[vq.length - 1];
+                                fallbackUrl = `${fallbackNode.sourceURL}?sig=${tk.signature}&token=${encodeURIComponent(tk.value)}`;
+                            }
+                            // ⚡ 2. Méthode historique (Fallback pour les très vieux clips)
+                            else {
+                                try {
+                                    const tokenData = JSON.parse(tk.value);
+                                    if (tokenData.clip_uri) {
+                                        const baseUrl = tokenData.clip_uri;
+                                        mp4Url = `${baseUrl}?sig=${tk.signature}&token=${encodeURIComponent(tk.value)}`;
+                                        fallbackUrl = mp4Url.replace('1080/index.mp4', '720/index.mp4');
+                                    } else {
+                                        const baseUrl = c.thumbnail_url.split('-preview')[0] + '.mp4';
+                                        mp4Url = `${baseUrl}?sig=${tk.signature}&token=${encodeURIComponent(tk.value)}`;
+                                        fallbackUrl = mp4Url;
+                                    }
+                                } catch (err) { Logger.error("[TWITCH] Erreur parsing token :", err.message); }
+                            }
                         } else {
-                            mp4Url = c.thumbnail_url.split('-preview-')[0] + '.mp4';
-                            fallbackUrl = mp4Url;
+                            // Secours absolu
+                            const baseUrl = c.thumbnail_url.split('-preview')[0] + '.mp4';
+                            mp4Url = baseUrl;
+                            fallbackUrl = baseUrl;
                         }
 
                         return { type: 'twitch', id: mp4Url, fallback_id: fallbackUrl, duration: c.duration };
                     });
                 }
             }
-        } catch (e) { 
-            Logger.error("[TWITCH] Erreur d'extraction média :", e.message); 
+        } catch (e) {
+            Logger.error("[TWITCH] Erreur d'extraction média :", e.message);
         }
-        
+
         return twitchClips;
     }
 
