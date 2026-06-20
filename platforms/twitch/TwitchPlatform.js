@@ -135,7 +135,6 @@ class TwitchPlatform extends BasePlatform {
                             extensions: { persistedQuery: { version: 1, sha256Hash: "36b89d2507fce29e5ca551df756d27c1cfe079e2609642b4390aa4c35796eb11" } }
                         }));
 
-                        // ⚡ CORRECTION : Restauration du header Device-ID pour passer le filtre anti-bot Twitch
                         gqlRes = await axios.post('https://gql.twitch.tv/gql', gqlPayload, {
                             headers: {
                                 'Client-ID': 'kimne78kx3ncx6brgo4mv6wki5h1ko',

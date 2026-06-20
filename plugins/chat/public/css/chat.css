@@ -42,19 +42,24 @@ body.page-chat .content-wrapper {
 }
 
 .msg-header {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin-bottom: 4px;
+    display: inline;
+    margin-right: 4px;
 }
 
 .msg-author {
     font-weight: 700;
+    vertical-align: baseline;
+}
+
+.msg-author::after {
+    content: " :";
 }
 
 .msg-text {
+    display: inline;
     color: var(--text-pure);
     word-break: break-word;
+    vertical-align: baseline;
 }
 
 .msg-time {
@@ -63,10 +68,17 @@ body.page-chat .content-wrapper {
     margin-right: 6px;
     font-family: 'Ubuntu', monospace;
     display: none;
+    vertical-align: baseline;
 }
 
 .chat-messages.show-timestamps .msg-time {
+    display: inline;
+}
+
+.platform-badge {
     display: inline-block;
+    margin-right: 6px;
+    vertical-align: middle;
 }
 
 /* HIGHLIGHTS UNIFIÉS (Superchats, Subs, Redeems) */
@@ -107,6 +119,13 @@ body.page-chat .content-wrapper {
     font-style: italic;
     font-size: 0.9rem;
     margin-top: 4px;
+}
+
+/* ⚡ Force les messages mis en avant (Dons/Subs) à rester des blocs séparés */
+.highlight-text-box,
+.highlight-text-empty {
+    display: block;
+    margin-top: 8px;
 }
 
 /* COMPORTEMENT OBS STUDIO */
