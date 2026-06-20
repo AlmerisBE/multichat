@@ -89,7 +89,8 @@ document.addEventListener('DOMContentLoaded', async () => {
                             description: item.description,
                             episode: item.episode,
                             difficulty: item.difficulty,
-                            objective: item.objective
+                            objective: item.objective,
+                            linked_session_id: item.linked_session_id
                         }
                     };
                 });
@@ -125,7 +126,8 @@ document.addEventListener('DOMContentLoaded', async () => {
                 platforms: ev.extendedProps.platforms,
                 episode: ev.extendedProps.episode,
                 difficulty: ev.extendedProps.difficulty,
-                objective: ev.extendedProps.objective
+                objective: ev.extendedProps.objective,
+                linked_session_id: ev.extendedProps.linked_session_id
             });
         }
     });
@@ -158,6 +160,15 @@ document.addEventListener('DOMContentLoaded', async () => {
         const plats = data.platforms || [];
         document.getElementById('sch-plat-twitch').checked = plats.includes('twitch');
         document.getElementById('sch-plat-youtube').checked = plats.includes('youtube');
+
+        // ⚡ NOUVEAU : Gestion du bouton Statistiques
+        const btnStats = document.getElementById('btn-view-stats');
+        if (data.linked_session_id) {
+            btnStats.style.display = 'block';
+            btnStats.href = `/analytics-sessions?session=${data.linked_session_id}`;
+        } else {
+            btnStats.style.display = 'none';
+        }
 
         modalTitle.innerText = data.id ? 'Modifier la diffusion' : 'Programmer un live';
         deleteBtn.style.display = data.id ? 'block' : 'none';

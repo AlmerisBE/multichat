@@ -38,10 +38,12 @@ document.addEventListener('DOMContentLoaded', async () => {
                             </td>`;
                     });
 
-                    checkboxesTd += `
+                    ccheckboxesTd += `
                         <td style="padding: 12px; text-align: center;">
-                            <button class="submit-btn save-role-btn" data-role-id="${role.id}" style="padding: 6px 12px; font-size: 0.8rem; margin: 0; background: rgba(154,34,184,0.2); border-color: rgba(154,34,184,0.4);">
-                                ${appCore.i18n.t('superadmin.btn_save')}
+                            <button class="submit-btn save-role-btn" data-role-id="${role.id}" 
+                                title="${appCore.i18n.t('superadmin.btn_save')}" 
+                                style="padding: 6px 10px; font-size: 1rem; margin: 0 auto; display: block; background: rgba(154,34,184,0.2); border-color: rgba(154,34,184,0.4);">
+                                <i class="bi bi-floppy-fill"></i>
                             </button>
                         </td>`;
                 }

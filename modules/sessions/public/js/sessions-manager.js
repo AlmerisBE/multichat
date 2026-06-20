@@ -14,22 +14,22 @@ document.addEventListener('DOMContentLoaded', async () => {
             sessions.forEach(s => {
                 const tr = document.createElement('tr');
                 tr.style.borderBottom = '1px solid rgba(255,255,255,0.05)';
-                
+
                 // Formatage des dates et durée
                 const startObj = appCore.time.parse(s.start_time);
                 const dateStr = appCore.time.formatDate(s.start_time);
                 const startTimeStr = appCore.time.formatTime(s.start_time);
-                
+
                 let durationStr = `<span style="color:#00ffcc;">${appCore.i18n.t('analytics.timing_live')}</span>`;
                 let rawDurationStr = "En cours...";
-                
+
                 if (s.end_time) {
                     const endObj = appCore.time.parse(s.end_time);
                     const diffMs = Math.max(0, endObj - startObj);
                     const h = Math.floor((diffMs / 60000) / 60);
                     const m = Math.floor(diffMs / 60000) % 60;
                     rawDurationStr = h > 0 ? `${h}h${m > 0 ? m.toString().padStart(2, '0') : '00'}` : `${m}min`;
-                    
+
                     // Mise en évidence rouge pour les sessions très courtes (< 5 min)
                     if (h === 0 && m < 5) {
                         durationStr = `<span style="color:#ff4d4d; font-weight:bold;">${rawDurationStr}</span>`;
@@ -40,7 +40,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
                 const gameStr = s.games || `<span style="color:gray; font-style:italic;">${appCore.i18n.t('analytics.not_specified')}</span>`;
                 const platStr = s.platforms ? s.platforms.toUpperCase() : '-';
-                
+
                 // Préparation des valeurs pour le message de confirmation
                 const confViewers = s.max_viewers || 0;
                 const confMessages = s.total_messages || 0;
@@ -54,8 +54,10 @@ document.addEventListener('DOMContentLoaded', async () => {
                         👁️ ${confViewers} | 💬 ${confMessages}
                     </td>
                     <td style="padding: 12px; text-align: center;">
-                        <button class="submit-btn delete-session-btn" data-id="${s.id}" style="margin:0; padding: 6px 12px; font-size: 0.8rem; background: rgba(230,33,23,0.1); border-color: rgba(230,33,23,0.4); color: #ff4d4d;">
-                            <i class="bi bi-trash-fill"></i> ${appCore.i18n.t('analytics.btn_delete')}
+                        <button class="submit-btn delete-session-btn" data-id="${s.id}" 
+                            title="${appCore.i18n.t('analytics.btn_delete')}" 
+                            style="margin:0 auto; display:block; padding: 6px 10px; font-size: 1rem; background: rgba(230,33,23,0.1); border-color: rgba(230,33,23,0.4); color: #ff4d4d;">
+                            <i class="bi bi-trash-fill"></i>
                         </button>
                     </td>
                 `;

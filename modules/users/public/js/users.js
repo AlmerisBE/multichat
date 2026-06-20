@@ -40,20 +40,25 @@ document.addEventListener('DOMContentLoaded', async () => {
                 if (user.id === 1 || user.role_name === 'super-admin') {
                     actionBtnHtml = `<span style="color: gray; font-style: italic; font-size: 0.8rem;">${appCore.i18n.t('users.action_untouchable')}</span>`;
                 } else {
+                    // Conteneur Flex pour aligner les icônes proprement
+                    actionBtnHtml = `<div style="display: flex; justify-content: center; gap: 8px;">`;
+
                     // Bouton Valider (si non vérifié)
                     if (user.is_verified === 0) {
-                        actionBtnHtml += `<button class="submit-btn verify-user-btn" data-id="${user.id}" style="margin:0 5px 0 0; padding: 6px 12px; font-size: 0.8rem; background: rgba(0,255,204,0.1); border: 1px solid #00ffcc; color: #00ffcc;" title="Valider manuellement"><i class="bi bi-check-circle"></i></button>`;
+                        actionBtnHtml += `<button class="submit-btn verify-user-btn" data-id="${user.id}" style="margin:0; padding: 6px 10px; font-size: 1rem; background: rgba(0,255,204,0.1); border: 1px solid #00ffcc; color: #00ffcc;" title="Valider manuellement"><i class="bi bi-check-circle"></i></button>`;
                     }
 
                     // Bouton Bannir / Réhabiliter
                     if (user.is_banned === 1) {
-                        actionBtnHtml += `<button class="submit-btn toggle-ban-btn" data-id="${user.id}" data-action="unban" style="margin:0 5px 0 0; padding: 6px 12px; font-size: 0.8rem; background: transparent; border: 1px solid #00ffcc; color: #00ffcc;">${appCore.i18n.t('users.action_rehabilitate')}</button>`;
+                        actionBtnHtml += `<button class="submit-btn toggle-ban-btn" data-id="${user.id}" data-action="unban" style="margin:0; padding: 6px 10px; font-size: 1rem; background: transparent; border: 1px solid #00ffcc; color: #00ffcc;" title="${appCore.i18n.t('users.action_rehabilitate')}"><i class="bi bi-shield-check"></i></button>`;
                     } else {
-                        actionBtnHtml += `<button class="submit-btn toggle-ban-btn" data-id="${user.id}" data-action="ban" style="margin:0 5px 0 0; padding: 6px 12px; font-size: 0.8rem; background: rgba(230,33,23,0.1); border-color: rgba(230,33,23,0.4); color: #ff4d4d;">${appCore.i18n.t('users.action_ban')}</button>`;
+                        actionBtnHtml += `<button class="submit-btn toggle-ban-btn" data-id="${user.id}" data-action="ban" style="margin:0; padding: 6px 10px; font-size: 1rem; background: rgba(230,33,23,0.1); border-color: rgba(230,33,23,0.4); color: #ff4d4d;" title="${appCore.i18n.t('users.action_ban')}"><i class="bi bi-person-x-fill"></i></button>`;
                     }
 
                     // Bouton Supprimer
-                    actionBtnHtml += `<button class="submit-btn delete-user-btn" data-id="${user.id}" data-username="${user.username}" style="margin:0; padding: 6px 12px; font-size: 0.8rem; background: var(--color-danger); border: 1px solid #ff0055; color: white;" title="Supprimer définitivement"><i class="bi bi-trash-fill"></i></button>`;
+                    actionBtnHtml += `<button class="submit-btn delete-user-btn" data-id="${user.id}" data-username="${user.username}" style="margin:0; padding: 6px 10px; font-size: 1rem; background: var(--color-danger); border: 1px solid #ff0055; color: white;" title="Supprimer définitivement"><i class="bi bi-trash-fill"></i></button>`;
+
+                    actionBtnHtml += `</div>`;
                 }
 
                 tr.innerHTML = `

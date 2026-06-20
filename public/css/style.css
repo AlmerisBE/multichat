@@ -414,6 +414,7 @@ h1 {
     border: 1px solid var(--border-subtle);
     border-radius: 10px;
     padding: 25px;
+    box-sizing: border-box;
     text-decoration: none;
     color: var(--text-muted);
     transition: all 0.2s ease;
@@ -490,6 +491,7 @@ body.obs-mode .main-content {
     max-width: 100% !important;
     width: 100% !important;
     height: 100%;
+    overflow: hidden !important;
 }
 
 body.obs-mode .content-wrapper {
@@ -1084,4 +1086,30 @@ body.obs-mode .platform-badge {
 
 .upgrade-modal-overlay.active .upgrade-modal {
     transform: translateY(0);
+}
+
+/* Limiter la largeur des colonnes textuelles très longues dans les tableaux */
+.analytics-table {
+    table-layout: fixed;
+    /* Force le tableau à respecter la largeur du conteneur */
+    width: 100%;
+}
+
+.analytics-table td,
+.analytics-table th {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    /* Ajoute les points de suspension "..." */
+    white-space: nowrap;
+    /* Empêche le texte de passer à la ligne */
+}
+
+/* On laisse les colonnes d'actions et de stats respirer */
+.analytics-table td:last-child,
+.analytics-table th:last-child,
+.analytics-table td:nth-last-child(2),
+.analytics-table th:nth-last-child(2) {
+    width: 120px;
+    /* Force une largeur fixe pour les icônes d'actions/stats */
+    white-space: normal;
 }

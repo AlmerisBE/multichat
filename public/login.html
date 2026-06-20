@@ -1,11 +1,13 @@
 <!DOCTYPE html>
 <html lang="fr">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Focal - Connexion Étanche</title>
     <link rel="stylesheet" href="/css/style.css">
 </head>
+
 <body class="login-body">
 
     <nav class="landing-nav">
@@ -28,8 +30,9 @@
             <div id="success-box" class="success-banner"></div>
 
             <form id="login-form">
-                <input type="text" name="website_url" id="website_url" style="display:none" tabindex="-1" autocomplete="off">
-                
+                <input type="text" name="website_url" id="website_url" style="display:none" tabindex="-1"
+                    autocomplete="off">
+
                 <div id="credentials-step">
                     <div class="form-group" id="email-group" style="display: none;">
                         <label for="email">Adresse Email</label>
@@ -37,25 +40,31 @@
                     </div>
                     <div class="form-group" id="username-group">
                         <label for="username">Identifiant</label>
-                        <input type="text" id="username" class="login-input" autocomplete="username" placeholder="Votre nom d'utilisateur">
+                        <input type="text" id="username" class="login-input" autocomplete="username"
+                            placeholder="Votre nom d'utilisateur">
                     </div>
                     <div class="form-group" id="password-group">
                         <label for="password">Mot de passe</label>
-                        <input type="password" id="password" class="login-input" autocomplete="current-password" placeholder="••••••••">
+                        <input type="password" id="password" class="login-input" autocomplete="current-password"
+                            placeholder="••••••••">
                         <div style="text-align: right; margin-top: 5px;">
-                            <a href="#" id="forgot-pwd-link" class="toggle-mode-link" style="font-size: 0.8rem; font-weight: normal;">Mot de passe oublié ?</a>
+                            <a href="#" id="forgot-pwd-link" class="toggle-mode-link"
+                                style="font-size: 0.8rem; font-weight: normal;">Mot de passe oublié ?</a>
                         </div>
                     </div>
                     <div class="form-group checkbox-group" id="remember-group">
                         <input type="checkbox" id="remember" class="login-checkbox">
-                        <label for="remember" class="checkbox-label" data-i18n="login.remember_me">Se souvenir de moi</label>
+                        <label for="remember" class="checkbox-label" data-i18n="login.remember_me">Se souvenir de
+                            moi</label>
                     </div>
                 </div>
 
                 <div id="2fa-step" class="hidden">
                     <div class="form-group">
                         <label for="totp-token" style="color: #00ffcc;">🔒 Code Authenticator (A2F)</label>
-                        <input type="text" id="totp-token" class="login-input" placeholder="000000" maxlength="6" autocomplete="one-time-code" style="text-align: center; letter-spacing: 5px; font-size: 1.2rem;">
+                        <input type="text" id="totp-token" class="login-input" placeholder="000000" maxlength="6"
+                            autocomplete="one-time-code"
+                            style="text-align: center; letter-spacing: 5px; font-size: 1.2rem;">
                     </div>
                 </div>
 
@@ -63,13 +72,14 @@
             </form>
 
             <div class="toggle-mode-container">
-                <span id="toggle-text">Première utilisation ?</span> 
+                <span id="toggle-text">Première utilisation ?</span>
                 <a id="toggle-mode-link" class="toggle-mode-link">Créer un compte</a>
             </div>
-            
-            </div>
+
+        </div>
     </main>
 
     <script src="/js/login.js"></script>
 </body>
+
 </html>
