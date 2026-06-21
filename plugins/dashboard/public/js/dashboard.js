@@ -34,7 +34,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     appCore.socket.on('chat-message', (msg) => {
         msgCountTick++;
         const li = document.createElement('li');
-        li.className = 'dash-chat-item';
+        // ⚡ NOUVEAU : On attache la classe de la plateforme pour le filtre CSS
+        li.className = `dash-chat-item ${msg.platform}`;
 
         const color = msg.color || (msg.platform === 'youtube' ? '#FF0000' : '#6441A5');
         const icon = msg.platform === 'youtube' ? 'bi-youtube' : 'bi-twitch';
@@ -49,6 +50,70 @@ document.addEventListener('DOMContentLoaded', async () => {
         chatList.appendChild(li);
         if (isAtBottom) chatContainer.scrollTop = chatContainer.scrollHeight;
         if (chatList.children.length > 100) chatList.firstChild.remove();
+    });
+
+    // ⚡ NOUVEAU : Logique de Filtrage
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+            const plat = e.target.dataset.platform;
+            e.target.classList.toggle('active');
+
+            if (e.target.classList.contains('active')) {
+                chatList.classList.remove(`hide-${plat}`);
+            } else {
+                chatList.classList.add(`hide-${plat}`);
+            }
+
+            // Re-scroll en bas pour éviter d'être perdu
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        });
+    });
+
+    // ⚡ NOUVEAU : Logique des boutons de cible d'envoi
+    document.querySelectorAll('.dash-target-btn').forEach(btn => {
+        btn.addEventListener('click', () => btn.classList.toggle('active'));
+    });
+
+    // ⚡ NOUVEAU : Soumission du formulaire d'envoi
+    document.getElementById('dash-chat-send-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const input = document.getElementById('dash-chat-input');
+        const text = input.value.trim();
+        if (!text) return;
+
+        // Récupération des plateformes actives
+        const platforms = Array.from(document.querySelectorAll('.dash-target-btn.active')).map(b => b.dataset.platform);
+        if (platforms.length === 0) return appCore.showToast(appCore.i18n.t('dashboard.no_platform'), true);
+
+        input.value = ''; // Vidage du champ
+
+        // Rendu optimiste (Affichage immédiat)
+        platforms.forEach(plat => {
+            const li = document.createElement('li');
+            li.className = `dash-chat-item ${plat}`;
+            const icon = plat === 'youtube' ? 'bi-youtube' : 'bi-twitch';
+            const color = '#00ffcc'; // Couleur locale Focal
+
+            // On réutilise la traduction "Focal (Vous)" du module Chat !
+            li.innerHTML = `
+                <i class="bi ${icon}" style="color: ${color}; font-size: 0.8rem; margin-right: 4px;"></i>
+                <span class="dash-chat-author" style="color: ${color};">${appCore.i18n.t('chat.you_label') !== '[chat.you_label]' ? appCore.i18n.t('chat.you_label') : 'Focal (Vous)'}</span>
+                <span style="color: var(--text-pure);">${text}</span>
+            `;
+            chatList.appendChild(li);
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        });
+
+        // Appel API transparent
+        try {
+            await fetch('/api/chat/send', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ text, platforms })
+            });
+        } catch (err) {
+            appCore.showToast(appCore.i18n.t('global.error'), true);
+        }
     });
 
     // --- 🔔 ACTIVITÉ ---

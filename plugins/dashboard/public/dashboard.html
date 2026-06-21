@@ -48,9 +48,32 @@
                 </div>
 
                 <div class="dash-panel">
-                    <div class="dash-panel-header" data-i18n="dashboard.panel_chat">💬 Chat Combiné</div>
+                    <div class="dash-panel-header"
+                        style="display: flex; justify-content: space-between; align-items: center;">
+                        <span data-i18n="dashboard.panel_chat">💬 Chat Combiné</span>
+
+                        <div class="dash-chat-filters" id="dash-chat-filters">
+                            <i class="bi bi-twitch filter-btn active" data-platform="twitch"></i>
+                            <i class="bi bi-youtube filter-btn active" data-platform="youtube"></i>
+                        </div>
+                    </div>
+
                     <div class="dash-panel-content" id="chat-container">
                         <ul id="dash-chat" class="dash-chat-list"></ul>
+                    </div>
+
+                    <div class="dash-chat-input-area">
+                        <div class="dash-target-toggles">
+                            <button type="button" class="dash-target-btn active" data-platform="twitch"><i
+                                    class="bi bi-twitch"></i></button>
+                            <button type="button" class="dash-target-btn active" data-platform="youtube"><i
+                                    class="bi bi-youtube"></i></button>
+                        </div>
+                        <form id="dash-chat-send-form" class="dash-input-form">
+                            <input type="text" id="dash-chat-input" data-i18n="dashboard.input_placeholder"
+                                placeholder="Envoyer..." required autocomplete="off">
+                            <button type="submit" class="dash-btn-send"><i class="bi bi-send-fill"></i></button>
+                        </form>
                     </div>
                 </div>
 

@@ -15,6 +15,8 @@
         "chart_viewers": "Spectateurs",
         "chart_messages": "Messages/min",
         "fallback_interaction": "Interaction",
-        "action_btn": "Ouvrir la régie"
+        "action_btn": "Ouvrir la régie",
+        "input_placeholder": "Envoyer un message...",
+        "no_platform": "Veuillez sélectionner au moins une plateforme."
     }
 }
