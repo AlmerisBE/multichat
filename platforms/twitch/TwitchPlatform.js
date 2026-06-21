@@ -124,20 +124,22 @@ class TwitchPlatform extends BasePlatform {
         try {
             const userRes = await this.apiClient.get('/users', { login: channelName.trim() });
             const broadcasterId = userRes.data.data[0]?.id;
+            Logger.info("[TWITCH-DEBUG] broadcasterId: " + broadcasterId);
 
             if (broadcasterId) {
                 const clipsRes = await this.apiClient.get('/clips', { broadcaster_id: broadcasterId, first: 30 });
+                Logger.info(`[TWITCH-DEBUG] Nombre de clips récupérés : ${clipsRes.data?.data?.length || 0}`);
+
                 if (clipsRes.data.data) {
                     let gqlRes = null;
                     try {
-                        // 1. Retour au "Batching" : Une seule requête pour les 30 clips
                         const gqlPayload = clipsRes.data.data.map(c => ({
                             operationName: "VideoAccessToken_Clip", variables: { slug: c.id },
                             extensions: { persistedQuery: { version: 1, sha256Hash: "36b89d2507fce29e5ca551df756d27c1cfe079e2609642b4390aa4c35796eb11" } }
                         }));
 
-                        // 2. L'astuce anti-ban : Un identifiant d'appareil unique à chaque requête
                         const dynamicDeviceId = require('crypto').randomBytes(16).toString('hex');
+                        Logger.info("[TWITCH-DEBUG] Envoi requête GQL avec Device-ID : " + dynamicDeviceId);
 
                         gqlRes = await axios.post('https://gql.twitch.tv/gql', gqlPayload, {
                             headers: {
@@ -148,42 +150,51 @@ class TwitchPlatform extends BasePlatform {
                                 'Device-ID': dynamicDeviceId
                             }
                         });
-                    } catch (e) { Logger.warn("[TWITCH] Avertissement GQL :", e.message); }
 
-                    // 3. Extraction native et rétrocompatible
+                        // ⚡ DÉTECTION DES ERREURS SILENCIEUSES (Soft-bans)
+                        if (gqlRes.data && Array.isArray(gqlRes.data) && gqlRes.data[0]?.errors) {
+                            Logger.warn("[TWITCH-DEBUG] Twitch GQL a renvoyé des erreurs internes :", JSON.stringify(gqlRes.data[0].errors));
+                        } else {
+                            Logger.info("[TWITCH-DEBUG] Requête GQL réussie (Statut HTTP 200).");
+                        }
+
+                    } catch (e) { Logger.warn("[TWITCH-DEBUG] Avertissement GQL (Catch) :", e.message); }
+
                     twitchClips = clipsRes.data.data.map((c, i) => {
                         let mp4Url = "";
                         let fallbackUrl = "";
                         const tk = gqlRes && gqlRes.data[i]?.data?.clip?.playbackAccessToken;
 
+                        Logger.info(`[TWITCH-DEBUG] Clip ${i} - Token récupéré (tk) : ` + (tk ? "OUI" : "NON"));
+
                         if (tk && tk.signature && tk.value) {
                             try {
                                 const tokenData = JSON.parse(tk.value);
                                 if (tokenData.clip_uri) {
-                                    // 🟢 Nouveau format direct (VAP)
                                     const baseUrl = tokenData.clip_uri;
                                     mp4Url = `${baseUrl}?sig=${tk.signature}&token=${encodeURIComponent(tk.value)}`;
                                     fallbackUrl = mp4Url.replace('1080/index.mp4', '720/index.mp4');
                                 } else {
-                                    // 🟠 Ancien format (Legacy)
                                     const baseUrl = c.thumbnail_url.split('-preview-')[0] + '.mp4';
                                     mp4Url = `${baseUrl}?sig=${tk.signature}&token=${encodeURIComponent(tk.value)}`;
                                     fallbackUrl = mp4Url;
                                 }
-                            } catch (err) { Logger.error("[TWITCH] Erreur parsing token :", err.message); }
+                            } catch (err) { Logger.error("[TWITCH-DEBUG] Erreur parsing token :", err.message); }
                         } else {
-                            // 🔴 Secours absolu en cas d'échec de la requête GQL
                             const baseUrl = c.thumbnail_url.split('-preview-')[0] + '.mp4';
                             mp4Url = baseUrl;
                             fallbackUrl = baseUrl;
                         }
+
+                        Logger.info(`[TWITCH-DEBUG] Clip ${i} - mp4Url finale: ` + mp4Url);
+                        Logger.info(`[TWITCH-DEBUG] Clip ${i} - duration: ` + c.duration);
 
                         return { type: 'twitch', id: mp4Url, fallback_id: fallbackUrl, duration: c.duration };
                     });
                 }
             }
         } catch (e) {
-            Logger.error("[TWITCH] Erreur d'extraction média :", e.message);
+            Logger.error("[TWITCH-DEBUG] Erreur d'extraction média :", e.message);
         }
 
         return twitchClips;
