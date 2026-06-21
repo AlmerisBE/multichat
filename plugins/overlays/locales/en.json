@@ -17,6 +17,7 @@
         "active_title": "Your Active Screens",
         "empty_list": "No screen configured yet.",
         "btn_delete": "Delete",
-        "confirm_delete": "Permanently delete screen \"{name}\"?"
+        "confirm_delete": "Permanently delete screen \"{name}\"?",
+        "action_btn": "Edit Screens"
     }
 }

@@ -24,7 +24,7 @@ class PlatformsModule {
         return {
             id: 'platforms', name: 'Comptes liés', icon: '🔑', path: '/platforms',
             description: 'Associez ou déconnectez vos comptes de streaming Twitch et YouTube et activez la conformité RGPD de collecte.',
-            actionText: 'Gérer les clés', category: 'Réglages', order: 2
+            actionText: 'platforms.action_btn', category: 'Réglages', order: 2
         };
     }
 }

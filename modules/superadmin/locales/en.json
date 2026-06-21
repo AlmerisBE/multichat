@@ -12,6 +12,7 @@
     "th_actions": "Actions",
     "btn_save": "Save",
     "action_untouchable": "Untouchable",
-    "badge_system": "System"
+    "badge_system": "System",
+    "action_btn": "Modify Rights"
   }
 }

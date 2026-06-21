@@ -16,6 +16,7 @@
     "toast_connect_success": "{platform} link updated successfully!",
     "oauth_success_title": "🔑 {platform} Link Successful!",
     "oauth_success_desc": "Your encryption keys and access tokens have been securely synchronized with your user profile.",
-    "oauth_success_loader": "Refreshing console and closing..."
+    "oauth_success_loader": "Refreshing console and closing...",
+    "action_btn": "Manage Connections"
   }
 }

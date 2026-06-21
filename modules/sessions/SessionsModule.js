@@ -20,7 +20,7 @@ class SessionsModule {
         return {
             id: 'sessions_manager', name: 'Gestion des Sessions', icon: '🗑️', path: '/sessions-manager',
             description: 'Gérez l\'historique de vos sessions de stream et purgez les données erronées ou les tests inutiles.',
-            actionText: 'Gérer les données', requiredPermission: 'view_analytics',
+            actionText: 'analytics.action_manage_data', requiredPermission: 'view_analytics',
             category: 'Réglages', order: 3
         };
     }

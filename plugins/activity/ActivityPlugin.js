@@ -38,7 +38,7 @@ class ActivityPlugin extends BasePlugin {
         return {
             id: 'activity', name: "Flux d'Activité", icon: '🔔', path: '/activity',
             description: "Suivez l'historique persistant des abonnements, dons, Cheers et récompenses de points de chaîne de vos streams.",
-            actionText: 'Ouvrir le flux', requiredPermission: 'basic_features',
+            actionText: 'activity.action_btn', requiredPermission: 'basic_features',
             category: 'Outils en direct', categoryOrder: 1, order: 3
         };
     }

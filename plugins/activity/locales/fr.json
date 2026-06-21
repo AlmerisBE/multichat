@@ -12,6 +12,7 @@
     "type_live_online": "Flux en Ligne",
     "type_live_offline": "Flux hors Ligne",
     "TYPE_LIVE_ONLINE": "Flux en Ligne",
-    "TYPE_LIVE_OFFLINE": "Flux hors Ligne"
+    "TYPE_LIVE_OFFLINE": "Flux hors Ligne",
+    "action_btn": "Suivre les alertes"
   }
 }

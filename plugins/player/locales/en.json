@@ -18,6 +18,7 @@
     "btn_copy": "Copy link",
     "btn_copied": "Copied!",
     "btn_delete": "Delete",
-    "confirm_delete": "Permanently delete control configuration \"{name}\"?"
+    "confirm_delete": "Permanently delete control configuration \"{name}\"?",
+    "action_btn": "Configure Sources"
   }
 }

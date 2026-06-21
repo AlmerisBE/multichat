@@ -53,37 +53,37 @@ class AnalyticsPlugin extends BasePlugin {
             {
                 id: 'analytics_sessions', name: 'Spectateurs par session', icon: '📈', path: '/analytics-sessions',
                 description: 'Analysez l\'évolution de l\'audience en direct, les KPI et l\'engagement pour chaque session de stream passée.',
-                actionText: 'Voir les sessions', requiredPermission: 'view_analytics',
+                actionText: 'analytics.action_sessions', requiredPermission: 'view_analytics',
                 category: 'Statistiques', categoryOrder: 50, order: 1
             },
             {
                 id: 'analytics_time', name: 'Performance dans le temps', icon: '📊', path: '/analytics-time',
                 description: 'Visualisez la cartographie globale de vos diffusions sous forme de matrice Jour/Heure/Jeu pour cibler les meilleurs créneaux.',
-                actionText: 'Voir la matrice', requiredPermission: 'view_analytics',
+                actionText: 'analytics.action_time', requiredPermission: 'view_analytics',
                 category: 'Statistiques', categoryOrder: 50, order: 2
             },
             {
                 id: 'analytics_retention', name: 'Rétention d\'Audience', icon: '🧲', path: '/analytics-retention',
                 description: 'Identifiez les moments forts et faibles de vos streams en mesurant l\'attrition et le taux de retour des spectateurs.',
-                actionText: 'Analyser la rétention', requiredPermission: 'view_analytics',
+                actionText: 'analytics.action_retention', requiredPermission: 'view_analytics',
                 category: 'Statistiques', categoryOrder: 50, order: 3
             },
             {
                 id: 'analytics_velocity', name: 'Vélocité du Chat', icon: '⚡', path: '/analytics-velocity',
                 description: 'Évaluez le dynamisme réel de votre communauté en calculant la fréquence et le type de messages par spectateur actif.',
-                actionText: 'Mesurer la vélocité', requiredPermission: 'view_analytics',
+                actionText: 'analytics.action_velocityé', requiredPermission: 'view_analytics',
                 category: 'Statistiques', categoryOrder: 50, order: 4
             },
             {
                 id: 'analytics_conversion', name: 'Conversion & ROI', icon: '💎', path: '/analytics-conversion',
                 description: 'Croisez vos données d\'audience avec vos revenus (Subs, Cheers) pour identifier vos jeux et segments les plus rentables.',
-                actionText: 'Suivre la conversion', requiredPermission: 'view_analytics',
+                actionText: 'analytics.action_conversion', requiredPermission: 'view_analytics',
                 category: 'Statistiques', categoryOrder: 50, order: 5
             },
             {
                 id: 'analytics_bots', name: 'Filtre d\'Exclusion (Bots)', icon: '🤖', path: '/analytics-bots',
                 description: 'Excluez les bots (Nightbot, etc.) de vos statistiques pour garantir des métriques 100% organiques.',
-                actionText: 'Gérer la liste', requiredPermission: 'view_analytics',
+                actionText: 'analytics.action_bots', requiredPermission: 'view_analytics',
                 category: 'Réglages', categoryOrder: 75, order: 4
             }
         ];

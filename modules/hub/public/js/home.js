@@ -93,13 +93,11 @@ document.addEventListener('DOMContentLoaded', async () => {
                     if (!isAuthorized) {
                         actionBtnText = "🔒 Débloquer";
                     } else {
-                        // Génération dynamique de la clé (ex: 'home.action_dashboard', 'home.action_player_admin')
-                        const actionKey = `home.action_${item.id.toLowerCase().replace(/-/g, '_')}`;
-
-                        // Si la traduction spécifique existe, on l'utilise. Sinon on tente 'item.actionText' du manifest, sinon fallback 'Ouvrir'.
+                        // ⚡ L'astuce : Le plugin fournit directement la clé dans item.actionText (ex: 'chat.action_btn')
+                        const actionKey = item.actionText;
                         actionBtnText = appCore.i18n.t(actionKey) !== `[${actionKey}]`
                             ? appCore.i18n.t(actionKey)
-                            : (item.actionText || appCore.i18n.t('home.action_open'));
+                            : appCore.i18n.t('home.action_open'); // Fallback absolu
                     }
 
                     card.querySelector('.card-title').textContent = `${item.icon} ${translatedName}`;

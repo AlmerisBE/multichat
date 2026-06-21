@@ -23,6 +23,7 @@
     "btn_reveal": "Reveal / Hide",
     "btn_copy": "Copy Key",
     "btn_regenerate": "Generate New Key",
-    "confirm_regenerate": "Warning: All your current OBS widgets will instantly stop working in your broadcasting software. Do you really want to generate a new key?"
+    "confirm_regenerate": "Warning: All your current OBS widgets will instantly stop working in your broadcasting software. Do you really want to generate a new key?",
+    "action_btn": "Secure Account"
   }
 }

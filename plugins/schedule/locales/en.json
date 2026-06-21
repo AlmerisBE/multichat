@@ -26,6 +26,7 @@
         "live_now": "Live now:",
         "next_live": "Next stream:",
         "no_next_live": "No scheduled stream.",
-        "schedule_one": "Schedule one"
+        "schedule_one": "Schedule one",
+        "action_btn": "Manage Schedule"
     }
 }

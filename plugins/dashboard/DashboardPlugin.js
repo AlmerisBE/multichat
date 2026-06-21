@@ -15,7 +15,7 @@ class DashboardPlugin extends BasePlugin {
         return {
             id: 'dashboard', name: 'Régie Complète', icon: '🎛️', path: '/dashboard',
             description: 'Vue globale de production : Chat, Activité, Spectateurs et Performances en temps réel.',
-            actionText: 'Ouvrir la régie', requiredPermission: 'basic_features',
+            actionText: 'dashboard.action_btn', requiredPermission: 'basic_features',
             category: 'Outils en direct', categoryOrder: 1, order: 0
         };
     }

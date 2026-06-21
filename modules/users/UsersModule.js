@@ -30,6 +30,7 @@ class UsersModule {
             hideCard: true,
             requiredPermission: 'view_users',
             category: 'Administration',
+            actionText: 'users.action_btn',
             categoryOrder: 90,
             order: 1
         };

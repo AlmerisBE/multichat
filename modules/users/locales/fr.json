@@ -18,6 +18,7 @@
     "action_rehabilitate": "Réhabiliter",
     "action_ban": "Bannir",
     "confirm_ban": "Voulez-vous vraiment bannir cet utilisateur ? Ses flux seront coupés.",
-    "not_provided": "Non renseigné"
+    "not_provided": "Non renseigné",
+    "action_btn": "Modérer les comptes"
   }
 }

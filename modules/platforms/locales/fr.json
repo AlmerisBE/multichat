@@ -16,6 +16,7 @@
     "toast_connect_success": "Liaison {platform} actualisée avec succès !",
     "oauth_success_title": "🔑 Liaison {platform} Réussie !",
     "oauth_success_desc": "Vos clés de chiffrement et vos jetons d'accès ont été synchronisés de manière étanche avec votre profil utilisateur.",
-    "oauth_success_loader": "Actualisation de la console et fermeture..."
+    "oauth_success_loader": "Actualisation de la console et fermeture...",
+    "action_btn": "Gérer les connexions"
   }
 }

@@ -14,6 +14,7 @@
         "panel_viewers": "👥 Viewers",
         "chart_viewers": "Viewers",
         "chart_messages": "Messages/min",
-        "fallback_interaction": "Interaction"
+        "fallback_interaction": "Interaction",
+        "action_btn": "Open Dashboard"
     }
 }

@@ -5,6 +5,7 @@
   "viewers": {
     "total_active": "Total Actifs :",
     "search_placeholder": "Rechercher un spectateur...",
-    "engagement_tooltip": "Taux d'engagement : {rate}% (Calculé sur {count} chatteurs actifs)"
+    "engagement_tooltip": "Taux d'engagement : {rate}% (Calculé sur {count} chatteurs actifs)",
+    "action_btn": "Voir l'audience"
   }
 }
