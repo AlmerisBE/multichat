@@ -124,21 +124,20 @@ class TwitchPlatform extends BasePlatform {
         try {
             const userRes = await this.apiClient.get('/users', { login: channelName.trim() });
             const broadcasterId = userRes.data.data[0]?.id;
-            Logger.info("broadcasterId: " + broadcasterId);
 
             if (broadcasterId) {
                 const clipsRes = await this.apiClient.get('/clips', { broadcaster_id: broadcasterId, first: 30 });
                 if (clipsRes.data.data) {
                     let gqlRes = null;
                     try {
-                        // ⚡ L'ASTUCE : Requête brute (sans Hash) pour forcer l'API à nous répondre
+                        // 1. Retour au "Batching" : Une seule requête pour les 30 clips
                         const gqlPayload = clipsRes.data.data.map(c => ({
-                            query: "query VideoAccessToken_Clip($slug: ID!) { clip(slug: $slug) { playbackAccessToken(signatureAlgorithm: PERCENT_100) { signature value } videoQualities { quality sourceURL } } }",
-                            variables: { slug: c.id }
+                            operationName: "VideoAccessToken_Clip", variables: { slug: c.id },
+                            extensions: { persistedQuery: { version: 1, sha256Hash: "36b89d2507fce29e5ca551df756d27c1cfe079e2609642b4390aa4c35796eb11" } }
                         }));
 
-                        // On génère un Device-ID aléatoire pour esquiver l'anti-bot
-                        const deviceId = require('crypto').randomBytes(16).toString('hex');
+                        // 2. L'astuce anti-ban : Un identifiant d'appareil unique à chaque requête
+                        const dynamicDeviceId = require('crypto').randomBytes(16).toString('hex');
 
                         gqlRes = await axios.post('https://gql.twitch.tv/gql', gqlPayload, {
                             headers: {
@@ -146,59 +145,38 @@ class TwitchPlatform extends BasePlatform {
                                 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
                                 'Origin': 'https://www.twitch.tv',
                                 'Referer': 'https://www.twitch.tv/',
-                                'Device-ID': deviceId
+                                'Device-ID': dynamicDeviceId
                             }
                         });
                     } catch (e) { Logger.warn("[TWITCH] Avertissement GQL :", e.message); }
 
+                    // 3. Extraction native et rétrocompatible
                     twitchClips = clipsRes.data.data.map((c, i) => {
                         let mp4Url = "";
                         let fallbackUrl = "";
-
-                        const clipNode = gqlRes && gqlRes.data[i]?.data?.clip;
-                        const tk = clipNode?.playbackAccessToken;
-                        const vq = clipNode?.videoQualities;
-
-                        Logger.info("Token récupéré (tk) : " + (tk ? "OUI" : "NON"));
+                        const tk = gqlRes && gqlRes.data[i]?.data?.clip?.playbackAccessToken;
 
                         if (tk && tk.signature && tk.value) {
-                            // 🟢 1. UTILISATION DES URLs NATIVES FOURNIES PAR TWITCH
-                            if (vq && vq.length > 0) {
-                                mp4Url = `${vq[0].sourceURL}?sig=${tk.signature}&token=${encodeURIComponent(tk.value)}`;
-                                const fallbackNode = vq.find(q => q.quality === '720' || q.quality === '720p') || vq[vq.length - 1];
-                                fallbackUrl = `${fallbackNode.sourceURL}?sig=${tk.signature}&token=${encodeURIComponent(tk.value)}`;
-                            }
-                            // 🟠 2. FALLBACK DE DÉCODAGE
-                            else {
-                                try {
-                                    const tokenData = JSON.parse(tk.value);
-                                    if (tokenData.clip_uri) {
-                                        const baseUrl = tokenData.clip_uri;
-                                        mp4Url = `${baseUrl}?sig=${tk.signature}&token=${encodeURIComponent(tk.value)}`;
-                                        fallbackUrl = mp4Url.replace('1080/index.mp4', '720/index.mp4');
-                                    } else {
-                                        const baseUrl = c.thumbnail_url.split('-preview')[0] + '.mp4';
-                                        mp4Url = `${baseUrl}?sig=${tk.signature}&token=${encodeURIComponent(tk.value)}`;
-                                        fallbackUrl = mp4Url;
-                                    }
-                                } catch (err) { Logger.error("[TWITCH] Erreur parsing token :", err.message); }
-                            }
+                            try {
+                                const tokenData = JSON.parse(tk.value);
+                                if (tokenData.clip_uri) {
+                                    // 🟢 Nouveau format direct (VAP)
+                                    const baseUrl = tokenData.clip_uri;
+                                    mp4Url = `${baseUrl}?sig=${tk.signature}&token=${encodeURIComponent(tk.value)}`;
+                                    fallbackUrl = mp4Url.replace('1080/index.mp4', '720/index.mp4');
+                                } else {
+                                    // 🟠 Ancien format (Legacy)
+                                    const baseUrl = c.thumbnail_url.split('-preview-')[0] + '.mp4';
+                                    mp4Url = `${baseUrl}?sig=${tk.signature}&token=${encodeURIComponent(tk.value)}`;
+                                    fallbackUrl = mp4Url;
+                                }
+                            } catch (err) { Logger.error("[TWITCH] Erreur parsing token :", err.message); }
                         } else {
-                            // 🔴 3. SECOURS ABSOLU AVEC RECONSTRUCTION VAP (Si GraphQL plante)
-                            if (c.thumbnail_url.includes('twitch-vap-video-assets')) {
-                                const basePath = c.thumbnail_url.split('/thumb/')[0];
-                                const videoDomain = basePath.replace('static-cdn.jtvnw.net/twitch-video-assets', 'production.assets.clips.twitchcdn.net/v2');
-                                mp4Url = `${videoDomain}/1080/index.mp4`;
-                                fallbackUrl = `${videoDomain}/720/index.mp4`;
-                            } else {
-                                const baseUrl = c.thumbnail_url.split('-preview')[0] + '.mp4';
-                                mp4Url = baseUrl;
-                                fallbackUrl = baseUrl;
-                            }
+                            // 🔴 Secours absolu en cas d'échec de la requête GQL
+                            const baseUrl = c.thumbnail_url.split('-preview-')[0] + '.mp4';
+                            mp4Url = baseUrl;
+                            fallbackUrl = baseUrl;
                         }
-
-                        Logger.info("mp4Url finale: " + mp4Url);
-                        Logger.info("duration: " + c.duration);
 
                         return { type: 'twitch', id: mp4Url, fallback_id: fallbackUrl, duration: c.duration };
                     });
