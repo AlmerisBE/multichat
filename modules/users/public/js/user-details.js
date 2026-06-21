@@ -1,21 +1,28 @@
 document.addEventListener('DOMContentLoaded', async () => {
     await appCore.isReady;
+    const t = appCore.i18n.t.bind(appCore.i18n);
 
     const userId = window.location.pathname.split('/').pop();
-    const dowNames = { 1: 'Lundi', 2: 'Mardi', 3: 'Mercredi', 4: 'Jeudi', 5: 'Vendredi', 6: 'Samedi', 0: 'Dimanche' };
+
+    // On utilise l'i18n existant d'Analytics pour les jours de la semaine (ou on fallback)
+    const daysArray = t('analytics.axis_days');
+    const daysList = Array.isArray(daysArray) ? [''].concat(daysArray) : ['', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];
+    // Correspondance avec getDay() (0 = Dimanche, 1 = Lundi, etc.)
+    const dowNames = { 1: daysList[1], 2: daysList[2], 3: daysList[3], 4: daysList[4], 5: daysList[5], 6: daysList[6], 0: daysList[7] };
 
     try {
         const res = await fetch(`/api/users/${userId}/stats`);
-        if (!res.ok) throw new Error("Impossible de charger les statistiques.");
+        if (!res.ok) throw new Error(t('global.error'));
         const data = await res.json();
 
         // --- EN-TÊTE ET BADGES ---
-        document.getElementById('header-title').textContent = `@${data.user.username} (Créé le ${appCore.time.formatDate(data.user.created_at)})`;
+        document.getElementById('header-title').textContent = `@${data.user.username} (${t('users.created_on')} ${appCore.time.formatDate(data.user.created_at)})`;
         const badgesContainer = document.getElementById('platforms-badges');
         data.platforms.forEach(plat => {
             const config = appCore.platforms[plat];
             if (config) badgesContainer.innerHTML += `<span class="platform-badge ${plat}" style="background: ${config.color}"><i class="bi ${config.icon}"></i> ${config.displayName}</span>`;
         });
+        if (data.platforms.length === 0) badgesContainer.innerHTML = `<span style="color: gray; font-style: italic; font-size: 0.85rem;">${t('users.no_linked_account')}</span>`;
 
         // --- 1. KPIs ---
         document.getElementById('kpi-sessions').textContent = data.kpis.totalSessions;
@@ -30,7 +37,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 datasets: [
                     {
                         type: 'line',
-                        label: 'Spectateurs moyens',
+                        label: t('users.chart_avg_viewers'),
                         data: data.dailyChart.map(d => d.avgViewers),
                         borderColor: '#00ffcc',
                         backgroundColor: 'rgba(0, 255, 204, 0.1)',
@@ -38,7 +45,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                     },
                     {
                         type: 'bar',
-                        label: 'Durée (Heures)',
+                        label: t('users.chart_duration_hours'),
                         data: data.dailyChart.map(d => d.durationHours),
                         backgroundColor: 'rgba(154, 34, 184, 0.6)',
                         borderRadius: 4, yAxisID: 'yDuration', order: 2
@@ -49,8 +56,8 @@ document.addEventListener('DOMContentLoaded', async () => {
                 responsive: true, maintainAspectRatio: false,
                 scales: {
                     x: { ticks: { color: 'rgba(255,255,255,0.6)' }, grid: { display: false } },
-                    yViewers: { type: 'linear', position: 'left', title: { display: true, text: 'Spectateurs', color: '#00ffcc' }, ticks: { color: '#00ffcc' }, grid: { color: 'rgba(255,255,255,0.1)' } },
-                    yDuration: { type: 'linear', position: 'right', title: { display: true, text: 'Durée (h)', color: '#9a22b8' }, ticks: { color: '#9a22b8' }, grid: { display: false }, min: 0 }
+                    yViewers: { type: 'linear', position: 'left', title: { display: true, text: t('users.chart_viewers'), color: '#00ffcc' }, ticks: { color: '#00ffcc' }, grid: { color: 'rgba(255,255,255,0.1)' } },
+                    yDuration: { type: 'linear', position: 'right', title: { display: true, text: t('users.chart_duration_h'), color: '#9a22b8' }, ticks: { color: '#9a22b8' }, grid: { display: false }, min: 0 }
                 },
                 plugins: { legend: { labels: { color: '#fff', font: { family: 'Exo' } } } }
             }
@@ -76,7 +83,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 datasets: [
                     {
                         type: 'line',
-                        label: 'Spectateurs moyens',
+                        label: t('users.chart_avg_viewers'),
                         data: data.dowChart.map(d => d.avgViewers),
                         borderColor: '#ffd700',
                         backgroundColor: 'rgba(255, 215, 0, 0.1)',
@@ -84,7 +91,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                     },
                     {
                         type: 'bar',
-                        label: 'Moy. Sessions / Semaine',
+                        label: t('users.chart_avg_sessions_week'),
                         data: data.dowChart.map(d => d.avgSessions),
                         backgroundColor: 'rgba(230, 33, 23, 0.6)',
                         borderRadius: 4, yAxisID: 'ySessions', order: 2

@@ -65,7 +65,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 let actionBtnHtml = `<div style="display: flex; justify-content: center; align-items: center; gap: 8px;">`;
 
                 // 1. Bouton Détails (Statistiques) accessible pour TOUT LE MONDE (y compris Super-Admin)
-                actionBtnHtml += `<a href="/user-details/${user.id}" class="submit-btn" style="margin:0; padding: 6px 10px; font-size: 1rem; background: rgba(154, 34, 184, 0.1); border: 1px solid var(--almeris-bright); color: var(--text-pure); display: flex; align-items: center; justify-content: center; text-decoration: none;" title="Voir les statistiques"><i class="bi bi-graph-up"></i></a>`;
+                actionBtnHtml += `<a href="/user-details/${user.id}" class="submit-btn" style="margin:0; padding: 6px 10px; font-size: 1rem; background: rgba(154, 34, 184, 0.1); border: 1px solid var(--almeris-bright); color: var(--text-pure); display: flex; align-items: center; justify-content: center; text-decoration: none;" title="${appCore.i18n.t('users.action_stats')}"><i class="bi bi-graph-up"></i></a>`;
 
                 // 2. Actions sensibles (Ban, Supprimer, Valider)
                 if (user.id === 1 || user.role_name === 'super-admin') {

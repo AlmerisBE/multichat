@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Focal - Détails Utilisateur</title>
+    <title data-i18n="users.details_page_title">Focal - Détails Utilisateur</title>
     <link rel="stylesheet" href="/css/style.css">
     <link rel="stylesheet" href="/assets/analytics/css/analytics.css">
 </head>
@@ -19,54 +19,59 @@
                         onmouseover="this.style.color='#00ffcc'" onmouseout="this.style.color='var(--text-muted)'">
                         <i class="bi bi-arrow-left-circle-fill"></i>
                     </a>
-                    <span class="stats-text" id="header-title">Détails de l'utilisateur</span>
+                    <span class="stats-text" id="header-title" data-i18n="users.details_header">Détails de
+                        l'utilisateur</span>
                 </div>
                 <div id="platforms-badges" style="display: flex; gap: 8px;"></div>
             </div>
 
             <div class="kpi-grid" style="margin-bottom: 15px;">
                 <div class="kpi-card">
-                    <div class="kpi-title">Sessions totales (365j)</div>
+                    <div class="kpi-title" data-i18n="users.kpi_sessions">Sessions totales (365j)</div>
                     <div class="kpi-value" id="kpi-sessions">0</div>
                 </div>
                 <div class="kpi-card">
-                    <div class="kpi-title">Médias Régie joués</div>
+                    <div class="kpi-title" data-i18n="users.kpi_media">Médias Régie joués</div>
                     <div class="kpi-value" id="kpi-media" style="color: #ff007f;">0</div>
                 </div>
                 <div class="kpi-card">
-                    <div class="kpi-title">Spec. (Moy/Session)</div>
+                    <div class="kpi-title" data-i18n="users.kpi_viewers">Spec. (Moy/Session)</div>
                     <div class="kpi-value" id="kpi-viewers" style="color: #00ffcc;">0</div>
                 </div>
                 <div class="kpi-card">
-                    <div class="kpi-title">Msg. (Moy/Session)</div>
+                    <div class="kpi-title" data-i18n="users.kpi_messages">Msg. (Moy/Session)</div>
                     <div class="kpi-value" id="kpi-messages" style="color: #ffd700;">0</div>
                 </div>
             </div>
 
             <div class="hub-grid" style="grid-template-columns: 1fr; margin-top: 0;">
                 <div class="hub-card" style="padding: 15px;">
-                    <h2 style="font-size: 1.1rem; margin-bottom: 15px;">📅 Évolution quotidienne de l'audience et des
-                        temps de diffusion</h2>
+                    <h2 style="font-size: 1.1rem; margin-bottom: 15px;" data-i18n="users.chart_daily_title">📅 Évolution
+                        quotidienne de l'audience et des temps de diffusion</h2>
                     <div style="height: 300px; position: relative;"><canvas id="chart-daily"></canvas></div>
                 </div>
             </div>
 
             <div class="hub-grid" style="grid-template-columns: 1fr 1fr; margin-top: 15px;">
                 <div class="hub-card" style="padding: 15px;">
-                    <h2 style="font-size: 1.1rem; margin-bottom: 15px;">📊 Analyse par jour de la semaine</h2>
+                    <h2 style="font-size: 1.1rem; margin-bottom: 15px;" data-i18n="users.chart_dow_title">📊 Analyse par
+                        jour de la semaine</h2>
                     <div style="height: 300px; position: relative;"><canvas id="chart-dow"></canvas></div>
                 </div>
 
                 <div class="hub-card" style="padding: 15px; overflow-y: auto; max-height: 370px;">
-                    <h2 style="font-size: 1.1rem; margin-bottom: 15px;">🎮 Catégories diffusées</h2>
+                    <h2 style="font-size: 1.1rem; margin-bottom: 15px;" data-i18n="users.games_title">🎮 Catégories
+                        diffusées</h2>
                     <table class="analytics-table"
                         style="width: 100%; border-collapse: collapse; text-align: left; font-size: 0.9rem;">
                         <thead>
                             <tr style="border-bottom: 1px solid rgba(255,255,255,0.1); color: var(--text-muted);">
-                                <th style="padding: 8px;">Jeu / Catégorie</th>
-                                <th style="padding: 8px; text-align: center;">Sessions</th>
-                                <th style="padding: 8px; text-align: center;">Durée</th>
-                                <th style="padding: 8px; text-align: center;">Spec. Moy</th>
+                                <th style="padding: 8px;" data-i18n="users.th_game">Jeu / Catégorie</th>
+                                <th style="padding: 8px; text-align: center;" data-i18n="users.th_sessions">Sessions
+                                </th>
+                                <th style="padding: 8px; text-align: center;" data-i18n="users.th_duration">Durée</th>
+                                <th style="padding: 8px; text-align: center;" data-i18n="users.th_avg_viewers">Spec. Moy
+                                </th>
                             </tr>
                         </thead>
                         <tbody id="games-tbody"></tbody>
