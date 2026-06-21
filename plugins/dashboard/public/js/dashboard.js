@@ -90,9 +90,12 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         sorted.forEach(v => {
             const color = v.platform === 'youtube' ? '#FF0000' : '#6441A5';
+            // ⚡ CORRECTION : On injecte la vraie icône au lieu d'un simple point
+            const iconClass = v.platform === 'youtube' ? 'bi-youtube' : 'bi-twitch';
+
             const li = document.createElement('li');
             li.className = 'dash-viewer-card';
-            li.innerHTML = `<span>${v.name}</span> <i class="bi bi-circle-fill" style="color: ${color}; font-size: 0.5rem;"></i>`;
+            li.innerHTML = `<span>${v.name}</span> <i class="bi ${iconClass}" style="color: ${color}; font-size: 0.85rem;"></i>`;
             viewersList.appendChild(li);
         });
     });
