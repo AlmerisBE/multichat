@@ -52,5 +52,30 @@ class AdminUserRepository {
         await this.db.run(`UPDATE users SET is_banned = ? WHERE id = ?`, [banStatus ? 1 : 0, targetUserId]);
         return true;
     }
+
+    async getUserDetailsStats(targetUserId) {
+        const user = await this.db.get(`SELECT username, created_at, avatar FROM users WHERE id = ?`, [targetUserId]);
+        if (!user) throw new Error("Utilisateur introuvable");
+
+        // Récupération des plateformes liées
+        const platforms = await this.db.all(`SELECT platform FROM oauth_tokens WHERE user_id = ? AND is_enabled = 1`, [targetUserId]);
+
+        // Agrégation SQL par jour sur les 365 derniers jours
+        const query = `
+            SELECT 
+                date(s.start_time) as day,
+                COUNT(DISTINCT s.id) as sessions_count,
+                ROUND(AVG(m.true_viewer_count)) as avg_viewers,
+                SUM(m.media_played_count) as media_played
+            FROM stream_sessions s
+            LEFT JOIN stream_metrics_log m ON m.session_id = s.id
+            WHERE s.user_id = ? AND s.start_time >= datetime('now', '-365 days')
+            GROUP BY date(s.start_time)
+            ORDER BY day ASC
+        `;
+        const stats = await this.db.all(query, [targetUserId]);
+
+        return { user, platforms: platforms.map(p => p.platform), stats };
+    }
 }
 module.exports = AdminUserRepository;

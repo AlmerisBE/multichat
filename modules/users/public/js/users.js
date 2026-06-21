@@ -77,6 +77,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                         actionBtnHtml += `<button class="submit-btn toggle-ban-btn" data-id="${user.id}" data-action="ban" style="margin:0; padding: 6px 10px; font-size: 1rem; background: rgba(230,33,23,0.1); border-color: rgba(230,33,23,0.4); color: #ff4d4d;" title="${appCore.i18n.t('users.action_ban')}"><i class="bi bi-person-x-fill"></i></button>`;
                     }
 
+                    actionBtnHtml += `<a href="/user-details/${user.id}" class="submit-btn" style="margin:0; padding: 6px 10px; font-size: 1rem; background: rgba(154, 34, 184, 0.1); border: 1px solid var(--almeris-bright); color: var(--text-pure); display: flex; align-items: center; justify-content: center; text-decoration: none;" title="Voir les statistiques"><i class="bi bi-graph-up"></i></a>`;
                     actionBtnHtml += `<button class="submit-btn delete-user-btn" data-id="${user.id}" data-username="${user.username}" style="margin:0; padding: 6px 10px; font-size: 1rem; background: var(--color-danger); border: 1px solid #ff0055; color: white;" title="Supprimer définitivement"><i class="bi bi-trash-fill"></i></button>`;
                     actionBtnHtml += `</div>`;
                 }
@@ -92,11 +93,23 @@ document.addEventListener('DOMContentLoaded', async () => {
                 tbody.appendChild(tr);
             });
 
-            // ⚡ 3. Écouteur : Changement de Rôle
+            // ⚡ 3. Écouteur : Changement de Rôle avec Confirmation
             document.querySelectorAll('.role-select').forEach(select => {
+                // On stocke la valeur initiale pour pouvoir l'annuler
+                select.setAttribute('data-previous', select.value);
+
                 select.addEventListener('change', async (e) => {
                     const userId = e.target.getAttribute('data-id');
                     const roleId = e.target.value;
+                    const previousRole = e.target.getAttribute('data-previous');
+                    const roleName = e.target.options[e.target.selectedIndex].text;
+
+                    // ⚡ Demande de confirmation
+                    if (!confirm(`Voulez-vous vraiment attribuer le rôle "${roleName.toUpperCase()}" à cet utilisateur ?\nSes droits seront modifiés immédiatement.`)) {
+                        e.target.value = previousRole; // Annulation visuelle
+                        return;
+                    }
+
                     try {
                         const res = await fetch(`/api/users/${userId}/role`, {
                             method: 'PUT',
@@ -105,13 +118,14 @@ document.addEventListener('DOMContentLoaded', async () => {
                         });
                         const data = await res.json();
                         if (res.ok) {
+                            e.target.setAttribute('data-previous', roleId); // Mise à jour de la mémoire
                             appCore.showToast(data.message);
                         } else {
                             throw new Error(data.error);
                         }
                     } catch (err) {
+                        e.target.value = previousRole; // Annulation visuelle en cas d'erreur
                         appCore.showToast(err.message, true);
-                        loadUsers(); // Recharge la vue pour annuler visuellement le changement
                     }
                 });
             });
