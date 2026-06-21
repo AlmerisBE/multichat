@@ -61,12 +61,18 @@ document.addEventListener('DOMContentLoaded', async () => {
                     roleHtml += `</select>`;
                 }
 
-                let actionBtnHtml = '';
-                if (user.id === 1 || user.role_name === 'super-admin') {
-                    actionBtnHtml = `<span style="color: gray; font-style: italic; font-size: 0.8rem;">${appCore.i18n.t('users.action_untouchable')}</span>`;
-                } else {
-                    actionBtnHtml = `<div style="display: flex; justify-content: center; gap: 8px;">`;
+                // Construction de la colonne d'actions
+                let actionBtnHtml = `<div style="display: flex; justify-content: center; align-items: center; gap: 8px;">`;
 
+                // 1. Bouton Détails (Statistiques) accessible pour TOUT LE MONDE (y compris Super-Admin)
+                actionBtnHtml += `<a href="/user-details/${user.id}" class="submit-btn" style="margin:0; padding: 6px 10px; font-size: 1rem; background: rgba(154, 34, 184, 0.1); border: 1px solid var(--almeris-bright); color: var(--text-pure); display: flex; align-items: center; justify-content: center; text-decoration: none;" title="Voir les statistiques"><i class="bi bi-graph-up"></i></a>`;
+
+                // 2. Actions sensibles (Ban, Supprimer, Valider)
+                if (user.id === 1 || user.role_name === 'super-admin') {
+                    // Pour le Super-Admin, on affiche juste la mention
+                    actionBtnHtml += `<span style="color: gray; font-style: italic; font-size: 0.8rem; margin-left: 8px;">${appCore.i18n.t('users.action_untouchable')}</span>`;
+                } else {
+                    // Pour les autres, on ajoute les boutons de modération
                     if (user.is_verified === 0) {
                         actionBtnHtml += `<button class="submit-btn verify-user-btn" data-id="${user.id}" style="margin:0; padding: 6px 10px; font-size: 1rem; background: rgba(0,255,204,0.1); border: 1px solid #00ffcc; color: #00ffcc;" title="Valider manuellement"><i class="bi bi-check-circle"></i></button>`;
                     }
@@ -77,10 +83,10 @@ document.addEventListener('DOMContentLoaded', async () => {
                         actionBtnHtml += `<button class="submit-btn toggle-ban-btn" data-id="${user.id}" data-action="ban" style="margin:0; padding: 6px 10px; font-size: 1rem; background: rgba(230,33,23,0.1); border-color: rgba(230,33,23,0.4); color: #ff4d4d;" title="${appCore.i18n.t('users.action_ban')}"><i class="bi bi-person-x-fill"></i></button>`;
                     }
 
-                    actionBtnHtml += `<a href="/user-details/${user.id}" class="submit-btn" style="margin:0; padding: 6px 10px; font-size: 1rem; background: rgba(154, 34, 184, 0.1); border: 1px solid var(--almeris-bright); color: var(--text-pure); display: flex; align-items: center; justify-content: center; text-decoration: none;" title="Voir les statistiques"><i class="bi bi-graph-up"></i></a>`;
                     actionBtnHtml += `<button class="submit-btn delete-user-btn" data-id="${user.id}" data-username="${user.username}" style="margin:0; padding: 6px 10px; font-size: 1rem; background: var(--color-danger); border: 1px solid #ff0055; color: white;" title="Supprimer définitivement"><i class="bi bi-trash-fill"></i></button>`;
-                    actionBtnHtml += `</div>`;
                 }
+
+                actionBtnHtml += `</div>`;
 
                 tr.innerHTML = `
                     <td style="padding: 12px; font-weight: bold; color: #fff;">@${user.username}</td>
