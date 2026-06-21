@@ -114,7 +114,7 @@ class TwitchPlatform extends BasePlatform {
     }
 
     /**
-     * ⚡ DÉLÉGATION : Extraction des clips Twitch MP4 (Décodage VAP/Legacy)
+     * Extraction des clips Twitch MP4 (Décodage VAP/Legacy)
      */
     async getMedia(playerConfig) {
         const channelName = playerConfig.twitch_channel;
@@ -124,9 +124,11 @@ class TwitchPlatform extends BasePlatform {
         try {
             const userRes = await this.apiClient.get('/users', { login: channelName.trim() });
             const broadcasterId = userRes.data.data[0]?.id;
+            Logger.info("broadcasterId: " + broadcasterId);
 
             if (broadcasterId) {
                 const clipsRes = await this.apiClient.get('/clips', { broadcaster_id: broadcasterId, first: 30 });
+                Logger.info("clipsRes: " + clipsRes);
                 if (clipsRes.data.data) {
                     let gqlRes = null;
                     try {
@@ -147,12 +149,14 @@ class TwitchPlatform extends BasePlatform {
                                 'Device-ID': 'focal-almeris-player'
                             }
                         });
+                        Logger.info("gqlRes: " + gqlRes);
                     } catch (e) { Logger.warn("[TWITCH] Avertissement GQL :", e.message); }
 
                     twitchClips = clipsRes.data.data.map((c, i) => {
                         let mp4Url = "";
                         let fallbackUrl = "";
                         const tk = gqlRes && gqlRes.data[i]?.data?.clip?.playbackAccessToken;
+                        Logger.info("tk: " + tk);
 
                         if (tk && tk.signature && tk.value) {
                             try {
@@ -176,7 +180,9 @@ class TwitchPlatform extends BasePlatform {
                             mp4Url = baseUrl;
                             fallbackUrl = baseUrl;
                         }
-
+                        Logger.info("mp4Url: " + mp4Url);
+                        Logger.info("fallback_id: " + fallbackUrl);
+                        Logger.info("duration: " + duration);
                         return { type: 'twitch', id: mp4Url, fallback_id: fallbackUrl, duration: c.duration };
                     });
                 }
