@@ -130,12 +130,14 @@ class TwitchPlatform extends BasePlatform {
                 if (clipsRes.data.data) {
                     let gqlRes = null;
                     try {
+                        // ⚡ RESTAURATION : On utilise le Hash Persistant officiel
                         const gqlPayload = clipsRes.data.data.map(c => ({
-                            operationName: "VideoAccessToken_Clip", variables: { slug: c.id },
+                            operationName: "VideoAccessToken_Clip",
+                            variables: { slug: c.id },
                             extensions: { persistedQuery: { version: 1, sha256Hash: "36b89d2507fce29e5ca551df756d27c1cfe079e2609642b4390aa4c35796eb11" } }
                         }));
 
-                        // ⚡ Le camouflage est bien là
+                        // ⚡ Le camouflage Device-ID est vital ici
                         gqlRes = await axios.post('https://gql.twitch.tv/gql', gqlPayload, {
                             headers: {
                                 'Client-ID': 'kimne78kx3ncx6brgo4mv6wki5h1ko',
@@ -153,32 +155,26 @@ class TwitchPlatform extends BasePlatform {
                         const tk = gqlRes && gqlRes.data[i]?.data?.clip?.playbackAccessToken;
 
                         if (tk && tk.signature && tk.value) {
-                            // ⚡ LA VRAIE CORRECTION : Reconstruction Mathématique de l'URL
-                            if (c.thumbnail_url.includes('twitch-vap-video-assets')) {
-                                // 🟢 NOUVEAU FORMAT VAP
-                                const basePath = c.thumbnail_url.split('/thumb/')[0];
-                                const videoDomain = basePath.replace('static-cdn.jtvnw.net/twitch-video-assets', 'production.assets.clips.twitchcdn.net/v2');
-
-                                mp4Url = `${videoDomain}/1080/index.mp4?sig=${tk.signature}&token=${encodeURIComponent(tk.value)}`;
-                                fallbackUrl = `${videoDomain}/720/index.mp4?sig=${tk.signature}&token=${encodeURIComponent(tk.value)}`;
-                            } else {
-                                // 🟠 ANCIEN FORMAT (Legacy)
-                                const baseUrl = c.thumbnail_url.split('-preview')[0] + '.mp4';
-                                mp4Url = `${baseUrl}?sig=${tk.signature}&token=${encodeURIComponent(tk.value)}`;
-                                fallbackUrl = mp4Url;
-                            }
+                            try {
+                                const tokenData = JSON.parse(tk.value);
+                                // 🟢 NOUVEAU FORMAT VAP : Twitch fournit l'URL dans le token
+                                if (tokenData.clip_uri) {
+                                    const baseUrl = tokenData.clip_uri;
+                                    mp4Url = `${baseUrl}?sig=${tk.signature}&token=${encodeURIComponent(tk.value)}`;
+                                    fallbackUrl = mp4Url.replace('1080/index.mp4', '720/index.mp4');
+                                }
+                                // 🟠 ANCIEN FORMAT : On déduit l'URL depuis la miniature
+                                else {
+                                    const baseUrl = c.thumbnail_url.split('-preview')[0] + '.mp4';
+                                    mp4Url = `${baseUrl}?sig=${tk.signature}&token=${encodeURIComponent(tk.value)}`;
+                                    fallbackUrl = mp4Url;
+                                }
+                            } catch (err) { Logger.error("[TWITCH] Erreur parsing token :", err.message); }
                         } else {
-                            // 🔴 Secours absolu si l'API GraphQL plante (Génère des URLs sans token, lisibles temporairement)
-                            if (c.thumbnail_url.includes('twitch-vap-video-assets')) {
-                                const basePath = c.thumbnail_url.split('/thumb/')[0];
-                                const videoDomain = basePath.replace('static-cdn.jtvnw.net/twitch-video-assets', 'production.assets.clips.twitchcdn.net/v2');
-                                mp4Url = `${videoDomain}/1080/index.mp4`;
-                                fallbackUrl = `${videoDomain}/720/index.mp4`;
-                            } else {
-                                const baseUrl = c.thumbnail_url.split('-preview')[0] + '.mp4';
-                                mp4Url = baseUrl;
-                                fallbackUrl = baseUrl;
-                            }
+                            // 🔴 Secours
+                            const baseUrl = c.thumbnail_url.split('-preview')[0] + '.mp4';
+                            mp4Url = baseUrl;
+                            fallbackUrl = baseUrl;
                         }
 
                         return { type: 'twitch', id: mp4Url, fallback_id: fallbackUrl, duration: c.duration };
