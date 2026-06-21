@@ -1,0 +1,19 @@
+{
+    "nav": {
+        "link_dashboard": "Full Dashboard"
+    },
+    "home": {
+        "desc_dashboard": "Global production view: Chat, Activity, Viewers, and Performance in real time."
+    },
+    "dashboard": {
+        "bar_title": "Focal - Live Dashboard",
+        "api_ok": "API OK",
+        "panel_chart": "📈 Live Heartbeat",
+        "panel_activity": "🔔 Recent Events",
+        "panel_chat": "💬 Combined Chat",
+        "panel_viewers": "👥 Viewers",
+        "chart_viewers": "Viewers",
+        "chart_messages": "Messages/min",
+        "fallback_interaction": "Interaction"
+    }
+}

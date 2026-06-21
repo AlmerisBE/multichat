@@ -1,0 +1,19 @@
+{
+    "nav": {
+        "link_dashboard": "Régie Complète"
+    },
+    "home": {
+        "desc_dashboard": "Vue globale de production : Chat, Activité, Spectateurs et Performances en temps réel."
+    },
+    "dashboard": {
+        "bar_title": "Focal - Régie Live",
+        "api_ok": "API OK",
+        "panel_chart": "📈 Pulsations Live",
+        "panel_activity": "🔔 Derniers Événements",
+        "panel_chat": "💬 Chat Combiné",
+        "panel_viewers": "👥 Spectateurs",
+        "chart_viewers": "Spectateurs",
+        "chart_messages": "Messages/min",
+        "fallback_interaction": "Interaction"
+    }
+}

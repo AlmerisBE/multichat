@@ -42,7 +42,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         li.innerHTML = `
             <i class="bi ${icon}" style="color: ${color}; font-size: 0.8rem; margin-right: 4px;"></i>
             <span class="dash-chat-author" style="color: ${color};">${msg.author}</span>
-            <span style="color: var(--text-pure);">${msg.text || 'Interaction'}</span>
+            <span style="color: var(--text-pure);">${msg.text || appCore.i18n.t('dashboard.fallback_interaction')}</span>
         `;
 
         const isAtBottom = (chatContainer.scrollHeight - chatContainer.scrollTop - chatContainer.clientHeight) <= 50;
@@ -104,8 +104,8 @@ document.addEventListener('DOMContentLoaded', async () => {
         data: {
             labels: Array(15).fill(''),
             datasets: [
-                { label: 'Spectateurs', borderColor: '#00ffcc', data: Array(15).fill(0), tension: 0.3, pointRadius: 0, yAxisID: 'y' },
-                { label: 'Messages/min', borderColor: '#9a22b8', borderDash: [5, 5], data: Array(15).fill(0), tension: 0.3, pointRadius: 0, yAxisID: 'y1' }
+                { label: appCore.i18n.t('dashboard.chart_viewers'), borderColor: '#00ffcc', data: Array(15).fill(0), tension: 0.3, pointRadius: 0, yAxisID: 'y' },
+                { label: appCore.i18n.t('dashboard.chart_messages'), borderColor: '#9a22b8', borderDash: [5, 5], data: Array(15).fill(0), tension: 0.3, pointRadius: 0, yAxisID: 'y1' }
             ]
         },
         options: {
