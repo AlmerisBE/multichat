@@ -71,10 +71,8 @@ document.addEventListener('DOMContentLoaded', async () => {
                     const translatedName = appCore.i18n.t(linkKey) !== `[${linkKey}]` ? appCore.i18n.t(linkKey) : item.name;
 
                     if (isAuthorized) {
-                        // Comportement normal
                         card.href = item.path;
                     } else {
-                        // ⚡ 3. Comportement Verrouillé
                         card.href = "#";
                         card.classList.add('locked-card');
 
@@ -90,17 +88,18 @@ document.addEventListener('DOMContentLoaded', async () => {
                         });
                     }
 
-                    let actionBtnText = appCore.i18n.t('home.action_open');
-
-                    // Si verrouillé, on force le texte du bouton
+                    // ⚡ 3. Comportement Verrouillé ou Action Unique
+                    let actionBtnText = "";
                     if (!isAuthorized) {
-                        actionBtnText = "🔒 Débloquer"; // (Vous pourrez ajouter ça à i18n plus tard)
+                        actionBtnText = "🔒 Débloquer";
                     } else {
-                        if (['player-admin', 'platforms'].includes(item.id)) actionBtnText = appCore.i18n.t('home.action_manage');
-                        if (['analytics_sessions', 'analytics_time'].includes(item.id)) actionBtnText = appCore.i18n.t('home.action_reports');
-                        if (['users', 'superadmin'].includes(item.id)) actionBtnText = appCore.i18n.t('home.action_view');
-                        if (['analytics_retention', 'analytics_velocity', 'analytics_conversion'].includes(item.id)) actionBtnText = appCore.i18n.t('home.action_analyze');
-                        if (item.id === 'sessions_manager') actionBtnText = appCore.i18n.t('home.action_manage_data');
+                        // Génération dynamique de la clé (ex: 'home.action_dashboard', 'home.action_player_admin')
+                        const actionKey = `home.action_${item.id.toLowerCase().replace(/-/g, '_')}`;
+
+                        // Si la traduction spécifique existe, on l'utilise. Sinon on tente 'item.actionText' du manifest, sinon fallback 'Ouvrir'.
+                        actionBtnText = appCore.i18n.t(actionKey) !== `[${actionKey}]`
+                            ? appCore.i18n.t(actionKey)
+                            : (item.actionText || appCore.i18n.t('home.action_open'));
                     }
 
                     card.querySelector('.card-title').textContent = `${item.icon} ${translatedName}`;
