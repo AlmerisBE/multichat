@@ -133,11 +133,11 @@ class TwitchPlatform extends BasePlatform {
                 if (clipsRes.data.data) {
                     let gqlRes = null;
                     try {
-                        // ⚡ L'ASTUCE DÉFINITIVE : La requête texte stricte, sans Hash ni champs inventés
+                        // ⚡ L'ASTUCE : On met à jour la syntaxe GraphQL pour correspondre au nouveau schéma de Twitch
                         const gqlPayload = clipsRes.data.data.map(c => ({
                             operationName: "VideoAccessToken_Clip",
                             variables: { slug: c.id },
-                            query: "query VideoAccessToken_Clip($slug: ID!) { clip(slug: $slug) { playbackAccessToken(signatureAlgorithm: PERCENT_100) { signature value } } }"
+                            query: "query VideoAccessToken_Clip($slug: ID!) { clip(slug: $slug) { playbackAccessToken(params: { platform: \"web\", playerBackend: \"mediaplayer\", playerType: \"site\" }) { signature value } } }"
                         }));
 
                         const dynamicDeviceId = require('crypto').randomBytes(16).toString('hex');
@@ -172,7 +172,7 @@ class TwitchPlatform extends BasePlatform {
                             try {
                                 const tokenData = JSON.parse(tk.value);
                                 if (tokenData.clip_uri) {
-                                    // 🟢 Décodage parfait de l'URL VAP
+                                    // 🟢 Décodage URL VAP avec les jetons
                                     const baseUrl = tokenData.clip_uri;
                                     mp4Url = `${baseUrl}?sig=${tk.signature}&token=${encodeURIComponent(tk.value)}`;
                                     fallbackUrl = mp4Url.replace('1080/index.mp4', '720/index.mp4');
