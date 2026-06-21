@@ -133,9 +133,11 @@ class TwitchPlatform extends BasePlatform {
                 if (clipsRes.data.data) {
                     let gqlRes = null;
                     try {
+                        // ⚡ L'ASTUCE DÉFINITIVE : La requête texte stricte, sans Hash ni champs inventés
                         const gqlPayload = clipsRes.data.data.map(c => ({
-                            operationName: "VideoAccessToken_Clip", variables: { slug: c.id },
-                            extensions: { persistedQuery: { version: 1, sha256Hash: "36b89d2507fce29e5ca551df756d27c1cfe079e2609642b4390aa4c35796eb11" } }
+                            operationName: "VideoAccessToken_Clip",
+                            variables: { slug: c.id },
+                            query: "query VideoAccessToken_Clip($slug: ID!) { clip(slug: $slug) { playbackAccessToken(signatureAlgorithm: PERCENT_100) { signature value } } }"
                         }));
 
                         const dynamicDeviceId = require('crypto').randomBytes(16).toString('hex');
@@ -151,7 +153,6 @@ class TwitchPlatform extends BasePlatform {
                             }
                         });
 
-                        // ⚡ DÉTECTION DES ERREURS SILENCIEUSES (Soft-bans)
                         if (gqlRes.data && Array.isArray(gqlRes.data) && gqlRes.data[0]?.errors) {
                             Logger.warn("[TWITCH-DEBUG] Twitch GQL a renvoyé des erreurs internes :", JSON.stringify(gqlRes.data[0].errors));
                         } else {
@@ -171,6 +172,7 @@ class TwitchPlatform extends BasePlatform {
                             try {
                                 const tokenData = JSON.parse(tk.value);
                                 if (tokenData.clip_uri) {
+                                    // 🟢 Décodage parfait de l'URL VAP
                                     const baseUrl = tokenData.clip_uri;
                                     mp4Url = `${baseUrl}?sig=${tk.signature}&token=${encodeURIComponent(tk.value)}`;
                                     fallbackUrl = mp4Url.replace('1080/index.mp4', '720/index.mp4');
@@ -185,9 +187,6 @@ class TwitchPlatform extends BasePlatform {
                             mp4Url = baseUrl;
                             fallbackUrl = baseUrl;
                         }
-
-                        Logger.info(`[TWITCH-DEBUG] Clip ${i} - mp4Url finale: ` + mp4Url);
-                        Logger.info(`[TWITCH-DEBUG] Clip ${i} - duration: ` + c.duration);
 
                         return { type: 'twitch', id: mp4Url, fallback_id: fallbackUrl, duration: c.duration };
                     });
