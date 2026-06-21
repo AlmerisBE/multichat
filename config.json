@@ -29,6 +29,7 @@
     "Player": true,
     "Analytics": true,
     "Overlays": true,
-    "Schedule": true
+    "Schedule": true,
+    "Dashboard": true
   }
 }
