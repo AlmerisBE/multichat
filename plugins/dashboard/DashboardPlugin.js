@@ -5,6 +5,33 @@ const path = require('path');
 const HtmlRenderer = require('../../core/utils/HtmlRenderer');
 
 class DashboardPlugin extends BasePlugin {
+    constructor(context) {
+        super(context);
+        this.stateCache = new Map();
+
+        // 1. Interception de la liste des spectateurs par plateforme (ON GARDE UNIQUEMENT ÇA)
+        this.context.eventBus.on('memberListUpdate', ({ userId, payload }) => {
+            this._initCache(userId);
+            const cache = this.stateCache.get(userId);
+            cache.viewers[payload.platform] = payload.members.map(name => ({
+                name, platform: payload.platform, lastSeen: Date.now()
+            }));
+        });
+    }
+
+    _initCache(userId) {
+        if (!this.stateCache.has(userId)) {
+            this.stateCache.set(userId, { viewers: {} }); // Le tableau 'chat: []' a disparu
+        }
+    }
+
+    // ⚡ À l'ouverture de la page Régie, on envoie le cache accumulé
+    registerSocket(socket, userId) {
+        if (this.stateCache.has(userId)) {
+            socket.emit('dashboard-restore', this.stateCache.get(userId));
+        }
+    }
+
     registerRoutes(router, isAuthenticated, requirePermission) {
         const controller = new DashboardController(this.context);
         router.use('/assets/dashboard', express.static(path.join(__dirname, 'public')));

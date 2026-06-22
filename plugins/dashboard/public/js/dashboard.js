@@ -1,7 +1,7 @@
 document.addEventListener('DOMContentLoaded', async () => {
     await appCore.isReady;
 
-    // --- ⏱️ GESTION DU MINUTEUR LOCAL (Temporaire en attendant la synchro serveur) ---
+    // --- ⏱️ GESTION DU MINUTEUR ---
     let isLive = false;
     let liveSeconds = 0;
     let timerInterval = null;
@@ -29,14 +29,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     // --- 💬 CHAT ---
     const chatList = document.getElementById('dash-chat');
     const chatContainer = document.getElementById('chat-container');
-    let msgCountTick = 0; // Pour le graphique
+    let msgCountTick = 0;
 
-    appCore.socket.on('chat-message', (msg) => {
-        msgCountTick++;
+    function appendChatMessage(msg) {
         const li = document.createElement('li');
-        // ⚡ NOUVEAU : On attache la classe de la plateforme pour le filtre CSS
         li.className = `dash-chat-item ${msg.platform}`;
-
         const color = msg.color || (msg.platform === 'youtube' ? '#FF0000' : '#6441A5');
         const icon = msg.platform === 'youtube' ? 'bi-youtube' : 'bi-twitch';
 
@@ -50,122 +47,126 @@ document.addEventListener('DOMContentLoaded', async () => {
         chatList.appendChild(li);
         if (isAtBottom) chatContainer.scrollTop = chatContainer.scrollHeight;
         if (chatList.children.length > 100) chatList.firstChild.remove();
+    }
+
+    appCore.socket.on('chat-message', (msg) => {
+        msgCountTick++;
+        appendChatMessage(msg);
     });
 
-    // ⚡ NOUVEAU : Logique de Filtrage
+    // Logique de Filtrage
     document.querySelectorAll('.filter-btn').forEach(btn => {
         btn.addEventListener('click', (e) => {
             const plat = e.target.dataset.platform;
             e.target.classList.toggle('active');
-
-            if (e.target.classList.contains('active')) {
-                chatList.classList.remove(`hide-${plat}`);
-            } else {
-                chatList.classList.add(`hide-${plat}`);
-            }
-
-            // Re-scroll en bas pour éviter d'être perdu
+            if (e.target.classList.contains('active')) chatList.classList.remove(`hide-${plat}`);
+            else chatList.classList.add(`hide-${plat}`);
             chatContainer.scrollTop = chatContainer.scrollHeight;
         });
     });
 
-    // ⚡ NOUVEAU : Logique des boutons de cible d'envoi
+    // Cibles et Envoi
     document.querySelectorAll('.dash-target-btn').forEach(btn => {
         btn.addEventListener('click', () => btn.classList.toggle('active'));
     });
 
-    // ⚡ NOUVEAU : Soumission du formulaire d'envoi
     document.getElementById('dash-chat-send-form').addEventListener('submit', async (e) => {
         e.preventDefault();
         const input = document.getElementById('dash-chat-input');
         const text = input.value.trim();
         if (!text) return;
 
-        // Récupération des plateformes actives
         const platforms = Array.from(document.querySelectorAll('.dash-target-btn.active')).map(b => b.dataset.platform);
         if (platforms.length === 0) return appCore.showToast(appCore.i18n.t('dashboard.no_platform'), true);
 
-        input.value = ''; // Vidage du champ
+        input.value = '';
 
-        // Rendu optimiste (Affichage immédiat)
         platforms.forEach(plat => {
-            const li = document.createElement('li');
-            li.className = `dash-chat-item ${plat}`;
-            const icon = plat === 'youtube' ? 'bi-youtube' : 'bi-twitch';
-            const color = '#00ffcc'; // Couleur locale Focal
-
-            // On réutilise la traduction "Focal (Vous)" du module Chat !
-            li.innerHTML = `
-                <i class="bi ${icon}" style="color: ${color}; font-size: 0.8rem; margin-right: 4px;"></i>
-                <span class="dash-chat-author" style="color: ${color};">${appCore.i18n.t('chat.you_label') !== '[chat.you_label]' ? appCore.i18n.t('chat.you_label') : 'Focal (Vous)'}</span>
-                <span style="color: var(--text-pure);">${text}</span>
-            `;
-            chatList.appendChild(li);
-            chatContainer.scrollTop = chatContainer.scrollHeight;
+            appendChatMessage({ platform: plat, author: appCore.i18n.t('chat.you_label') !== '[chat.you_label]' ? appCore.i18n.t('chat.you_label') : 'Focal (Vous)', text: text, color: '#00ffcc' });
         });
 
-        // Appel API transparent
         try {
-            await fetch('/api/chat/send', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ text, platforms })
-            });
-        } catch (err) {
-            appCore.showToast(appCore.i18n.t('global.error'), true);
-        }
+            await fetch('/api/chat/send', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text, platforms }) });
+        } catch (err) { appCore.showToast(appCore.i18n.t('global.error'), true); }
     });
 
     // --- 🔔 ACTIVITÉ ---
     const activityList = document.getElementById('dash-activity');
-    let eventCountTick = 0; // Pour le graphique
+    let eventCountTick = 0;
 
-    appCore.socket.on('new-stream-event', (event) => {
+    function appendActivityEvent(event, isNew = true) {
         if (['live_online', 'live_offline'].includes(event.type)) return;
-        eventCountTick++;
 
         const li = document.createElement('li');
         li.className = 'dash-event-card';
-
         const label = appCore.i18n.t(`activity.type_${event.type}`) || event.type;
         li.innerHTML = `
             <strong style="color: var(--almeris-bright);">${label}</strong><br>
             <span style="font-weight:bold;">${event.username}</span> ${event.detail_text ? `<span style="opacity:0.7; font-size:0.8rem;">— ${event.detail_text}</span>` : ''}
         `;
 
-        activityList.insertBefore(li, activityList.firstChild);
+        if (isNew) activityList.insertBefore(li, activityList.firstChild);
+        else activityList.appendChild(li);
+
         if (activityList.children.length > 50) activityList.lastChild.remove();
+    }
+
+    appCore.socket.on('new-stream-event', (event) => {
+        eventCountTick++;
+        appendActivityEvent(event, true);
+    });
+
+    // ⚡ RESTAURATION : Historique d'Activité depuis SQLite (Natif dans Focal)
+    appCore.socket.on('activity-history', (events) => {
+        activityList.innerHTML = '';
+        events.forEach(ev => appendActivityEvent(ev, false));
     });
 
     // --- 👥 SPECTATEURS ---
     const viewersList = document.getElementById('dash-viewers');
     const viewersCountEl = document.getElementById('viewers-count');
-    let currentViewersCount = 0; // Pour le graphique
+    let currentViewersCount = 0;
 
     appCore.socket.on('stream-metrics-update', (data) => {
         if (data.totalViewers !== undefined) currentViewersCount = data.totalViewers;
     });
 
-    appCore.socket.on('member-list-update', (data) => {
-        viewersCountEl.textContent = data.count || data.viewers?.length || 0;
+    function renderViewers(viewersArray) {
+        viewersCountEl.textContent = viewersArray.length;
         viewersList.innerHTML = '';
-
-        const viewers = data.viewers || data;
-        const sorted = [...viewers].sort((a, b) => (b.lastSeen || 0) - (a.lastSeen || 0));
+        const sorted = [...viewersArray].sort((a, b) => (b.lastSeen || 0) - (a.lastSeen || 0));
 
         sorted.forEach(v => {
             const color = v.platform === 'youtube' ? '#FF0000' : '#6441A5';
-            // ⚡ CORRECTION : On injecte la vraie icône au lieu d'un simple point
             const iconClass = v.platform === 'youtube' ? 'bi-youtube' : 'bi-twitch';
-
             const li = document.createElement('li');
             li.className = 'dash-viewer-card';
             li.innerHTML = `<span>${v.name}</span> <i class="bi ${iconClass}" style="color: ${color}; font-size: 0.85rem;"></i>`;
             viewersList.appendChild(li);
         });
+    }
+
+    appCore.socket.on('member-list-update', (data) => {
+        const viewers = data.viewers || data; // Compatibilité selon source
+        renderViewers(viewers);
     });
 
-    // --- 📈 GRAPHIQUE EN TEMPS RÉEL ---
+    // ⚡ RESTAURATION : Historique Mémoire Spectateurs
+    appCore.socket.on('dashboard-restore', (cache) => {
+        if (cache.viewers) {
+            const allViewers = [];
+            for (const plat in cache.viewers) allViewers.push(...cache.viewers[plat]);
+            renderViewers(allViewers);
+        }
+    });
+
+    // ⚡ RESTAURATION : Historique Chat depuis SQLite
+    appCore.socket.on('chat-history', (messages) => {
+        chatList.innerHTML = '';
+        messages.forEach(msg => appendChatMessage(msg));
+    });
+
+    // --- 📈 GRAPHIQUE EN TEMPS RÉEL (inchangé) ---
     const ctx = document.getElementById('live-chart').getContext('2d');
     const liveChart = new Chart(ctx, {
         type: 'line',
@@ -188,21 +189,14 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
     });
 
-    // Tick toutes les 5 secondes pour mettre à jour le graphique (on multiplie par 12 pour simuler des Msg/Min)
     setInterval(() => {
         if (!isLive) return;
-
         const msgsPerMin = msgCountTick * 12;
-
         liveChart.data.datasets[0].data.shift();
         liveChart.data.datasets[0].data.push(currentViewersCount);
-
         liveChart.data.datasets[1].data.shift();
         liveChart.data.datasets[1].data.push(msgsPerMin);
-
         liveChart.update();
-
-        // Reset des compteurs pour le prochain cycle
         msgCountTick = 0;
         eventCountTick = 0;
     }, 5000);
