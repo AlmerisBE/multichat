@@ -7,7 +7,7 @@ class FocalWatchdog {
     constructor() {
         this.webhookUrl = process.env.DISCORD_WATCHDOG_URL;
         // Utilisez le slug d'un clip Twitch très populaire et permanent pour le test
-        this.testClipSlug = "AwkwardHelplessSalamanderSwiftRage";
+        this.testClipSlug = "GorgeousFunnyNeanderthalBIRB";
     }
 
     start() {
@@ -39,17 +39,31 @@ class FocalWatchdog {
                 }
             });
 
-            const tk = res.data[0]?.data?.clip?.playbackAccessToken;
+            const errors = res.data[0]?.errors;
+            const clipData = res.data[0]?.data?.clip;
 
-            if (!tk || !tk.signature || res.data[0]?.errors) {
-                throw new Error("Jeton introuvable ou erreur GQL détectée. Le schéma Twitch a probablement changé.");
+            // 1. Vraie erreur d'API (Twitch a modifié sa grammaire GQL)
+            if (errors && errors.length > 0) {
+                throw new Error("Erreur de syntaxe GQL rejetée par Twitch : " + JSON.stringify(errors));
+            }
+
+            // 2. Faux positif : Le clip de test a été supprimé par son auteur
+            if (clipData === null) {
+                Logger.warn(`[WATCHDOG] ⚠️ Le clip témoin '${this.testClipSlug}' est introuvable (supprimé ou privé). Veuillez configurer un nouveau slug de clip Twitch valide dans Watchdog.js.`);
+                return; // ⚡ On stoppe ici sans envoyer d'alerte Discord !
+            }
+
+            // 3. Vraie erreur structurelle : Le clip existe, mais le jeton a disparu de la réponse
+            const tk = clipData?.playbackAccessToken;
+            if (!tk || !tk.signature) {
+                throw new Error("Le jeton vidéo (playbackAccessToken) a disparu de la réponse. Le schéma de l'objet Clip a changé.");
             }
 
             Logger.info("[WATCHDOG] 🟢 Test Twitch GQL réussi. L'API est stable.");
 
         } catch (error) {
             Logger.error("[WATCHDOG] 🔴 Test Twitch GQL échoué !", error.message);
-            await this._sendDiscordAlert(`🚨 **ALERTE FOCAL : Échec GQL Twitch !**\nLa sonde automatique a détecté une anomalie lors de la génération des jetons vidéo.\n**Erreur :** \`${error.message}\`\n*Action requise : Vérifier la syntaxe de l'API GraphQL.*`);
+            await this._sendDiscordAlert(`🚨 **ALERTE FOCAL : Échec GQL Twitch !**\nLa sonde automatique a détecté une anomalie critique.\n**Raison :** \`${error.message}\`\n*Action requise : Vérifier la syntaxe de l'API GraphQL.*`);
         }
     }
 
