@@ -1,6 +1,7 @@
 const express = require('express');
 const http = require('http');
 const db = require('./database/DatabaseManager');
+const MigrationRunner = require('./database/MigrationRunner');
 const SocketHandler = require('./sockets/SocketHandler');
 const PlatformManager = require('./platforms/PlatformManager');
 const SessionManager = require('./auth/SessionManager');
@@ -30,7 +31,9 @@ class FocalApp {
     async start() {
         Logger.info("[FocalApp] 🚀 Séquence d'amorçage initiée...");
         // On exige que la base de données soit migrée et à jour AVANT de lancer les managers
-        await db._runMigrations();
+        const migrator = new MigrationRunner(db);
+        await migrator.run();
+        
         this._initializeManagers();
         this._setupMiddlewares();
         this._setupRoutes();
