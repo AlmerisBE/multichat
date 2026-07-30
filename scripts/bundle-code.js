@@ -8,7 +8,7 @@ const ROOT_DIR = path.join(__dirname, '../');
 // Liste des dossiers et fichiers à ignorer absolument pour éviter de polluer le fichier
 const EXCLUDE_DIRS = ['node_modules', '.git', 'data', 'scripts', 'coverage'];
 const EXCLUDE_FILES = ['app_snapshot.txt', 'package-lock.json', '.env'];
-const ALLOWED_EXTENSIONS = ['.js', '.json', '.html', '.css'];
+const ALLOWED_EXTENSIONS = ['.js', '.json', '.html', '.css', '.yml'];
 
 let totalFilesBundled = 0;
 
