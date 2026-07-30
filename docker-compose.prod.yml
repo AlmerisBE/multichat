@@ -12,3 +12,9 @@ services:
       - /volume1/docker/multichat/prod/data:/usr/src/app/data
       - /volume1/docker/multichat/prod/config.json:/usr/src/app/config.json
     restart: always
+  redis:
+    image: redis:alpine
+    container_name: focal-redis-prod
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
