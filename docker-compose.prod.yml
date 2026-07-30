@@ -1,20 +1,29 @@
 version: '3.8'
 
 services:
-  multichat-prod:
+  multichat-dev:
     build: .
     container_name: multichat-prod
     ports:
-      - "3034:3000" # Le port 3034 du NAS redirige vers le port 3000 du conteneur
+      - "3034:3000"
     env_file:
       - .env
     volumes:
       - /volume1/docker/multichat/prod/data:/usr/src/app/data
       - /volume1/docker/multichat/prod/config.json:/usr/src/app/config.json
     restart: always
+    # ⚡ Garantit que Redis démarre avant Node.js
+    depends_on:
+      - redis
+
   redis:
     image: redis:alpine
     container_name: focal-redis-prod
     restart: unless-stopped
     ports:
       - "6379:6379"
+    # ⚡ Persistance des données sur le NAS Synology
+    volumes:
+      - /volume1/docker/multichat/prod/redis-data:/data
+    # ⚡ Force Redis à écrire les changements sur le disque (AOF)
+    command: redis-server --appendonly yes
