@@ -9,7 +9,7 @@ data/*
 redis-data/*
 # Sauf le fichier .gitkeep pour que Git crée le dossier vide chez les autres
 !data/.gitkeep
-redis-data/.gitkeep
+!redis-data/.gitkeep
 
 app_snapshot.txt
 coverage/
