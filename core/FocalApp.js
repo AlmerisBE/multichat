@@ -126,7 +126,11 @@ class FocalApp {
                 this.platforms.destroyUserSession(id);
                 this.moduleManager.onUserInactive(id);
                 this.pluginManager.onUserInactive(id);
-            })
+            }),
+            async (widgetKey) => {
+                const user = await db.get(`SELECT id FROM users WHERE widget_key = ?`, [widgetKey]);
+                return user ? user.id : null;
+            }
         );
 
         // Connexion des WebSockets aux plugins

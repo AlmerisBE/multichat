@@ -1,29 +1,27 @@
 const { Server } = require('socket.io');
 const Logger = require('../utils/Logger');
-const db = require('../database/DatabaseManager'); // ⚡ Importation de la BDD
 
 class SocketHandler {
     constructor(httpServer) {
         this.io = new Server(httpServer, {
-            cors: { origin: "*", methods: ["GET", "POST"] } // ⚡ Sécurité assouplie pour les navigateurs embarqués (OBS)
+            cors: { origin: "*", methods: ["GET", "POST"] }
         });
     }
 
-    init(sessionMiddleware, currentOnAirState, getRecentActivity, onToggleRequested, onUserActive, onUserInactive) {
+    init(sessionMiddleware, currentOnAirState, getRecentActivity, onToggleRequested, onUserActive, onUserInactive, validateWidgetKey) {
         this.io.use((socket, next) => {
             sessionMiddleware(socket.request, {}, next);
         });
 
         this.io.on('connection', async (socket) => {
             let userId = socket.request.session?.userId;
-            const widgetKey = socket.handshake.query.widgetKey; // ⚡ Récupération de la clé passée dans l'URL
+            const widgetKey = socket.handshake.query.widgetKey; 
             let isWidget = false;
 
-            // ⚡ AUTHENTIFICATION WIDGET OBS (Sans cookie de session)
-            if (!userId && widgetKey) {
-                const user = await db.get(`SELECT id FROM users WHERE widget_key = ?`, [widgetKey]);
-                if (user) {
-                    userId = user.id;
+            if (!userId && widgetKey && validateWidgetKey) {
+                const authenticatedUserId = await validateWidgetKey(widgetKey);
+                if (authenticatedUserId) {
+                    userId = authenticatedUserId;
                     isWidget = true;
                 }
             }
@@ -36,14 +34,11 @@ class SocketHandler {
             const userRoom = `user_room_${userId}`;
             socket.join(userRoom);
 
-            // 🧠 SÉPARATION DES LOGIQUES : Les widgets OBS n'ont besoin que d'écouter, pas de déclencher la machine
             if (isWidget) {
                 Logger.info(`[SocketManager] 🖥️ Widget OBS connecté (User ${userId})`);
                 socket.on('disconnect', () => Logger.info(`[SocketManager] 🖥️ Widget OBS déconnecté (User ${userId})`));
-                return; // ⚡ Fin de l'exécution pour le widget
+                return; 
             }
-
-            // --- LOGIQUE EXISTANTE POUR L'INTERFACE WEB (Console) ---
 
             const webSockets = await this._getWebSocketsInRoom(userRoom);
             if (webSockets.length === 1) onUserActive(userId);
@@ -70,10 +65,6 @@ class SocketHandler {
         });
     }
 
-    /**
-     * Filtre utilitaire pour compter uniquement les vrais navigateurs web (et ignorer les widgets)
-     * @private
-     */
     async _getWebSocketsInRoom(roomName) {
         const allSockets = await this.io.in(roomName).fetchSockets();
         return allSockets.filter(s => !s.handshake.query.widgetKey);
