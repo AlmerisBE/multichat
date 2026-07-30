@@ -1,5 +1,4 @@
 const WebSocket = require('ws');
-const axios = require('axios');
 const Logger = require('../../../core/utils/Logger');
 
 class TwitchEventSubManager {
@@ -9,6 +8,45 @@ class TwitchEventSubManager {
         this.config = null;
         this.onStreamEvent = null;
         this.onRollback = null;
+
+        this.eventHandlers = {
+            'stream.online': (event) => {
+                Logger.info("🔴 [TWITCH-EVENTSUB] Flux matériel détecté EN LIGNE !");
+                return { type: 'live_online', detail_text: "Début de la diffusion en direct !" };
+            },
+            
+            'stream.offline': (event) => {
+                Logger.info("⚫ [TWITCH-EVENTSUB] Flux matériel détecté HORS LIGNE.");
+                return { type: 'live_offline', detail_text: "Fin de la diffusion en direct." };
+            },
+            
+            'channel.channel_points_custom_reward_redemption.add': (event) => {
+                return { type: 'redeem', detail_text: `Récompense : ${event.reward.title}` };
+            },
+            
+            'channel.subscribe': (event) => {
+                const tier = event.tier === 'Prime' ? 'Prime' : `Tier ${event.tier / 1000}`;
+                return { 
+                    type: 'sub', 
+                    detail_text: event.is_gift ? `A reçu un abonnement (${tier}) !` : `Nouvel abonnement (${tier}) !` 
+                };
+            },
+            
+            'channel.subscription.gift': (event) => {
+                const totalGifts = event.total || 1;
+                return { 
+                    type: 'sub', 
+                    detail_text: totalGifts > 1 ? `A offert ${totalGifts} abonnements à la communauté !` : `A offert un abonnement à un spectateur !` 
+                };
+            },
+            
+            'channel.cheer': (event) => {
+                return { 
+                    type: 'cheer', 
+                    detail_text: `A envoyé ${event.bits} Bits ! ${event.message ? `"${event.message}"` : ''}` 
+                };
+            }
+        };
     }
 
     /**
@@ -62,7 +100,7 @@ class TwitchEventSubManager {
         this.ws.on('close', (code) => {
             Logger.info(`[TWITCH-EVENTSUB] Déconnecté de Twitch (Code: ${code}). Tentative de reconnexion dans 15 secondes...`);
             if (this.ws) {
-                setTimeout(() => this.connect(this.config, this.onStreamEvent, this.onRollback), 15000);
+                setTimeout(() => this.connect(this.userId, this.config, this.onStreamEvent, this.onRollback), 15000);
             }
         });
 
@@ -72,13 +110,13 @@ class TwitchEventSubManager {
     }
 
     /**
-     * Interprète la nature du message WebSocket envoyé par Twitch (Welcome, Notification, Keepalive...)
+     * Interprète la nature du message WebSocket envoyé par Twitch
      * @private
      */
     async _handleIncomingMessage(message) {
         const messageType = message.metadata.message_type;
 
-        // Cas A : Validation de session par Twitch -> Inscription aux abonnements thématiques
+        // Cas A : Validation de session par Twitch -> Inscription aux abonnements
         if (messageType === 'session_welcome') {
             const sessionId = message.payload.session.id;
             Logger.info(`[TWITCH-EVENTSUB] Session validée. ID: ${sessionId}`);
@@ -95,59 +133,29 @@ class TwitchEventSubManager {
                     await this._subscribeToEvent(sessionId, userId, 'channel.cheer', '1');
                 }, 500);
             }
+            return;
         }
 
-        // Cas B : Routage des alertes de flux interceptées en direct
+        // Cas B : Routage dynamique des alertes (Principe OCP Respecté)
         if (messageType === 'notification') {
             const event = message.payload.event;
             const subscriptionType = message.metadata.subscription_type;
             
-            let payloadEvent = {
-                platform: 'twitch',
-                username: event.user_name || event.user_login || 'Système',
-                timestamp: Date.now()
-            };
+            const handler = this.eventHandlers[subscriptionType];
 
-            switch (subscriptionType) {
-                case 'stream.online':
-                    Logger.info("🔴 [TWITCH-EVENTSUB] Flux matériel détecté EN LIGNE !");
-                    payloadEvent.type = 'live_online';
-                    payloadEvent.detail_text = "Début de la diffusion en direct !";
-                    if (this.onStreamEvent) this.onStreamEvent(payloadEvent);
-                    break;
-
-                case 'stream.offline':
-                    Logger.info("⚫ [TWITCH-EVENTSUB] Flux matériel détecté HORS LIGNE.");
-                    payloadEvent.type = 'live_offline';
-                    payloadEvent.detail_text = "Fin de la diffusion en direct.";
-                    if (this.onStreamEvent) this.onStreamEvent(payloadEvent);
-                    break;
-
-                case 'channel.channel_points_custom_reward_redemption.add':
-                    payloadEvent.type = 'redeem'; 
-                    payloadEvent.detail_text = `Récompense : ${event.reward.title}`;
-                    if (this.onStreamEvent) this.onStreamEvent(payloadEvent);
-                    break;
-
-                case 'channel.subscribe':
-                    payloadEvent.type = 'sub'; 
-                    const tier = event.tier === 'Prime' ? 'Prime' : `Tier ${event.tier / 1000}`;
-                    payloadEvent.detail_text = event.is_gift ? `A reçu un abonnement (${tier}) !` : `Nouvel abonnement (${tier}) !`;
-                    if (this.onStreamEvent) this.onStreamEvent(payloadEvent);
-                    break;
-
-                case 'channel.subscription.gift':
-                    payloadEvent.type = 'sub'; 
-                    const totalGifts = event.total || 1;
-                    payloadEvent.detail_text = totalGifts > 1 ? `A offert ${totalGifts} abonnements à la communauté !` : `A offert un abonnement à un spectateur !`;
-                    if (this.onStreamEvent) this.onStreamEvent(payloadEvent);
-                    break;
-
-                case 'channel.cheer':
-                    payloadEvent.type = 'cheer'; 
-                    payloadEvent.detail_text = `A envoyé ${event.bits} Bits ! ${event.message ? `"${event.message}"` : ''}`;
-                    if (this.onStreamEvent) this.onStreamEvent(payloadEvent);
-                    break;
+            if (handler) {
+                const partialPayload = handler(event);
+                
+                if (this.onStreamEvent && partialPayload) {
+                    this.onStreamEvent({
+                        platform: 'twitch',
+                        username: event.user_name || event.user_login || 'Système',
+                        timestamp: Date.now(),
+                        ...partialPayload
+                    });
+                }
+            } else {
+                Logger.warn(`[TWITCH-EVENTSUB] Événement ignoré ou non géré : ${subscriptionType}`);
             }
         }
     }
