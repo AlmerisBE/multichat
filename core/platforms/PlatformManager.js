@@ -90,6 +90,10 @@ class PlatformManager {
             instance.destroy(); // ⚡ Destruction mémoire via BasePlatform
         }
         this.userPlatforms.delete(userId);
+        
+        // Purge totale du canal de communication de cet utilisateur
+        this.context.eventBus.clearUser(userId);
+        
         Logger.info(`[PlatformManager] ✅ Session de l'utilisateur ${userId} libérée de la RAM.`);
     }
 }
