@@ -60,13 +60,6 @@ class UsersController {
             res.json({ success: true, message: "Le rôle de l'utilisateur a été mis à jour." });
         } catch (e) { res.status(400).json({ error: e.message }); }
     }
-
-    async getUserStats(req, res) {
-        try {
-            const data = await this.adminUserRepo.getUserDetailsStats(req.params.id);
-            res.json(data);
-        } catch (e) { res.status(500).json({ error: e.message }); }
-    }
 }
 
 module.exports = UsersController;

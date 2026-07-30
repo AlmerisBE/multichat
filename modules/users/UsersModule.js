@@ -24,7 +24,6 @@ class UsersModule {
         router.put('/api/users/:id/role', isAuthenticated, requirePermission('*'), express.json(), (req, res) => controller.updateUserRole(req, res));
 
         router.get('/user-details/:id', isAuthenticated, requirePermission('view_users'), HtmlRenderer.generate(path.join(__dirname, 'public/user-details.html')));
-        router.get('/api/users/:id/stats', isAuthenticated, requirePermission('view_users'), (req, res) => controller.getUserStats(req, res));
     }
 
     getManifest() {

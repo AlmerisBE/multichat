@@ -12,6 +12,25 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     try {
         const res = await fetch(`/api/users/${userId}/stats`);
+        
+        if (res.status === 404) {
+            document.querySelector('.kpi-grid').style.display = 'none';
+            const hubGrids = document.querySelectorAll('.hub-grid');
+            hubGrids.forEach(grid => grid.style.display = 'none'); // Masque les graphiques
+            
+            // Affiche un message propre
+            const wrapper = document.querySelector('.content-wrapper');
+            const fallbackDiv = document.createElement('div');
+            fallbackDiv.className = 'hub-card';
+            fallbackDiv.style.cssText = 'text-align: center; padding: 50px; margin-top: 20px; color: var(--text-muted);';
+            fallbackDiv.innerHTML = `
+                <i class="bi bi-plugin" style="font-size: 3rem; margin-bottom: 15px; display: block; color: var(--almeris-bright);"></i>
+                Les statistiques avancées sont indisponibles, car le module optionnel "Analytics" est désactivé sur cette instance.
+            `;
+            wrapper.appendChild(fallbackDiv);
+            return; // On stoppe l'exécution ici
+        }
+
         if (!res.ok) throw new Error(t('global.error'));
         const data = await res.json();
 

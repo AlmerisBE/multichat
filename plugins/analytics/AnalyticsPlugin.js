@@ -43,6 +43,7 @@ class AnalyticsPlugin extends BasePlugin {
         router.get('/api/analytics/global', isAuthenticated, requirePermission('view_analytics'), (req, res) => controller.getGlobalStats(req, res));
         router.get('/api/analytics/bots', isAuthenticated, requirePermission('view_analytics'), (req, res) => controller.getBots(req, res));
         router.put('/api/analytics/bots', isAuthenticated, requirePermission('view_analytics'), express.json(), (req, res) => controller.updateBots(req, res));
+        router.get('/api/users/:id/stats', isAuthenticated, requirePermission('view_users'), (req, res) => controller.getUserStats(req, res));
     }
 
     /**
