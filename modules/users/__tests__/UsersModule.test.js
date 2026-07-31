@@ -9,6 +9,12 @@ jest.mock('../classes/UsersController', () => {
     }));
 });
 
+jest.mock('../../../core/utils/Logger', () => ({
+    info: jest.fn(),
+    warn: jest.fn(),
+    error: jest.fn()
+}));
+
 describe('UsersModule', () => {
     let module;
     let router;

@@ -6,7 +6,8 @@ describe('ActivityController', () => {
 
         const res = {
             status: jest.fn().mockReturnThis(),
-            send: jest.fn()
+            send: jest.fn(),
+            locals: {}
         };
         controller.renderActivityPage({}, res);
         expect(res.send).toHaveBeenCalled();
