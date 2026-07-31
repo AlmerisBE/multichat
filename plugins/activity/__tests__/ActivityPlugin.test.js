@@ -6,6 +6,9 @@ const express = require('express');
 
 jest.mock('../classes/ActivityController');
 jest.mock('../classes/ActivityDispatcher');
+jest.mock('../classes/ActivityRepository');
+
+const ActivityRepository = require('../classes/ActivityRepository');
 
 // On mocke `express.static` proprement
 jest.mock('express', () => {
@@ -21,11 +24,10 @@ describe('ActivityPlugin', () => {
     beforeEach(() => {
         mockContext = {
             eventBus: new EventBus(),
-            db: {
-                getRecentEvents: jest.fn().mockResolvedValue([{ type: 'sub' }])
-            }
+            db: {}
         };
 
+        ActivityRepository.mockClear();
         ActivityController.mockClear();
         ActivityDispatcher.mockClear();
         express.static.mockClear();
@@ -43,11 +45,14 @@ describe('ActivityPlugin', () => {
 
     it('devrait envoyer l\'historique d\'activité lors de la connexion d\'un client', async () => {
         const mockSocket = { emit: jest.fn() };
+        const repoMock = ActivityRepository.mock.instances[0];
+        repoMock.getRecentEvents.mockResolvedValue([{ type: 'sub' }]);
+
         await plugin.registerSocket(mockSocket, 42);
 
         await new Promise(process.nextTick);
 
-        expect(mockContext.db.getRecentEvents).toHaveBeenCalledWith(42, 50);
+        expect(repoMock.getRecentEvents).toHaveBeenCalledWith(42, 50);
         expect(mockSocket.emit).toHaveBeenCalledWith('activity-history', [{ type: 'sub' }]);
     });
 

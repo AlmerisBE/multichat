@@ -6,6 +6,18 @@ jest.mock('../../../core/utils/Logger', () => ({
     info: jest.fn(), warn: jest.fn(), error: jest.fn()
 }));
 
+const mockRepoInstance = {
+    getPlayerConfigsByUser: jest.fn(),
+    createPlayerConfig: jest.fn(),
+    deletePlayerConfig: jest.fn(),
+    getPlayerConfigByUuid: jest.fn()
+};
+
+const PlayerRepository = require('../classes/PlayerRepository');
+jest.mock('../classes/PlayerRepository', () => {
+    return jest.fn(() => mockRepoInstance);
+});
+
 describe('PlayerPlugin - Gestion de la Régie et des Médias', () => {
     let app;
     let mockContext;
@@ -16,12 +28,7 @@ describe('PlayerPlugin - Gestion de la Régie et des Médias', () => {
         jest.clearAllMocks();
 
         mockContext = {
-            db: {
-                getPlayerConfigsByUser: jest.fn(),
-                createPlayerConfig: jest.fn(),
-                deletePlayerConfig: jest.fn(),
-                getPlayerConfigByUuid: jest.fn()
-            },
+            db: {},
             platforms: {
                 initializeUserSession: jest.fn().mockResolvedValue(true),
                 getPlatformInstance: jest.fn(),
@@ -56,30 +63,38 @@ describe('PlayerPlugin - Gestion de la Régie et des Médias', () => {
     });
 
     describe('API CRUD - Gestion des Configurations', () => {
+        beforeEach(() => {
+            jest.clearAllMocks();
+        });
+
         it('GET /api/players devrait lister les configurations', async () => {
             const mockConfigs = [{ id: 1, name: 'Scene BRB' }];
-            mockContext.db.getPlayerConfigsByUser.mockResolvedValue(mockConfigs);
+            mockRepoInstance.getPlayerConfigsByUser.mockResolvedValue(mockConfigs);
             const res = await request(app).get('/api/players');
             expect(res.status).toBe(200);
             expect(res.body).toEqual(mockConfigs);
         });
 
         it('POST /api/players devrait créer une config', async () => {
-            mockContext.db.createPlayerConfig.mockResolvedValue({ id: 2, uuid: 'fake-uuid' });
+            mockRepoInstance.createPlayerConfig.mockResolvedValue({ id: 2, uuid: 'fake-uuid' });
             const res = await request(app).post('/api/players').send({ name: 'Intro' });
             expect(res.status).toBe(200);
         });
 
         it('DELETE /api/players/:id devrait supprimer une config', async () => {
-            mockContext.db.deletePlayerConfig.mockResolvedValue(true);
+            mockRepoInstance.deletePlayerConfig.mockResolvedValue(true);
             const res = await request(app).delete('/api/players/10');
             expect(res.status).toBe(200);
         });
     });
 
     describe('API Widget - Extraction Médias et Tracking', () => {
+        beforeEach(() => {
+            jest.clearAllMocks();
+        });
+
         it('devrait extraire les médias (Twitch et YouTube)', async () => {
-            mockContext.db.getPlayerConfigByUuid.mockResolvedValue({ user_id: testUserId });
+            mockRepoInstance.getPlayerConfigByUuid.mockResolvedValue({ user_id: testUserId });
             const res = await request(app).get('/api/widget/media/fake-uuid');
             expect(res.status).toBe(200);
             expect(res.body.twitchClips.length).toBe(1);
@@ -87,41 +102,41 @@ describe('PlayerPlugin - Gestion de la Régie et des Médias', () => {
         });
 
         it('devrait renvoyer 404 si config introuvable (media)', async () => {
-            mockContext.db.getPlayerConfigByUuid.mockResolvedValue(null);
+            mockRepoInstance.getPlayerConfigByUuid.mockResolvedValue(null);
             const res = await request(app).get('/api/widget/media/fake-uuid');
             expect(res.status).toBe(404);
         });
 
         it('devrait traquer la lecture d\'un média via le dispatcher', async () => {
-            mockContext.db.getPlayerConfigByUuid.mockResolvedValue({ user_id: testUserId });
+            mockRepoInstance.getPlayerConfigByUuid.mockResolvedValue({ user_id: testUserId });
             const res = await request(app).post('/api/widget/track/fake-uuid').send({ platform: 'twitch' });
             expect(res.status).toBe(200);
             expect(mockContext.eventBus.emit).toHaveBeenCalledWith('mediaPlayed', { userId: testUserId, platform: 'twitch' });
         });
 
         it('devrait renvoyer 404 si config introuvable (track)', async () => {
-            mockContext.db.getPlayerConfigByUuid.mockResolvedValue(null);
+            mockRepoInstance.getPlayerConfigByUuid.mockResolvedValue(null);
             const res = await request(app).post('/api/widget/track/fake-uuid');
             expect(res.status).toBe(404);
         });
 
         it('devrait gérer les erreurs 500 sur tous les endpoints', async () => {
-            mockContext.db.getPlayerConfigByUuid.mockRejectedValue(new Error('DB Crash'));
+            mockRepoInstance.getPlayerConfigByUuid.mockRejectedValue(new Error('DB Crash'));
             const res1 = await request(app).get('/api/widget/media/fake-uuid');
             expect(res1.status).toBe(500);
 
             const res2 = await request(app).post('/api/widget/track/fake-uuid');
             expect(res2.status).toBe(500);
 
-            mockContext.db.getPlayerConfigsByUser.mockRejectedValue(new Error('DB Crash'));
+            mockRepoInstance.getPlayerConfigsByUser.mockRejectedValue(new Error('DB Crash'));
             const res3 = await request(app).get('/api/players');
             expect(res3.status).toBe(500);
 
-            mockContext.db.createPlayerConfig.mockRejectedValue(new Error('DB Crash'));
+            mockRepoInstance.createPlayerConfig.mockRejectedValue(new Error('DB Crash'));
             const res4 = await request(app).post('/api/players').send({});
             expect(res4.status).toBe(500);
 
-            mockContext.db.deletePlayerConfig.mockRejectedValue(new Error('DB Crash'));
+            mockRepoInstance.deletePlayerConfig.mockRejectedValue(new Error('DB Crash'));
             const res5 = await request(app).delete('/api/players/1');
             expect(res5.status).toBe(500);
         });
@@ -139,7 +154,7 @@ describe('PlayerPlugin - Gestion de la Régie et des Médias', () => {
             let res = await request(app).get('/player-admin');
             expect(res.status).toBe(200);
 
-            mockContext.db.getPlayerConfigByUuid.mockResolvedValue(true);
+            mockRepoInstance.getPlayerConfigByUuid.mockResolvedValue(true);
             res = await request(app).get('/widget/player/fake');
             expect(res.status).toBe(200);
         });

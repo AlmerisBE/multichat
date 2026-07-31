@@ -5,7 +5,7 @@ const http = require('http');
 const Logger = require('../utils/Logger');
 
 jest.mock('express', () => {
-    const mockApp = { use: jest.fn() };
+    const mockApp = { use: jest.fn(), set: jest.fn() };
     const expressMock = jest.fn(() => mockApp);
     expressMock.json = jest.fn(() => 'json_middleware');
     expressMock.urlencoded = jest.fn(() => 'urlencoded_middleware');
@@ -19,6 +19,9 @@ jest.mock('http', () => ({
 jest.mock('../database/DatabaseManager', () => ({
     _runMigrations: jest.fn().mockResolvedValue()
 }));
+jest.mock('../database/MigrationRunner', () => jest.fn().mockImplementation(() => ({
+    run: jest.fn().mockResolvedValue()
+})));
 jest.mock('../sockets/SocketHandler', () => jest.fn().mockImplementation(() => ({ init: jest.fn(), io: { on: jest.fn() } })));
 jest.mock('../platforms/PlatformManager', () => jest.fn().mockImplementation(() => ({ loadModules: jest.fn().mockResolvedValue() })));
 jest.mock('../auth/SessionManager', () => jest.fn().mockImplementation(() => ({ createMiddleware: jest.fn(() => 'session_middleware') })));
@@ -28,6 +31,9 @@ jest.mock('../plugins/PluginManager', () => jest.fn());
 jest.mock('../modules/ModuleManager', () => jest.fn());
 jest.mock('../events/EventBus', () => jest.fn());
 jest.mock('../utils/Logger', () => ({ info: jest.fn(), error: jest.fn() }));
+jest.mock('../../plugins/activity/classes/ActivityRepository', () => jest.fn().mockImplementation(() => ({
+    getRecentEvents: jest.fn().mockResolvedValue([])
+})));
 
 describe('FocalApp', () => {
     let app;
@@ -47,7 +53,8 @@ describe('FocalApp', () => {
     it('devrait démarrer l\'application correctement', async () => {
         await app.start();
 
-        expect(db._runMigrations).toHaveBeenCalled();
+        const MigrationRunner = require('../database/MigrationRunner');
+        expect(MigrationRunner).toHaveBeenCalled();
         expect(app.expressApp.use).toHaveBeenCalledWith('json_middleware');
         expect(app.expressApp.use).toHaveBeenCalledWith('urlencoded_middleware');
         expect(app.expressApp.use).toHaveBeenCalledWith('session_middleware');

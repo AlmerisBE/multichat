@@ -32,7 +32,9 @@ describe('PlatformManager', () => {
     let config;
 
     beforeEach(() => {
-        context = {};
+        context = { 
+          eventBus: { clearUser: jest.fn(), on: jest.fn(), off: jest.fn() } 
+        };
         config = {
             platforms: {
                 mock_platform: { enabled: true },

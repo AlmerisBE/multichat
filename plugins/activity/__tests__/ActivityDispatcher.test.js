@@ -1,5 +1,10 @@
 const ActivityDispatcher = require('../classes/ActivityDispatcher');
 
+const mockActivityRepo = {
+    logStreamEvent: jest.fn().mockResolvedValue(1)
+};
+jest.mock('../classes/ActivityRepository', () => jest.fn(() => mockActivityRepo));
+
 describe('ActivityDispatcher', () => {
     let dispatcher;
     let mockContext;
@@ -7,7 +12,7 @@ describe('ActivityDispatcher', () => {
     beforeEach(() => {
         mockContext = {
             db: { 
-                logStreamEvent: jest.fn().mockResolvedValue(true)
+                run: jest.fn().mockResolvedValue({ lastID: 42 }) 
             },
             sockets: { broadcastEvent: jest.fn() },
             onAirManager: { toggleState: jest.fn() }
@@ -19,7 +24,7 @@ describe('ActivityDispatcher', () => {
         const ev = { platform: 'twitch', type: 'sub', username: 'Bob' };
         await dispatcher.handleEvent(1, ev);
 
-        expect(mockContext.db.logStreamEvent).toHaveBeenCalledWith(1, ev);
+        expect(mockActivityRepo.logStreamEvent).toHaveBeenCalledWith(1, ev);
         expect(mockContext.sockets.broadcastEvent).toHaveBeenCalledWith(1, ev);
         expect(mockContext.onAirManager.toggleState).not.toHaveBeenCalled();
     });
@@ -29,7 +34,7 @@ describe('ActivityDispatcher', () => {
         await dispatcher.handleEvent(2, ev);
 
         expect(mockContext.onAirManager.toggleState).toHaveBeenCalledWith(2, true);
-        expect(mockContext.db.logStreamEvent).toHaveBeenCalledWith(2, ev);
+        expect(mockActivityRepo.logStreamEvent).toHaveBeenCalledWith(2, ev);
         expect(mockContext.sockets.broadcastEvent).toHaveBeenCalledWith(2, ev);
     });
 
@@ -38,7 +43,7 @@ describe('ActivityDispatcher', () => {
         await dispatcher.handleEvent(3, ev);
 
         expect(mockContext.onAirManager.toggleState).toHaveBeenCalledWith(3, false);
-        expect(mockContext.db.logStreamEvent).toHaveBeenCalledWith(3, ev);
+        expect(mockActivityRepo.logStreamEvent).toHaveBeenCalledWith(3, ev);
         expect(mockContext.sockets.broadcastEvent).toHaveBeenCalledWith(3, ev);
     });
 });

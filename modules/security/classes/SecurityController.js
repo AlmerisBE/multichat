@@ -49,7 +49,7 @@ class SecurityController {
                 await this.userRepo.updateTOTP(req.session.userId, user.totp_secret, 1);
                 res.json({ success: true });
             } else {
-                options.status(400).json({ error: "Code invalide. Vérifiez l'heure de votre téléphone." });
+                res.status(400).json({ error: "Code invalide. Vérifiez l'heure de votre téléphone." });
             }
         } catch (e) { res.status(500).json({ error: e.message }); }
     }

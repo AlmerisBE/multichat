@@ -8,10 +8,8 @@ describe('SuperAdminController - Matrice RBAC', () => {
     beforeEach(() => {
         mockContext = {
             db: {
-                db: {
-                    all: jest.fn((query, params, cb) => cb(null, [{ id: 1, name: 'admin', permissions: '["view_users"]' }])),
-                    run: jest.fn((query, params, cb) => cb(null))
-                }
+                all: jest.fn().mockResolvedValue([{ id: 1, name: 'admin', permissions: '["view_users"]' }]),
+                run: jest.fn().mockResolvedValue()
             }
         };
 
@@ -31,10 +29,9 @@ describe('SuperAdminController - Matrice RBAC', () => {
 
         await controller.updateRolePermissions(req, res);
 
-        expect(mockContext.db.db.run).toHaveBeenCalledWith(
+        expect(mockContext.db.run).toHaveBeenCalledWith(
             expect.stringContaining('UPDATE roles SET permissions'),
-            ['["ban_users"]', 2],
-            expect.any(Function)
+            ['["ban_users"]', 2]
         );
         expect(res.json).toHaveBeenCalledWith({ success: true });
     });
@@ -45,7 +42,7 @@ describe('SuperAdminController - Matrice RBAC', () => {
 
         await controller.updateRolePermissions(req, res);
         expect(res.status).toHaveBeenCalledWith(403);
-        expect(mockContext.db.db.run).not.toHaveBeenCalled();
+        expect(mockContext.db.run).not.toHaveBeenCalled();
     });
 
     it('devrait rejeter un format de permissions invalide', async () => {
@@ -57,13 +54,13 @@ describe('SuperAdminController - Matrice RBAC', () => {
     });
 
     it('devrait gérer les exceptions internes (Erreur 500)', async () => {
-        mockContext.db.db.all = jest.fn((q, p, cb) => cb(new Error('DB Error')));
+        mockContext.db.all.mockRejectedValue(new Error('DB Error'));
         await controller.getRoles(req, res);
         expect(res.status).toHaveBeenCalledWith(500);
 
         req.params.id = 2;
         req.body.permissions = ['*'];
-        mockContext.db.db.run = jest.fn((q, p, cb) => cb(new Error('DB Error')));
+        mockContext.db.run.mockRejectedValue(new Error('DB Error'));
         await controller.updateRolePermissions(req, res);
         expect(res.status).toHaveBeenCalledWith(500);
     });

@@ -51,7 +51,7 @@ describe('SocketHandler - Gestion des communications temps réel', () => {
 
     describe('Initialisation et Middleware', () => {
         it('devrait instancier le serveur Socket.io', () => {
-            expect(Server).toHaveBeenCalledWith(mockHttpServer);
+            expect(Server).toHaveBeenCalledWith(mockHttpServer, { cors: { origin: '*', methods: ['GET', 'POST'] } });
             expect(socketHandler.io).toBeDefined();
         });
 
@@ -80,8 +80,14 @@ describe('SocketHandler - Gestion des communications temps réel', () => {
         beforeEach(() => {
             // Création d'un faux socket client
             mockSocket = {
-                request: { session: { userId: 42 } },
+                request: { 
+                    session: { userId: 42 } // ou undefined selon le test
+                },
+                handshake: { 
+                    query: {} // Tu peux y injecter { widgetKey: 'fake-key' } dans les tests spécifiques
+                },
                 join: jest.fn(),
+                leave: jest.fn(),
                 emit: jest.fn(),
                 on: jest.fn(),
                 disconnect: jest.fn()
@@ -100,7 +106,7 @@ describe('SocketHandler - Gestion des communications temps réel', () => {
         });
 
         it('devrait rejeter et déconnecter un socket sans session valide', async () => {
-            const badSocket = { request: {}, disconnect: jest.fn() }; // Pas de session !
+            const badSocket = { request: {}, handshake: { query: {} }, disconnect: jest.fn() }; // Pas de session !
             const connectionHandler = socketHandler.io.on.mock.calls.find(call => call[0] === 'connection')[1];
 
             await connectionHandler(badSocket);

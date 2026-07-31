@@ -10,6 +10,20 @@ jest.mock('../../../utils/Mailer', () => ({
     sendPasswordReset: jest.fn()
 }));
 
+const mockAuthServiceInstance = {
+    registerNewUser: jest.fn(),
+    verifyEmailToken: jest.fn(),
+    authenticateUser: jest.fn(),
+    verifyTotp: jest.fn(),
+    processForgotPassword: jest.fn(),
+    processResetPassword: jest.fn(),
+    getUserPermissions: jest.fn()
+};
+
+jest.mock('../AuthService', () => {
+    return jest.fn(() => mockAuthServiceInstance);
+});
+
 describe('AuthController', () => {
     let controller;
     let context;
@@ -17,26 +31,16 @@ describe('AuthController', () => {
     let res;
 
     beforeEach(() => {
+        // ⚡ On crée un contexte complet
         context = {
-            db: {
-                createUser: jest.fn(),
-                setVerificationToken: jest.fn(),
-                verifyUserEmail: jest.fn(),
-                getUserByUsername: jest.fn(),
-                getUserById: jest.fn(),
-                getUserByEmail: jest.fn(),
-                setResetToken: jest.fn(),
-                getUserByResetToken: jest.fn(),
-                updateUserPassword: jest.fn(),
-                clearResetToken: jest.fn(),
-                getUserPermissions: jest.fn()
-            },
+            db: {},
             platforms: {
-                initializeUserSession: jest.fn()
+                initializeUserSession: jest.fn().mockResolvedValue(true)
             }
         };
+        // ⚡ On l'injecte dans le contrôleur
         controller = new AuthController(context);
-
+        
         req = {
             body: {},
             query: {},
@@ -44,7 +48,6 @@ describe('AuthController', () => {
             headers: { host: 'localhost' },
             secure: false
         };
-
         res = {
             json: jest.fn(),
             status: jest.fn().mockReturnThis(),
@@ -52,7 +55,6 @@ describe('AuthController', () => {
             redirect: jest.fn(),
             clearCookie: jest.fn()
         };
-
         jest.clearAllMocks();
     });
 
@@ -66,20 +68,17 @@ describe('AuthController', () => {
 
         it('devrait enregistrer un utilisateur et envoyer un email', async () => {
             req.body = { email: 'test@test.com', username: 'test', password: 'pwd' };
-            bcrypt.hash.mockResolvedValue('hashed');
-            context.db.createUser.mockResolvedValue(1);
+            mockAuthServiceInstance.registerNewUser.mockResolvedValue();
 
             await controller.register(req, res);
 
-            expect(context.db.createUser).toHaveBeenCalledWith('test', 'test@test.com', 'hashed');
-            expect(context.db.setVerificationToken).toHaveBeenCalled();
-            expect(mailer.sendEmailVerification).toHaveBeenCalledWith('test@test.com', expect.stringContaining('/api/auth/verify-email?token='));
+            expect(mockAuthServiceInstance.registerNewUser).toHaveBeenCalledWith('test', 'test@test.com', 'pwd', 'localhost', 'http');
             expect(res.json).toHaveBeenCalledWith({ success: true, message: 'Email de validation envoyé.' });
         });
 
         it('devrait gérer les erreurs de création (email déjà pris)', async () => {
             req.body = { email: 'test@test.com', username: 'test', password: 'pwd' };
-            context.db.createUser.mockRejectedValue(new Error('Duplicate'));
+            mockAuthServiceInstance.registerNewUser.mockRejectedValue(new Error("Ce nom d'utilisateur ou cet email est déjà pris."));
 
             await controller.register(req, res);
 
@@ -97,7 +96,7 @@ describe('AuthController', () => {
     describe('verifyEmail', () => {
         it('devrait valider l\'email', async () => {
             req.query.token = '123';
-            context.db.verifyUserEmail.mockResolvedValue(1);
+            mockAuthServiceInstance.verifyEmailToken.mockResolvedValue(1);
 
             await controller.verifyEmail(req, res);
 
@@ -106,17 +105,17 @@ describe('AuthController', () => {
 
         it('devrait renvoyer une erreur si token invalide', async () => {
             req.query.token = '123';
-            context.db.verifyUserEmail.mockResolvedValue(null);
+            mockAuthServiceInstance.verifyEmailToken.mockResolvedValue(null);
 
             await controller.verifyEmail(req, res);
 
             expect(res.status).toHaveBeenCalledWith(400);
             expect(res.send).toHaveBeenCalledWith("Ce lien d'activation est invalide ou a déjà été utilisé.");
         });
-        
+
         it('devrait gérer les erreurs internes', async () => {
             req.query.token = '123';
-            context.db.verifyUserEmail.mockRejectedValue(new Error('Err'));
+            mockAuthServiceInstance.verifyEmailToken.mockRejectedValue(new Error('Err'));
 
             await controller.verifyEmail(req, res);
 
@@ -128,9 +127,8 @@ describe('AuthController', () => {
     describe('login', () => {
         it('devrait logger l\'utilisateur', async () => {
             req.body = { username: 'test', password: 'pwd', remember: false };
-            const mockUser = { id: 1, password_hash: 'hashed', is_verified: 1, is_totp_enabled: 0 };
-            context.db.getUserByUsername.mockResolvedValue(mockUser);
-            bcrypt.compare.mockResolvedValue(true);
+            const mockUser = { id: 1, is_totp_enabled: 0 };
+            mockAuthServiceInstance.authenticateUser.mockResolvedValue(mockUser);
 
             await controller.login(req, res);
 
@@ -141,9 +139,8 @@ describe('AuthController', () => {
 
         it('devrait demander la 2FA si activée', async () => {
             req.body = { username: 'test', password: 'pwd', remember: true };
-            const mockUser = { id: 1, password_hash: 'hashed', is_verified: 1, is_totp_enabled: 1 };
-            context.db.getUserByUsername.mockResolvedValue(mockUser);
-            bcrypt.compare.mockResolvedValue(true);
+            const mockUser = { id: 1, is_totp_enabled: 1 };
+            mockAuthServiceInstance.authenticateUser.mockResolvedValue(mockUser);
 
             await controller.login(req, res);
 
@@ -154,9 +151,7 @@ describe('AuthController', () => {
 
         it('devrait bloquer si non vérifié', async () => {
             req.body = { username: 'test', password: 'pwd' };
-            const mockUser = { id: 1, password_hash: 'hashed', is_verified: 0 };
-            context.db.getUserByUsername.mockResolvedValue(mockUser);
-            bcrypt.compare.mockResolvedValue(true);
+            mockAuthServiceInstance.authenticateUser.mockRejectedValue(new Error("Le compte n'est pas activé."));
 
             await controller.login(req, res);
 
@@ -166,16 +161,16 @@ describe('AuthController', () => {
 
         it('devrait renvoyer 401 si mauvais identifiants', async () => {
             req.body = { username: 'test', password: 'pwd' };
-            context.db.getUserByUsername.mockResolvedValue(null);
+            mockAuthServiceInstance.authenticateUser.mockRejectedValue(new Error("Identifiants incorrects."));
 
             await controller.login(req, res);
 
             expect(res.status).toHaveBeenCalledWith(401);
             expect(res.json).toHaveBeenCalledWith({ error: "Identifiants incorrects." });
         });
-        
+
         it('devrait renvoyer 500 sur erreur inattendue', async () => {
-            context.db.getUserByUsername.mockRejectedValue(new Error('Err500'));
+            mockAuthServiceInstance.authenticateUser.mockRejectedValue(new Error('Err500'));
             await controller.login(req, res);
             expect(res.status).toHaveBeenCalledWith(500);
         });
@@ -187,9 +182,8 @@ describe('AuthController', () => {
             req.session.rememberMe = true;
             req.body = { token: '123456' };
 
-            const mockUser = { id: 1, totp_secret: 'secret' };
-            context.db.getUserById.mockResolvedValue(mockUser);
-            verify.mockResolvedValue({ valid: true });
+            const mockUser = { id: 1 };
+            mockAuthServiceInstance.verifyTotp.mockResolvedValue(mockUser);
 
             await controller.login2fa(req, res);
 
@@ -199,18 +193,17 @@ describe('AuthController', () => {
             expect(context.platforms.initializeUserSession).toHaveBeenCalledWith(1);
             expect(res.json).toHaveBeenCalledWith({ success: true });
         });
-        
+
         it('devrait bloquer si user invalide', async () => {
             req.session.pending2FAUserId = 1;
-            context.db.getUserById.mockResolvedValue(null);
+            mockAuthServiceInstance.verifyTotp.mockRejectedValue(new Error("Erreur de configuration A2F."));
             await controller.login2fa(req, res);
             expect(res.status).toHaveBeenCalledWith(400);
         });
-        
+
         it('devrait bloquer code invalide', async () => {
             req.session.pending2FAUserId = 1;
-            context.db.getUserById.mockResolvedValue({id:1, totp_secret: 'secret'});
-            verify.mockResolvedValue({ valid: false });
+            mockAuthServiceInstance.verifyTotp.mockRejectedValue(new Error("Code invalide."));
             await controller.login2fa(req, res);
             expect(res.status).toHaveBeenCalledWith(401);
         });
@@ -225,18 +218,17 @@ describe('AuthController', () => {
     describe('forgotPassword', () => {
         it('devrait envoyer email de réinitialisation', async () => {
             req.body = { email: 'test@test.com' };
-            context.db.getUserByEmail.mockResolvedValue({ id: 1, email: 'test@test.com' });
+            mockAuthServiceInstance.processForgotPassword.mockResolvedValue();
 
             await controller.forgotPassword(req, res);
 
-            expect(context.db.setResetToken).toHaveBeenCalled();
-            expect(mailer.sendPasswordReset).toHaveBeenCalledWith('test@test.com', expect.stringContaining('/login?reset_token='));
+            expect(mockAuthServiceInstance.processForgotPassword).toHaveBeenCalledWith('test@test.com', 'localhost', 'http');
             expect(res.json).toHaveBeenCalledWith({ success: true });
         });
-        
+
         it('devrait renvoyer succes meme si email non trouvé', async () => {
             req.body = { email: 'test@test.com' };
-            context.db.getUserByEmail.mockResolvedValue(null);
+            mockAuthServiceInstance.processForgotPassword.mockResolvedValue();
             await controller.forgotPassword(req, res);
             expect(res.json).toHaveBeenCalledWith({ success: true });
         });
@@ -245,19 +237,17 @@ describe('AuthController', () => {
     describe('resetPassword', () => {
         it('devrait réinitialiser le mot de passe', async () => {
             req.body = { token: '123', password: 'new' };
-            context.db.getUserByResetToken.mockResolvedValue({ id: 1 });
-            bcrypt.hash.mockResolvedValue('newhashed');
+            mockAuthServiceInstance.processResetPassword.mockResolvedValue();
 
             await controller.resetPassword(req, res);
 
-            expect(context.db.updateUserPassword).toHaveBeenCalledWith(1, 'newhashed');
-            expect(context.db.clearResetToken).toHaveBeenCalledWith(1);
+            expect(mockAuthServiceInstance.processResetPassword).toHaveBeenCalledWith('123', 'new');
             expect(res.json).toHaveBeenCalledWith({ success: true });
         });
-        
+
         it('devrait rejeter un token expiré', async () => {
             req.body = { token: '123', password: 'new' };
-            context.db.getUserByResetToken.mockResolvedValue(null);
+            mockAuthServiceInstance.processResetPassword.mockRejectedValue(new Error("Lien expiré ou invalide."));
             await controller.resetPassword(req, res);
             expect(res.status).toHaveBeenCalledWith(400);
         });
@@ -266,7 +256,7 @@ describe('AuthController', () => {
     describe('getPermissions', () => {
         it('devrait renvoyer les perms', async () => {
             req.session.userId = 1;
-            context.db.getUserPermissions.mockResolvedValue({ role_name: 'admin', permissions: ['*'] });
+            mockAuthServiceInstance.getUserPermissions.mockResolvedValue({ role_name: 'admin', permissions: ['*'] });
 
             await controller.getPermissions(req, res);
 

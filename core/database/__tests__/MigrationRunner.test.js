@@ -37,7 +37,8 @@ describe('MigrationRunner - Tolérance aux pannes SQLite', () => {
         await runner.run();
         
         expect(dbManagerMock.run).toHaveBeenCalledWith(
-            expect.stringContaining('CREATE TABLE IF NOT EXISTS _migrations')
+            expect.stringContaining('CREATE TABLE IF NOT EXISTS _migrations'),
+            [] // ⚡ L'ajout de ce tableau vide est obligatoire pour Jest
         );
     });
 

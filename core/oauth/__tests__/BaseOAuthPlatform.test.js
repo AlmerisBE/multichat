@@ -7,6 +7,9 @@ jest.mock('../../utils/Logger', () => ({
     info: jest.fn(), warn: jest.fn(), error: jest.fn()
 }));
 
+const PlatformRepository = require('../../platforms/classes/PlatformRepository');
+jest.mock('../../platforms/classes/PlatformRepository');
+
 // Fausse implémentation concrète pour tester la classe parente abstraite
 class MockOAuthPlatform extends BaseOAuthPlatform {
     constructor(config, context) {
@@ -26,10 +29,10 @@ describe('BaseOAuthPlatform - Gestionnaire de routage API', () => {
 
     beforeEach(() => {
         mockContext = {
-            db: { deleteTokens: jest.fn().mockResolvedValue(true) },
-            eventBus: { emit: jest.fn() }
+            db: {}
         };
 
+        PlatformRepository.mockClear();
         platform = new MockOAuthPlatform({ useOAuth: true }, mockContext);
         jest.spyOn(platform, 'emit');
 
@@ -42,11 +45,32 @@ describe('BaseOAuthPlatform - Gestionnaire de routage API', () => {
         app.use('/auth/mockplatform', platform.router);
     });
 
+    describe('Méthode loadUserCredentials', () => {
+        it('devrait retourner true si des jetons valides sont chargés depuis la DB', async () => {
+            const repoMock = PlatformRepository.mock.instances[0];
+            repoMock.getTokens.mockResolvedValue({ access_token: 'valid', refresh_token: 'valid' });
+            
+            const result = await platform.loadUserCredentials(42);
+            
+            expect(repoMock.getTokens).toHaveBeenCalledWith(42, 'mockplatform');
+            expect(result).toBe(true);
+            expect(platform.tokens.access_token).toBe('valid');
+        });
+
+        it('devrait retourner false si la DB renvoie null', async () => {
+            const repoMock = PlatformRepository.mock.instances[0];
+            repoMock.getTokens.mockResolvedValue(null);
+            const result = await platform.loadUserCredentials(42);
+            expect(result).toBe(false);
+        });
+    });
+
     describe('Route /force (Déconnexion propre)', () => {
         it('devrait purger la BDD, émettre un signal de déconnexion et rediriger vers l\'URL OAuth', async () => {
+            const repoMock = PlatformRepository.mock.instances[0];
             const res = await request(app).get('/auth/mockplatform/force');
             
-            expect(mockContext.db.deleteTokens).toHaveBeenCalledWith(42, 'mockplatform');
+            expect(repoMock.deleteTokens).toHaveBeenCalledWith(42, 'mockplatform');
             expect(platform.emit).toHaveBeenCalledWith('oauth_force_disconnect', 42);
             expect(res.status).toBe(302); // Redirection HTTP
             expect(res.header.location).toBe('http://mock-auth-url.com');

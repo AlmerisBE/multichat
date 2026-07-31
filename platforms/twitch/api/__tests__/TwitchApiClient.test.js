@@ -1,9 +1,9 @@
 const TwitchApiClient = require('../TwitchApiClient');
 const axios = require('axios');
-const Logger = require('../../../core/utils/Logger');
+const Logger = require('../../../../core/utils/Logger');
 
 jest.mock('axios');
-jest.mock('../../../core/utils/Logger', () => ({
+jest.mock('../../../../core/utils/Logger', () => ({
     info: jest.fn(),
     warn: jest.fn(),
     error: jest.fn()
