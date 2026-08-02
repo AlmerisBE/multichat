@@ -53,17 +53,27 @@ class SocketHandler {
             const userRoom = `user_room_${userId}`;
             socket.join(userRoom);
 
+            // On compte TOUS les sockets (Web + Widgets) pour maintenir la RAM active
+            const allSockets = await this.io.in(userRoom).fetchSockets();
+            
+            // Si c'est la toute première connexion (Web ou Widget), on réveille les services
+            if (allSockets.length === 1) onUserActive(userId);
+
             if (isWidget) {
                 Logger.info(`[SocketManager] 🖥️ Widget OBS connecté (User ${userId})`);
-                socket.on('disconnect', () => Logger.info(`[SocketManager] 🖥️ Widget OBS déconnecté (User ${userId})`));
-                return; 
+                socket.on('disconnect', async () => {
+                    Logger.info(`[SocketManager] 🖥️ Widget OBS déconnecté (User ${userId})`);
+                    
+                    // On recompte après la déconnexion
+                    const remaining = await this.io.in(userRoom).fetchSockets();
+                    if (remaining.length === 0) onUserInactive(userId);
+                });
+                return; // On arrête l'initialisation ici pour les widgets (pas d'envoi d'historique UI)
             }
 
-            // ⚡ fetchSockets() interroge désormais le cluster Redis pour compter les onglets sur TOUS les conteneurs
-            const webSockets = await this._getWebSocketsInRoom(userRoom);
-            if (webSockets.length === 1) onUserActive(userId);
-
-            Logger.info(`[SocketManager] 👥 Connexion Web. (${webSockets.length} onglet(s) pour User ${userId})`);
+            // --- Logique spécifique à l'UI Web ---
+            const webSocketsCount = allSockets.filter(s => !s.handshake.query.widgetKey).length;
+            Logger.info(`[SocketManager] 👥 Connexion Web. (${webSocketsCount} onglet(s) pour User ${userId})`);
 
             socket.emit('onair-status-update', { isOnAir: currentOnAirState(userId) });
 
@@ -77,18 +87,13 @@ class SocketHandler {
             socket.on('toggle-onair-force', () => onToggleRequested(userId));
 
             socket.on('disconnect', async () => {
-                // ⚡ Compte les onglets restants sur l'ensemble du cluster
-                const remainingWebSockets = await this._getWebSocketsInRoom(userRoom);
-                Logger.info(`[SocketManager] 📴 Déconnexion Web. (Reste ${remainingWebSockets.length} onglet(s) pour User ${userId})`);
+                const remaining = await this.io.in(userRoom).fetchSockets();
+                Logger.info(`[SocketManager] 📴 Déconnexion Web. (Reste ${remaining.length} socket(s) au total pour User ${userId})`);
 
-                if (remainingWebSockets.length === 0) onUserInactive(userId);
+                // Si plus aucun web ni widget, on lance la purge de 10 minutes
+                if (remaining.length === 0) onUserInactive(userId);
             });
         });
-    }
-
-    async _getWebSocketsInRoom(roomName) {
-        const allSockets = await this.io.in(roomName).fetchSockets();
-        return allSockets.filter(s => !s.handshake.query.widgetKey);
     }
 
     // ⚡ Ces méthodes diffusent désormais à travers Redis automatiquement
