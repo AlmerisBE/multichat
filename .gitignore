@@ -4,12 +4,10 @@
 # Ignorer les modules Node
 node_modules/
 
-# Ignorer le contenu du dossier de données (Base de données, sessions...)
+# Ignorer le contenu des dossiers de données persistants
 data/*
-redis-data/*
-# Sauf le fichier .gitkeep pour que Git crée le dossier vide chez les autres
 !data/.gitkeep
-!redis-data/.gitkeep
+redis-data/
 
 app_snapshot.txt
 coverage/

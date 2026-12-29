@@ -18,7 +18,7 @@ services:
         condition: service_healthy
 
   redis:
-    image: redis:alpine
+    image: redis:8-alpine
     container_name: focal-redis-prod
     restart: unless-stopped
     # Sécurité : aucun port exposé sur l'hôte (accès réseau Docker interne uniquement)

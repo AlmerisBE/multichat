@@ -48,8 +48,10 @@ jobs:
             # ⚡ Bascule exacte sur le tag qui a déclenché le workflow
             /usr/local/bin/git checkout tags/${{ github.ref_name }}
             
-            # Nettoyage sécurisé
+            # Nettoyage sécurisé et préparation des volumes hôtes (sans .gitkeep qui bloque Redis 8.8+)
             /usr/local/bin/git clean -fd -e .env -e data/ -e redis-data/ -e config.json
+            mkdir -p data redis-data
+            rm -f redis-data/.gitkeep
             
             # Construction et redémarrage ciblés sur le fichier compose de prod
             /usr/local/bin/docker-compose -f docker-compose.prod.yml up -d --build --force-recreate --remove-orphans
