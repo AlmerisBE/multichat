@@ -13,6 +13,7 @@
     "input_placeholder": "Send a message...",
     "no_platform_selected": "Please select at least one target platform.",
     "send_error": "Failed to send message.",
-    "you_label": "Focal (You)"
+    "you_label": "Focal (You)",
+    "action_btn": "Join Chat"
   }
 }

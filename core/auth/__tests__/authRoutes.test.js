@@ -3,18 +3,14 @@ const express = require('express');
 const authRoutes = require('../authRoutes'); 
 
 // Mock des dépendances globales
-const db = require('../../database/DatabaseManager');
-const bcrypt = require('bcrypt');
-const mailer = require('../../utils/Mailer');
+const AuthService = require('../classes/AuthService');
 
-// ⚡ NOUVEAU : Mock du Logger pour étouffer les logs asynchrones de l'auto-mock SQLite
+// Mock du Logger pour étouffer les logs asynchrones de l'auto-mock SQLite
 jest.mock('../../utils/Logger', () => ({
     info: jest.fn(), warn: jest.fn(), error: jest.fn()
 }));
 
-jest.mock('../../database/DatabaseManager');
-jest.mock('bcrypt');
-jest.mock('../../utils/Mailer');
+jest.mock('../classes/AuthService');
 
 // Bouchonnage de otplib pour éviter la panique ESM/CommonJS de Jest
 jest.mock('otplib', () => ({
@@ -47,7 +43,7 @@ describe("Routes API - Authentification (/api/auth)", () => {
         });
 
         mockContext = {
-            db,
+            db: {},
             platforms: {
                 initializeUserSession: jest.fn().mockResolvedValue(true)
             }
@@ -58,11 +54,14 @@ describe("Routes API - Authentification (/api/auth)", () => {
     });
 
     describe("POST /api/auth/register", () => {
+        let authServiceMock;
+
+        beforeEach(() => {
+            authServiceMock = AuthService.mock.instances[0];
+        });
+
         it("devrait créer un utilisateur et renvoyer son ID", async () => {
-            bcrypt.hash.mockResolvedValue('hashed_secret');
-            db.createUser.mockResolvedValue(42);
-            db.setVerificationToken.mockResolvedValue(true);
-            mailer.sendEmailVerification.mockResolvedValue(true);
+            authServiceMock.registerNewUser.mockResolvedValue(true);
 
             const response = await request(app)
                 .post('/api/auth/register')
@@ -70,13 +69,11 @@ describe("Routes API - Authentification (/api/auth)", () => {
 
             expect(response.status).toBe(200);
             expect(response.body).toEqual({ success: true, message: "Email de validation envoyé." });
-            expect(bcrypt.hash).toHaveBeenCalledWith('password123', 12);
-            expect(db.createUser).toHaveBeenCalledWith('Almeris', 'admin@almeris.com', 'hashed_secret');
+            expect(authServiceMock.registerNewUser).toHaveBeenCalledWith('Almeris', 'admin@almeris.com', 'password123', expect.any(String), expect.any(String));
         });
 
         it("devrait renvoyer une erreur 400 si la création échoue", async () => {
-            bcrypt.hash.mockResolvedValue('hashed_secret');
-            db.createUser.mockRejectedValue(new Error("Database error"));
+            authServiceMock.registerNewUser.mockRejectedValue(new Error("Ce nom d'utilisateur ou cet email est déjà pris."));
 
             const response = await request(app)
                 .post('/api/auth/register')
@@ -88,17 +85,21 @@ describe("Routes API - Authentification (/api/auth)", () => {
     });
 
     describe("POST /api/auth/login", () => {
+        let authServiceMock;
+
+        beforeEach(() => {
+            authServiceMock = AuthService.mock.instances[0];
+        });
+
         it("devrait connecter l'utilisateur, sauvegarder la session et initialiser les plateformes", async () => {
             const mockUser = {
                 id: 1,
                 username: 'almeris',
-                password_hash: 'hashed_password',
                 is_verified: 1, 
                 is_totp_enabled: 0
             };
 
-            db.getUserByUsername.mockResolvedValue(mockUser);
-            bcrypt.compare.mockResolvedValue(true);
+            authServiceMock.authenticateUser.mockResolvedValue(mockUser);
 
             const response = await request(app)
                 .post('/api/auth/login')
@@ -110,9 +111,7 @@ describe("Routes API - Authentification (/api/auth)", () => {
         });
 
         it("devrait renvoyer 401 si le mot de passe est incorrect", async () => {
-            const mockUser = { id: 1, username: 'almeris', password_hash: 'hashed_password', is_verified: 1 };
-            db.getUserByUsername.mockResolvedValue(mockUser);
-            bcrypt.compare.mockResolvedValue(false);
+            authServiceMock.authenticateUser.mockRejectedValue(new Error("Identifiants incorrects."));
 
             const response = await request(app)
                 .post('/api/auth/login')
@@ -123,7 +122,7 @@ describe("Routes API - Authentification (/api/auth)", () => {
         });
 
         it("devrait renvoyer 401 si l'utilisateur n'existe pas", async () => {
-            db.getUserByUsername.mockResolvedValue(null);
+            authServiceMock.authenticateUser.mockRejectedValue(new Error("Identifiants incorrects."));
 
             const response = await request(app)
                 .post('/api/auth/login')

@@ -1,5 +1,11 @@
 const UsersController = require('../classes/UsersController');
 
+const mockAdminRepoInstance = {
+    getUsersListForAdmin: jest.fn().mockResolvedValue([{ id: 1, username: 'Almeris' }]),
+    toggleUserBan: jest.fn().mockResolvedValue(true)
+};
+jest.mock('../classes/AdminUserRepository', () => jest.fn(() => mockAdminRepoInstance));
+
 describe('UsersController - Modération des Utilisateurs', () => {
     let controller;
     let mockContext;
@@ -9,14 +15,13 @@ describe('UsersController - Modération des Utilisateurs', () => {
     beforeEach(() => {
         mockContext = {
             db: {
-                getUsersListForAdmin: jest.fn().mockResolvedValue([{ id: 1, username: 'Almeris' }]),
-                toggleUserBan: jest.fn().mockResolvedValue(true)
+                all: jest.fn().mockResolvedValue([{ id: 1, username: 'Almeris' }]),
+                run: jest.fn().mockResolvedValue({ changes: 1 })
             },
             platforms: {
                 destroyUserSession: jest.fn()
             }
         };
-
         controller = new UsersController(mockContext);
 
         req = { params: {}, body: {} };
@@ -29,7 +34,7 @@ describe('UsersController - Modération des Utilisateurs', () => {
     it('devrait récupérer la liste des utilisateurs pour l\'administration', async () => {
         await controller.getUsers(req, res);
         
-        expect(mockContext.db.getUsersListForAdmin).toHaveBeenCalledTimes(1);
+        expect(mockAdminRepoInstance.getUsersListForAdmin).toHaveBeenCalledTimes(1);
         expect(res.json).toHaveBeenCalledWith([{ id: 1, username: 'Almeris' }]);
     });
 
@@ -39,7 +44,7 @@ describe('UsersController - Modération des Utilisateurs', () => {
 
         await controller.toggleUserBan(req, res);
 
-        expect(mockContext.db.toggleUserBan).toHaveBeenCalledWith(42, true);
+        expect(mockAdminRepoInstance.toggleUserBan).toHaveBeenCalledWith(42, true);
         expect(mockContext.platforms.destroyUserSession).toHaveBeenCalledWith(42);
         expect(res.json).toHaveBeenCalledWith({ success: true, message: "Utilisateur banni." });
     });
@@ -50,17 +55,17 @@ describe('UsersController - Modération des Utilisateurs', () => {
 
         await controller.toggleUserBan(req, res);
 
-        expect(mockContext.db.toggleUserBan).toHaveBeenCalledWith(42, false);
+        expect(mockAdminRepoInstance.toggleUserBan).toHaveBeenCalledWith(42, false);
         expect(mockContext.platforms.destroyUserSession).not.toHaveBeenCalled();
         expect(res.json).toHaveBeenCalledWith({ success: true, message: "Utilisateur réhabilité." });
     });
 
     it('devrait gérer les exceptions internes (Erreur 500/400)', async () => {
-        mockContext.db.getUsersListForAdmin.mockRejectedValue(new Error('DB Error'));
+        mockAdminRepoInstance.getUsersListForAdmin.mockRejectedValue(new Error('DB Error'));
         await controller.getUsers(req, res);
         expect(res.status).toHaveBeenCalledWith(500);
 
-        mockContext.db.toggleUserBan.mockRejectedValue(new Error('DB Error'));
+        mockAdminRepoInstance.toggleUserBan.mockRejectedValue(new Error('DB Error'));
         await controller.toggleUserBan(req, res);
         expect(res.status).toHaveBeenCalledWith(400); // 400 selon votre code actuel
     });

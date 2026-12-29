@@ -8,6 +8,10 @@ describe('ChatPlugin - Routage des messages de chat', () => {
 
     beforeEach(() => {
         mockContext = {
+            db: { 
+                run: jest.fn().mockResolvedValue({ lastID: 1 }),
+                get: jest.fn().mockResolvedValue(null)
+            },
             eventBus: new EventBus(),
             sockets: { broadcastMessage: jest.fn() }
         };

@@ -6,17 +6,17 @@
     "cancel": "Cancel",
     "status_online": "LIVE",
     "status_offline": "OFFLINE",
-    "status_veillen": "STANDBY",
+    "status_standby": "STANDBY",
     "toast_save_success": "Changes saved successfully!",
     "toast_auth_error": "Unable to initiate live stream. Please check your API permissions."
   },
   "nav": {
     "brand": "Focal",
-    "cat_live": "Live Tools",
-    "cat_settings": "Settings",
-    "cat_stats": "Statistics",
-    "cat_admin": "Administration",
-    "cat_account": "My Account",
+    "cat_outils_en_direct": "Live Tools",
+    "cat_reglages": "Settings",
+    "cat_statistiques": "Statistics",
+    "cat_administration": "Administration",
+    "cat_mon_compte": "My Account",
     "link_logout": "Sign Out"
   },
   "time": {

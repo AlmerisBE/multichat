@@ -85,7 +85,11 @@ document.addEventListener('DOMContentLoaded', async () => {
 
             // On ajoute l'option si elle est compatible, OU si elle était déjà sélectionnée (rétrocompatibilité)
             if (isCompatible || isSelected) {
-                templateSelect.innerHTML += `<option value="${tpl.id}" ${isSelected}>${tpl.name}</option>`;
+                const opt = document.createElement('option');
+                opt.value = tpl.id;
+                opt.textContent = tpl.name;
+                if (isSelected) opt.selected = true;
+                templateSelect.appendChild(opt);
             }
         });
 
@@ -153,8 +157,11 @@ document.addEventListener('DOMContentLoaded', async () => {
                 inputElement.className = 'login-input';
                 inputElement.innerHTML = `<option value="">-- Aucune --</option>`;
                 playlists.forEach(pl => {
-                    const sel = val === pl.uuid ? 'selected' : '';
-                    inputElement.innerHTML += `<option value="${pl.uuid}" ${sel}>${pl.name}</option>`;
+                    const opt = document.createElement('option');
+                    opt.value = pl.uuid;
+                    opt.textContent = pl.name;
+                    if (val === pl.uuid) opt.selected = true;
+                    inputElement.appendChild(opt);
                 });
                 wrapper.appendChild(inputElement);
             } else if (field.type === 'checkbox') {
@@ -166,7 +173,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             if (inputElement) {
                 inputElement.addEventListener('input', (e) => {
                     liveSettings[field.key] = field.type === 'checkbox' ? e.target.checked : e.target.value;
-                    iframe.contentWindow.postMessage({ type: 'FOCAL_SETTINGS_UPDATE', settings: liveSettings }, '*');
+                    iframe.contentWindow.postMessage({ type: 'FOCAL_SETTINGS_UPDATE', settings: liveSettings }, window.location.origin);
                 });
             }
 

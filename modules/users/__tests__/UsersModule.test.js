@@ -9,6 +9,12 @@ jest.mock('../classes/UsersController', () => {
     }));
 });
 
+jest.mock('../../../core/utils/Logger', () => ({
+    info: jest.fn(),
+    warn: jest.fn(),
+    error: jest.fn()
+}));
+
 describe('UsersModule', () => {
     let module;
     let router;
@@ -23,23 +29,23 @@ describe('UsersModule', () => {
 
     it('devrait retourner le manifeste', () => {
         const manifest = module.getManifest();
-        expect(manifest.id).toBe('admin');
+        expect(manifest.id).toBe('users');
     });
 
     it('devrait enregistrer les routes', () => {
         module.registerRoutes(router, mockIsAuthenticated, mockRequirePerm);
 
         expect(router.use).toHaveBeenCalledWith('/assets/users', expect.any(Function));
-        expect(router.get).toHaveBeenCalledWith('/admin', mockIsAuthenticated, expect.any(Function), expect.any(Function));
-        expect(router.get).toHaveBeenCalledWith('/api/admin/users', mockIsAuthenticated, expect.any(Function), expect.any(Function));
-        expect(router.put).toHaveBeenCalledWith('/api/admin/users/:id/ban', mockIsAuthenticated, expect.any(Function), expect.any(Function));
+        expect(router.get).toHaveBeenCalledWith('/users', mockIsAuthenticated, expect.any(Function), expect.any(Function));
+        expect(router.get).toHaveBeenCalledWith('/api/users', mockIsAuthenticated, expect.any(Function), expect.any(Function));
+        expect(router.put).toHaveBeenCalledWith('/api/users/:id/ban', mockIsAuthenticated, expect.any(Function), expect.any(Function));
     });
 
     it('devrait servir la vue HTML avec injection de version', () => {
         fs.readFileSync.mockReturnValue('HTML ?v=APP_VERSION');
         module.registerRoutes(router, mockIsAuthenticated, mockRequirePerm);
 
-        const handler = router.get.mock.calls.find(call => call[0] === '/admin')[3];
+        const handler = router.get.mock.calls.find(call => call[0] === '/users')[3];
         const res = { locals: { appVersion: 'v1' }, send: jest.fn() };
 
         handler({}, res);
@@ -52,7 +58,7 @@ describe('UsersModule', () => {
         fs.readFileSync.mockReturnValue('HTML ?v=APP_VERSION');
 
         module.registerRoutes(router, mockIsAuthenticated, mockRequirePerm);
-        const handler = router.get.mock.calls.find(call => call[0] === '/admin')[3];
+        const handler = router.get.mock.calls.find(call => call[0] === '/users')[3];
         const res = { locals: {}, send: jest.fn() };
 
         handler({}, res);
@@ -65,7 +71,7 @@ describe('UsersModule', () => {
         fs.readFileSync.mockImplementation(() => { throw new Error('Fichier introuvable'); });
         module.registerRoutes(router, mockIsAuthenticated, mockRequirePerm);
 
-        const handler = router.get.mock.calls.find(call => call[0] === '/admin')[3];
+        const handler = router.get.mock.calls.find(call => call[0] === '/users')[3];
         const res = { status: jest.fn().mockReturnThis(), send: jest.fn() };
 
         handler({}, res);
@@ -84,10 +90,10 @@ describe('UsersModule', () => {
         const req = {};
         const res = {};
 
-        getHandler('get', '/api/admin/users')(req, res);
+        getHandler('get', '/api/users')(req, res);
         expect(controllerInstance.getUsers).toHaveBeenCalledWith(req, res);
 
-        getHandler('put', '/api/admin/users/:id/ban')(req, res);
+        getHandler('put', '/api/users/:id/ban')(req, res);
         expect(controllerInstance.toggleUserBan).toHaveBeenCalledWith(req, res);
     });
 });

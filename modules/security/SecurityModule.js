@@ -25,7 +25,7 @@ class SecurityModule {
     }
 
     getManifest() {
-        return { id: 'security', name: 'Sécurité & Accès', icon: '🔒', path: '/security', hideCard: true, category: 'Mon compte', categoryOrder: 100, order: 2 };
+        return { id: 'security', name: 'Sécurité & Accès', icon: '🔒', path: '/security', hideCard: true, category: 'Mon compte', actionText: 'security.action_btn', categoryOrder: 100, order: 2 };
     }
 }
 module.exports = SecurityModule;

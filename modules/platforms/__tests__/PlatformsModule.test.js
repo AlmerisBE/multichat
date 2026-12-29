@@ -13,6 +13,12 @@ jest.mock('../classes/PlatformController', () => {
     }));
 });
 
+jest.mock('../../../core/utils/Logger', () => ({
+    info: jest.fn(),
+    warn: jest.fn(),
+    error: jest.fn()
+}));
+
 describe('PlatformsModule', () => {
     let module;
     let router;

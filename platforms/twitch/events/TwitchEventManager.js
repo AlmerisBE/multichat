@@ -9,9 +9,14 @@ class TwitchEventManager {
         this.emitToPlatform = eventEmitterCallback;
         this.apiClient = apiClient;
         this.client = null;
+        this.reconnectTimer = null;
         
         // 🧱 COMPOSITION POO : On instancie la sous-classe EventSub dédiée
         this.eventSub = new TwitchEventSubManager(this.apiClient);
+    }
+
+    _resolveChannelName() {
+        return (this.auth?.tokens?.login || this.config.channelId || '').toLowerCase().trim();
     }
 
     /**
@@ -19,7 +24,15 @@ class TwitchEventManager {
      * @param {number} userId - L'identifiant de la session streamer
      */
     start(userId) {
-        const channelName = this.config.channelId.toLowerCase().trim();
+        if (this.client) {
+            this.stop();
+        }
+
+        const channelName = this._resolveChannelName();
+        if (!channelName) {
+            Logger.warn("[TWITCH-EVENTS] Aucun nom de chaîne Twitch résolu pour l'écoute IRC.");
+            return;
+        }
         const tmiConfig = {
             options: { debug: false },
             connection: { reconnect: true, secure: true },
@@ -103,8 +116,9 @@ class TwitchEventManager {
             
             // ⚡ RÉSILIENCE : Si le login échoue (souvent car EventSub est en train de rafraîchir le jeton expiré)
             // On patiente 15 secondes et on tente une reconnexion avec le nouveau jeton fraîchement téléchargé.
-            setTimeout(() => {
-                if (this.auth.tokens && this.client.opts.identity) {
+            this.reconnectTimer = setTimeout(() => {
+                if (!this.client) return;
+                if (this.auth.tokens && this.client.opts?.identity) {
                     this.client.opts.identity.password = `oauth:${this.auth.tokens.access_token}`;
                 }
                 Logger.info("[TWITCH-EVENTS] Tentative de reconnexion au chat IRC post-rafraîchissement...");
@@ -117,7 +131,7 @@ class TwitchEventManager {
      * ⚡ ENVOI : Poste un message sur le chat IRC Twitch
      */
     async sendChatMessage(text) {
-        const channelName = this.config.channelId.toLowerCase().trim();
+        const channelName = this._resolveChannelName();
         
         // 1. On vérifie que le client existe et est bien connecté au serveur Twitch
         if (!this.client || this.client.readyState() !== "OPEN") {
@@ -136,6 +150,10 @@ class TwitchEventManager {
     }
 
     stop() {
+        if (this.reconnectTimer) {
+            clearTimeout(this.reconnectTimer);
+            this.reconnectTimer = null;
+        }
         // 🛑 Arrêt via la méthode de l'instance
         this.eventSub.disconnect();
         if (this.client) {

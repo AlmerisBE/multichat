@@ -5,6 +5,14 @@ const Logger = require('../../../core/utils/Logger');
 class TemplateManager {
     constructor() {
         this.templatesDir = path.join(__dirname, '../templates');
+        this.cachedTemplates = null;
+        this.cacheTimestamp = 0;
+        this.CACHE_TTL_MS = 30 * 1000;
+    }
+
+    clearCache() {
+        this.cachedTemplates = null;
+        this.cacheTimestamp = 0;
     }
 
     /**
@@ -12,6 +20,11 @@ class TemplateManager {
      * @returns {Array} Liste des modèles disponibles
      */
     getAvailableTemplates() {
+        const now = Date.now();
+        if (this.cachedTemplates && (now - this.cacheTimestamp) < this.CACHE_TTL_MS) {
+            return this.cachedTemplates;
+        }
+
         const templates = [];
 
         if (fs.existsSync(this.templatesDir)) {
@@ -31,6 +44,8 @@ class TemplateManager {
                 }
             }
         }
+        this.cachedTemplates = templates;
+        this.cacheTimestamp = now;
         return templates;
     }
 }

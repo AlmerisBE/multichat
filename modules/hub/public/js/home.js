@@ -71,10 +71,8 @@ document.addEventListener('DOMContentLoaded', async () => {
                     const translatedName = appCore.i18n.t(linkKey) !== `[${linkKey}]` ? appCore.i18n.t(linkKey) : item.name;
 
                     if (isAuthorized) {
-                        // Comportement normal
                         card.href = item.path;
                     } else {
-                        // ⚡ 3. Comportement Verrouillé
                         card.href = "#";
                         card.classList.add('locked-card');
 
@@ -90,17 +88,16 @@ document.addEventListener('DOMContentLoaded', async () => {
                         });
                     }
 
-                    let actionBtnText = appCore.i18n.t('home.action_open');
-
-                    // Si verrouillé, on force le texte du bouton
+                    // ⚡ 3. Comportement Verrouillé ou Action Unique
+                    let actionBtnText = "";
                     if (!isAuthorized) {
-                        actionBtnText = "🔒 Débloquer"; // (Vous pourrez ajouter ça à i18n plus tard)
+                        actionBtnText = "🔒 Débloquer";
                     } else {
-                        if (['player-admin', 'platforms'].includes(item.id)) actionBtnText = appCore.i18n.t('home.action_manage');
-                        if (['analytics_sessions', 'analytics_time'].includes(item.id)) actionBtnText = appCore.i18n.t('home.action_reports');
-                        if (['users', 'superadmin'].includes(item.id)) actionBtnText = appCore.i18n.t('home.action_view');
-                        if (['analytics_retention', 'analytics_velocity', 'analytics_conversion'].includes(item.id)) actionBtnText = appCore.i18n.t('home.action_analyze');
-                        if (item.id === 'sessions_manager') actionBtnText = appCore.i18n.t('home.action_manage_data');
+                        // ⚡ L'astuce : Le plugin fournit directement la clé dans item.actionText (ex: 'chat.action_btn')
+                        const actionKey = item.actionText;
+                        actionBtnText = appCore.i18n.t(actionKey) !== `[${actionKey}]`
+                            ? appCore.i18n.t(actionKey)
+                            : appCore.i18n.t('home.action_open'); // Fallback absolu
                     }
 
                     card.querySelector('.card-title').textContent = `${item.icon} ${translatedName}`;

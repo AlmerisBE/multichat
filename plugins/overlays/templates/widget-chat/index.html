@@ -122,6 +122,7 @@
         if (window.FOCAL_SETTINGS) applySettings(window.FOCAL_SETTINGS);
 
         window.addEventListener('message', (event) => {
+            if (event.origin !== window.location.origin) return;
             if (event.data && event.data.type === 'FOCAL_SETTINGS_UPDATE') applySettings(event.data.settings);
         });
 
@@ -132,7 +133,8 @@
             socket.on('chat-message', (msg) => {
                 if (previewMsg) previewMsg.remove(); // On efface le test dès qu'un vrai message arrive
 
-                const color = msg.color || (msg.platform === 'youtube' ? '#FF0000' : '#6441A5');
+                const fallbackColor = msg.platform === 'youtube' ? '#FF0000' : '#6441A5';
+                const color = (typeof msg.color === 'string' && /^#[0-9a-fA-F]{3,8}$/.test(msg.color)) ? msg.color : fallbackColor;
 
                 const div = document.createElement('div');
                 div.className = 'chat-message';
@@ -140,7 +142,17 @@
                 div.style.fontSize = currentSettings.font_size + 'px';
                 div.style.backgroundColor = `rgba(0, 0, 0, ${currentSettings.bg_opacity})`;
 
-                div.innerHTML = `<span class="chat-author" style="color:${color};">${msg.author}</span><span class="chat-text">${msg.text || ''}</span>`;
+                const authorSpan = document.createElement('span');
+                authorSpan.className = 'chat-author';
+                authorSpan.style.color = color;
+                authorSpan.textContent = msg.author || '';
+
+                const textSpan = document.createElement('span');
+                textSpan.className = 'chat-text';
+                textSpan.textContent = msg.text || '';
+
+                div.appendChild(authorSpan);
+                div.appendChild(textSpan);
 
                 container.appendChild(div);
 

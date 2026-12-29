@@ -18,7 +18,9 @@ class AnalyticsDispatcher {
         const session = this.sessions.get(userId);
         if (session && msg.platform && msg.author) {
             const authorLower = msg.author.toLowerCase();
-            const isIgnored = session.ignoredBots && session.ignoredBots.includes(authorLower);
+            const isIgnored = session.ignoredBotsSet
+                ? session.ignoredBotsSet.has(authorLower)
+                : Boolean(session.ignoredBots && session.ignoredBots.includes(authorLower));
 
             if (isIgnored) {
                 session.ignoredMessagesCount[msg.platform] = (session.ignoredMessagesCount[msg.platform] || 0) + 1;
@@ -48,13 +50,14 @@ class AnalyticsDispatcher {
 
             Logger.info(`[ANALYTICS] 📊 Nouvelle session (ID: ${sessionId}). Bots filtrés : ${ignoredBots.length}`);
             const intervalId = setInterval(() => this._collectMetricsTick(userId, sessionId), 5 * 60 * 1000);
+            const initialTimeoutId = setTimeout(() => this._collectMetricsTick(userId, sessionId), 30000);
+            const ignoredBotsSet = new Set(ignoredBots.map((b) => String(b).toLowerCase()));
 
             this.sessions.set(userId, {
-                sessionId, intervalId,
+                sessionId, intervalId, initialTimeoutId,
                 messagesCount: {}, mediaPlayedCount: {}, activeUsers: {},
-                ignoredMessagesCount: {}, ignoredUsers: {}, ignoredBots
+                ignoredMessagesCount: {}, ignoredUsers: {}, ignoredBots, ignoredBotsSet
             });
-            setTimeout(() => this._collectMetricsTick(userId, sessionId), 30000);
         } catch (err) { Logger.error("[ANALYTICS] Erreur au démarrage :", err.message); }
     }
 
@@ -62,6 +65,7 @@ class AnalyticsDispatcher {
         const session = this.sessions.get(userId);
         if (!session) return;
         clearInterval(session.intervalId);
+        if (session.initialTimeoutId) clearTimeout(session.initialTimeoutId);
         try {
             // ⚡ Appel au Repository
             await this.analyticsRepo.endStreamSession(session.sessionId);
@@ -92,6 +96,7 @@ class AnalyticsDispatcher {
         const externalMetrics = await this.context.platforms.getMetrics(userId);
         const allPlatforms = new Set([...Object.keys(messagesCount), ...Object.keys(ignoredMessagesCount), ...Object.keys(externalMetrics)]);
 
+        const writeTasks = [];
         for (const platformName of allPlatforms) {
             const ext = externalMetrics[platformName] || { viewers: 0, gameName: null };
             const msgs = messagesCount[platformName] || 0;
@@ -104,10 +109,12 @@ class AnalyticsDispatcher {
             if (ext.gameName) combinedGameName = ext.gameName;
 
             if (ext.viewers > 0 || msgs > 0 || media > 0 || iMsgs > 0) {
-                // ⚡ Appel au Repository
-                await this.analyticsRepo.logStreamMetric(sessionId, platformName, ext.gameName || 'Just Chatting', ext.viewers, chatters, msgs, media, iChatters, iMsgs);
+                writeTasks.push(
+                    this.analyticsRepo.logStreamMetric(sessionId, platformName, ext.gameName || 'Just Chatting', ext.viewers, chatters, msgs, media, iChatters, iMsgs)
+                );
             }
         }
+        await Promise.all(writeTasks);
 
         this.context.sockets.io.to(`user_room_${userId}`).emit('stream-metrics-update', { totalViewers: totalLiveViewers, gameName: combinedGameName });
     }

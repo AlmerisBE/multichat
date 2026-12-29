@@ -22,6 +22,14 @@ describe('BasePlatform', () => {
 
     beforeEach(() => {
         eventBus = new EventEmitter();
+        // ⚡ Simulation du comportement custom de routage de Focal
+        eventBus.on = function(eventName, listener, userId) {
+            this.addListener(userId ? `${eventName}:${userId}` : eventName, listener);
+        };
+        eventBus.emit = function(eventName, payload) {
+            if (payload && payload.userId) this.listeners(`${eventName}:${payload.userId}`).forEach(cb => cb(payload));
+            this.listeners(eventName).forEach(cb => cb(payload));
+        };
         context = { eventBus };
         jest.clearAllMocks();
         fs.existsSync.mockReturnValue(false);
@@ -162,7 +170,7 @@ describe('BasePlatform', () => {
 
             platform.destroy();
 
-            expect(eventBus.off).toHaveBeenCalledWith('onAirStatusChanged', expect.any(Function));
+            expect(eventBus.off).toHaveBeenCalledWith('onAirStatusChanged', expect.any(Function), 1);
             expect(platform.disconnect).toHaveBeenCalled();
             expect(platform.removeAllListeners).toHaveBeenCalled();
         });

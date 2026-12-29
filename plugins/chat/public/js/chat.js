@@ -166,6 +166,12 @@ function renderMessage(msg) {
 // 2. Écoute des messages venant du serveur
 appCore.socket.on('chat-message', renderMessage);
 
+// ⚡ RESTAURATION : Historique Chat depuis SQLite
+appCore.socket.on('chat-history', (messages) => {
+    messagesUl.innerHTML = '';
+    messages.forEach(msg => renderMessage(msg));
+});
+
 // 3. Logique des boutons de sélection de plateforme
 document.querySelectorAll('.target-btn').forEach(btn => {
     btn.addEventListener('click', () => btn.classList.toggle('active'));
@@ -180,7 +186,7 @@ document.getElementById('chat-send-form')?.addEventListener('submit', async (e) 
 
     // Récupère les plateformes actives
     const platforms = Array.from(document.querySelectorAll('.target-btn.active')).map(b => b.dataset.platform);
-    
+
     if (platforms.length === 0) {
         return appCore.showToast(appCore.i18n.t('chat.no_platform_selected'), true);
     }

@@ -57,6 +57,9 @@ class RouterManager {
 
         // ⚡ Utilisation de la nouvelle classe LocaleBuilder
         this.router.get('/api/locales/:lang', (req, res) => {
+            if (!/^[a-z]{2}(-[A-Z]{2})?$/.test(req.params.lang)) {
+                return res.status(400).json({ error: "Code langue invalide" });
+            }
             const mergedLocales = this.localeBuilder.build(req.params.lang);
 
             // Si l'objet est vide, la langue n'existe nulle part (déclenche le Fallback)

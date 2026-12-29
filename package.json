@@ -1,6 +1,6 @@
 {
   "name": "multichat",
-  "version": "1.1.0-rc.1",
+  "version": "1.4.0",
   "description": "",
   "main": "index.js",
   "scripts": {
@@ -18,17 +18,21 @@
   "type": "commonjs",
   "dependencies": {
     "@google/generative-ai": "^0.24.1",
+    "@socket.io/redis-adapter": "^8.3.0",
     "axios": "^1.17.0",
     "bcrypt": "^6.0.0",
+    "connect-redis": "^10.0.0",
     "connect-sqlite3": "^0.9.16",
     "dotenv": "^17.4.2",
     "express": "^5.2.1",
     "express-rate-limit": "^8.5.2",
     "express-session": "^1.19.0",
     "googleapis": "^173.0.0",
+    "node-cron": "^4.4.1",
     "nodemailer": "^8.0.11",
     "otplib": "^13.4.1",
     "qrcode": "^1.5.4",
+    "redis": "^6.1.0",
     "socket.io": "^4.8.3",
     "sqlite3": "^6.0.1",
     "tmi.js": "^1.8.5",
@@ -38,17 +42,6 @@
     "jest": "^30.4.2",
     "nodemon": "^3.1.14",
     "supertest": "^7.2.2"
-  },
-  "jest": {
-    "collectCoverageFrom": [
-      "core/**/*.js",
-      "modules/**/*.js",
-      "plugins/**/*.js"
-    ],
-    "coveragePathIgnorePatterns": [
-      "/node_modules/",
-      "/public/"
-    ]
   },
   "allowScripts": {
     "sqlite3@6.0.1": true,

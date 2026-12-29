@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title data-i18n="dashboard.bar_title">Focal - Régie Live</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="/assets/dashboard/css/dashboard.css">
+</head>
+
+<body class="page-dashboard">
+    <div id="navbar-placeholder"></div>
+
+    <main class="main-content">
+        <div class="content-wrapper">
+
+            <div class="dashboard-header">
+                <button id="onair-toggle" class="onair-btn" style="margin: 0; padding: 8px 15px; font-size: 1rem;">
+                    <span class="onair-indicator"></span><span class="onair-label"
+                        data-i18n="global.status_offline">HORS LIGNE</span>
+                </button>
+
+                <div class="dashboard-timer" id="live-timer">00:00:00</div>
+
+                <div class="health-badges">
+                    <div id="health-twitch" class="health-badge ok"><i class="bi bi-twitch"></i> <span
+                            data-i18n="dashboard.api_ok">API OK</span></div>
+                    <div id="health-youtube" class="health-badge ok"><i class="bi bi-youtube"></i> <span
+                            data-i18n="dashboard.api_ok">API OK</span></div>
+                </div>
+            </div>
+
+            <div class="dashboard-grid">
+                <div style="display: flex; flex-direction: column; gap: 15px; min-height: 0;">
+                    <div class="dash-panel" style="flex: 0 0 200px;">
+                        <div class="dash-panel-header" data-i18n="dashboard.panel_chart">📈 Pulsations Live</div>
+                        <div class="dash-panel-content" style="padding: 5px; overflow: hidden;">
+                            <canvas id="live-chart"></canvas>
+                        </div>
+                    </div>
+                    <div class="dash-panel" style="flex: 1;">
+                        <div class="dash-panel-header" data-i18n="dashboard.panel_activity">🔔 Derniers Événements</div>
+                        <div class="dash-panel-content">
+                            <ul id="dash-activity" class="dash-activity-list"></ul>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="dash-panel">
+                    <div class="dash-panel-header"
+                        style="display: flex; justify-content: space-between; align-items: center;">
+                        <span data-i18n="dashboard.panel_chat">💬 Chat Combiné</span>
+
+                        <div class="dash-chat-filters" id="dash-chat-filters">
+                            <i class="bi bi-twitch filter-btn active" data-platform="twitch"></i>
+                            <i class="bi bi-youtube filter-btn active" data-platform="youtube"></i>
+                        </div>
+                    </div>
+
+                    <div class="dash-panel-content" id="chat-container">
+                        <ul id="dash-chat" class="dash-chat-list"></ul>
+                    </div>
+
+                    <div class="dash-chat-input-area">
+                        <div class="dash-target-toggles">
+                            <button type="button" class="dash-target-btn active" data-platform="twitch"><i
+                                    class="bi bi-twitch"></i></button>
+                            <button type="button" class="dash-target-btn active" data-platform="youtube"><i
+                                    class="bi bi-youtube"></i></button>
+                        </div>
+                        <form id="dash-chat-send-form" class="dash-input-form">
+                            <input type="text" id="dash-chat-input" data-i18n="dashboard.input_placeholder"
+                                placeholder="Envoyer..." required autocomplete="off">
+                            <button type="submit" class="dash-btn-send"><i class="bi bi-send-fill"></i></button>
+                        </form>
+                    </div>
+                </div>
+
+                <div class="dash-panel">
+                    <div class="dash-panel-header" style="display: flex; justify-content: space-between;">
+                        <span data-i18n="dashboard.panel_viewers">👥 Spectateurs</span>
+                        <span id="viewers-count" style="color: #00ffcc;">0</span>
+                    </div>
+                    <div class="dash-panel-content">
+                        <ul id="dash-viewers" class="dash-viewers-list"></ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="/js/AppCore.js"></script>
+    <script src="/assets/dashboard/js/dashboard.js"></script>
+</body>
+
+</html>

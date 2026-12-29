@@ -23,6 +23,7 @@
     "btn_reveal": "Afficher / Masquer",
     "btn_copy": "Copier la clé",
     "btn_regenerate": "Générer une nouvelle clé",
-    "confirm_regenerate": "Attention : Tous vos widgets OBS actuels cesseront immédiatement de fonctionner dans votre logiciel. Voulez-vous vraiment générer une nouvelle clé ?"
+    "confirm_regenerate": "Attention : Tous vos widgets OBS actuels cesseront immédiatement de fonctionner dans votre logiciel. Voulez-vous vraiment générer une nouvelle clé ?",
+    "action_btn": "Sécuriser le compte"
   }
 }

@@ -56,6 +56,12 @@
     "bots_desc": "Saisissez les noms d'utilisateurs des bots à exclure des calculs de Rétention et de Vélocité (séparés par des virgules). Les modifications prendront effet lors de votre prochain live.",
     "bots_label": "Comptes à ignorer",
     "bots_placeholder": "Ex: nightbot, streamelements, moobot",
-    "bots_btn_save": "Appliquer l'exclusion"
+    "bots_btn_save": "Appliquer l'exclusion",
+    "action_sessions": "Consulter les sessions",
+    "action_time": "Voir la matrice",
+    "action_retention": "Analyser la rétention",
+    "action_velocity": "Mesurer la vélocité",
+    "action_conversion": "Suivre la conversion",
+    "action_bots": "Gérer la liste noire"
   }
 }

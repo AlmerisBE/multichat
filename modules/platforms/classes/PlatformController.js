@@ -37,8 +37,14 @@ class PlatformController {
 
     getAuthUrl(req, res) {
         const inst = this.context.platforms.masterInstances.get(req.params.platform);
-        if (inst) res.redirect(inst.oauthManager.getAuthUrl());
-        else res.status(404).json({ error: "Invalide" });
+        if (inst) {
+            const state = typeof inst.oauthManager.generateOAuthState === 'function'
+                ? inst.oauthManager.generateOAuthState(req)
+                : undefined;
+            res.redirect(state !== undefined ? inst.oauthManager.getAuthUrl(state) : inst.oauthManager.getAuthUrl());
+        } else {
+            res.status(404).json({ error: "Invalide" });
+        }
     }
 
     async deletePlatform(req, res) {

@@ -378,7 +378,7 @@ class AppCore {
                             const catHeader = document.createElement('div');
                             catHeader.className = 'nav-category-header';
 
-                            const catKey = `nav.cat_${cat.toLowerCase().replace(' ', '_').replace('é', 'e')}`;
+                            const catKey = `nav.cat_${cat.toLowerCase().replace(/ /g, '_').replace(/é/g, 'e')}`;
                             const translatedCat = this.i18n.t(catKey) !== `[${catKey}]` ? this.i18n.t(catKey) : cat;
 
                             catHeader.innerHTML = `<span>${translatedCat}</span> <i class="bi bi-chevron-down chevron-icon"></i>`;
@@ -536,17 +536,16 @@ class AppCore {
     }
 
     /**
-     * Met à jour graphiquement le bouton On Air
+     * Met à jour graphiquement le bouton On Air avec prise en charge i18n
      */
     updateOnAirUI(isOnAir) {
         if (!this.onAirBtn) return;
-
         if (isOnAir) {
             this.onAirBtn.classList.add('active');
-            if (this.onAirLabel) this.onAirLabel.textContent = "ON AIR";
+            if (this.onAirLabel) this.onAirLabel.textContent = this.i18n.t('global.status_online');
         } else {
             this.onAirBtn.classList.remove('active');
-            if (this.onAirLabel) this.onAirLabel.textContent = "VEILLE";
+            if (this.onAirLabel) this.onAirLabel.textContent = this.i18n.t('global.status_standby');
         }
     }
 

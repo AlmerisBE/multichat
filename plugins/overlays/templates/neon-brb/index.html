@@ -70,6 +70,7 @@
 
         // 2. Écoute du "Live Preview" depuis l'éditeur de Focal
         window.addEventListener('message', (event) => {
+            if (event.origin !== window.location.origin) return;
             if (event.data && event.data.type === 'FOCAL_SETTINGS_UPDATE') {
                 applySettings(event.data.settings);
             }

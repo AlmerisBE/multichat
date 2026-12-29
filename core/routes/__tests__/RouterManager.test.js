@@ -7,6 +7,12 @@ jest.mock('fs');
 jest.mock('../../auth/authRoutes', () => jest.fn());
 jest.mock('../../auth/rbac', () => jest.fn(() => (req, res, next) => next()));
 
+jest.mock('../../utils/Logger', () => ({
+    info: jest.fn(),
+    warn: jest.fn(),
+    error: jest.fn()
+}));
+
 describe('RouterManager - Cœur du routage', () => {
     let app;
     let mockContext;

@@ -169,10 +169,10 @@
                 lastSeconds = s;
             }
 
-            if (settings.enable_media && settings.media_playlist) {
+            if (settings.enable_media && settings.media_playlist && /^[a-zA-Z0-9-]+$/.test(settings.media_playlist)) {
                 mediaIframe.style.display = 'block';
                 if (!mediaIframe.src.includes(settings.media_playlist)) {
-                    mediaIframe.src = `/widget/player/${settings.media_playlist}`;
+                    mediaIframe.src = `/widget/player/${encodeURIComponent(settings.media_playlist)}`;
                 }
             } else {
                 mediaIframe.style.display = 'none';
@@ -185,7 +185,11 @@
         if (window.FOCAL_SETTINGS) applySettings(window.FOCAL_SETTINGS);
 
         window.addEventListener('message', (event) => {
-            if (event.data && event.data.type === 'FOCAL_SETTINGS_UPDATE') applySettings(event.data.settings);
+            if (event.origin !== window.location.origin) return;
+            if (event.data && event.data.type === 'FOCAL_SETTINGS_UPDATE') {
+                window.FOCAL_SETTINGS = event.data.settings;
+                applySettings(event.data.settings);
+            }
         });
 
         // --- GESTION DU CHAT WEBSOCKETS ---
@@ -199,12 +203,24 @@
 
                 if (chatPlaceholder) chatPlaceholder.remove();
 
-                const color = msg.color || (msg.platform === 'youtube' ? '#FF0000' : '#6441A5');
+                const fallbackColor = msg.platform === 'youtube' ? '#FF0000' : '#6441A5';
+                const color = (typeof msg.color === 'string' && /^#[0-9a-fA-F]{3,8}$/.test(msg.color)) ? msg.color : fallbackColor;
 
                 const div = document.createElement('div');
                 div.className = 'chat-message';
                 div.style.borderLeftColor = color;
-                div.innerHTML = `<span class="chat-author" style="color:${color};">${msg.author}</span><span class="chat-text">${msg.text || ''}</span>`;
+
+                const authorSpan = document.createElement('span');
+                authorSpan.className = 'chat-author';
+                authorSpan.style.color = color;
+                authorSpan.textContent = msg.author || '';
+
+                const textSpan = document.createElement('span');
+                textSpan.className = 'chat-text';
+                textSpan.textContent = msg.text || '';
+
+                div.appendChild(authorSpan);
+                div.appendChild(textSpan);
 
                 chatWrapper.appendChild(div);
 

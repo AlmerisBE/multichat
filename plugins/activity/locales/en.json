@@ -12,6 +12,7 @@
     "type_live_online": "Stream Online",
     "type_live_offline": "Stream Offline",
     "TYPE_LIVE_ONLINE": "Stream Online",
-    "TYPE_LIVE_OFFLINE": "Stream Offline"
+    "TYPE_LIVE_OFFLINE": "Stream Offline",
+    "action_btn": "Monitor Alerts"
   }
 }

@@ -1,21 +1,30 @@
 const session = require('express-session');
-const SQLiteStore = require('connect-sqlite3')(session);
+const { RedisStore } = require('connect-redis'); 
+const { createClient } = require('redis');
 const Logger = require('../utils/Logger');
 
 class SessionManager {
     constructor() {
         this.cleanupTimers = new Map();
+
+        this.redisClient = createClient({
+            url: process.env.REDIS_URL || 'redis://redis:6379'
+        });
+
+        this.redisClient.on('error', (err) => Logger.error('[REDIS] Erreur de session :', err.message));
+        this.redisClient.on('connect', () => Logger.info('[REDIS] Connecté au magasin de sessions central.'));
+
+        this.redisClient.connect().catch(console.error);
     }
 
-    /**
-     * Initialise et retourne le Middleware de session Express
-     */
     createMiddleware() {
+        if (process.env.NODE_ENV === 'production' && !process.env.SESSION_SECRET) {
+            Logger.warn('[SessionManager] ATTENTION : SESSION_SECRET non défini en production !');
+        }
         return session({
-            store: new SQLiteStore({
-                dir: './data',
-                db: 'sessions.db',
-                concurrentDB: true
+            store: new RedisStore({
+                client: this.redisClient,
+                prefix: 'focal:sess:',
             }),
             secret: process.env.SESSION_SECRET || 'un_secret_tres_robuste_almeris',
             resave: false,
@@ -24,14 +33,11 @@ class SessionManager {
                 httpOnly: true,
                 secure: process.env.NODE_ENV === 'production',
                 sameSite: 'lax',
-                maxAge: 24 * 60 * 60 * 1000 // 24h par défaut
+                maxAge: 24 * 60 * 60 * 1000
             }
         });
     }
 
-    /**
-     * Interrompt le compte à rebours de purge si l'utilisateur ouvre un onglet
-     */
     handleUserActive(userId) {
         if (this.cleanupTimers.has(userId)) {
             clearTimeout(this.cleanupTimers.get(userId));
@@ -40,24 +46,28 @@ class SessionManager {
         }
     }
 
-    /**
-     * Démarre un compte à rebours de 10 minutes à la fermeture du dernier onglet
-     */
     handleUserInactive(userId, onTimeoutCallback) {
         Logger.info(`[SessionManager] 👻 Utilisateur ${userId} inactif (0 onglet). Lancement du timer de purge (10 min)...`);
         
         const timer = setTimeout(() => {
             Logger.info(`[SessionManager] ⏳ Expiration de la période de grâce pour l'utilisateur ${userId}.`);
             
-            // On exécute la routine de nettoyage passée par le serveur (Arrêt OnAir, destruction des sockets...)
             if (onTimeoutCallback) {
                 onTimeoutCallback(userId);
             }
             
             this.cleanupTimers.delete(userId);
-        }, 10 * 60 * 1000); // 10 minutes
+        }, 10 * 60 * 1000);
 
         this.cleanupTimers.set(userId, timer);
+    }
+
+    async close() {
+        for (const timer of this.cleanupTimers.values()) {
+            clearTimeout(timer);
+        }
+        this.cleanupTimers.clear();
+        await this.redisClient?.quit?.();
     }
 }
 

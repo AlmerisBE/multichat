@@ -77,22 +77,39 @@ class OverlaysController {
 
             const ownerKey = await this.userRepo.getOrGenerateWidgetKey(overlay.user_id);
 
-            if (!req.query.preview) {
-                if (req.query.key !== ownerKey) {
-                    return res.status(403).send("Accès refusé. Clé de diffusion invalide.");
+            if (req.query.preview) {
+                if (!req.session || req.session.userId !== overlay.user_id) {
+                    return res.status(403).send("Accès refusé. Session propriétaire requise pour l'aperçu.");
                 }
+            } else if (req.query.key !== ownerKey) {
+                return res.status(403).send("Accès refusé. Clé de diffusion invalide.");
             }
 
             const templateName = req.query.preview || overlay.template_name;
             if (!templateName) return res.status(404).send("Écran non configuré.");
+            if (!/^[a-zA-Z0-9_-]+$/.test(templateName)) {
+                return res.status(400).send("Nom de modèle invalide.");
+            }
 
-            const templatePath = path.join(__dirname, '../templates', templateName, 'index.html');
-            if (!fs.existsSync(templatePath)) return res.status(404).send("Fichier de modèle introuvable.");
+            const templatesRoot = path.resolve(__dirname, '../templates');
+            const templatePath = path.resolve(templatesRoot, templateName, 'index.html');
+            if (!templatePath.startsWith(templatesRoot + path.sep) || !fs.existsSync(templatePath)) {
+                return res.status(404).send("Fichier de modèle introuvable.");
+            }
+
+            let parsedSettings = {};
+            try {
+                parsedSettings = JSON.parse(overlay.settings_json || '{}');
+            } catch (_) {
+                parsedSettings = {};
+            }
+            const safeSettingsJson = JSON.stringify(parsedSettings).replace(/</g, '\\u003c');
+            const safeWidgetKey = JSON.stringify(ownerKey);
 
             let html = fs.readFileSync(templatePath, 'utf8');
             const settingsScript = `<script>
-                window.FOCAL_SETTINGS = ${overlay.settings_json || '{}'};
-                window.FOCAL_SYSTEM = { widgetKey: '${ownerKey}' };
+                window.FOCAL_SETTINGS = ${safeSettingsJson};
+                window.FOCAL_SYSTEM = { widgetKey: ${safeWidgetKey} };
             </script>`;
             html = html.replace('</head>', `${settingsScript}</head>`);
 

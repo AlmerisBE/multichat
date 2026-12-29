@@ -6,17 +6,17 @@
     "cancel": "Annuler",
     "status_online": "EN LIGNE",
     "status_offline": "HORS LIGNE",
-    "status_veillen": "VEILLE",
+    "status_standby": "VEILLE",
     "toast_save_success": "Modifications enregistrées avec succès !",
     "toast_auth_error": "Impossible d'initier le direct. Vérifiez vos autorisations API."
   },
   "nav": {
     "brand": "Focal",
-    "cat_live": "Outils en direct",
-    "cat_settings": "Réglages",
-    "cat_stats": "Statistiques",
-    "cat_admin": "Administration",
-    "cat_account": "Mon compte",
+    "cat_outils_en_direct": "Outils en direct",
+    "cat_reglages": "Réglages",
+    "cat_statistiques": "Statistiques",
+    "cat_administration": "Administration",
+    "cat_mon_compte": "Mon compte",
     "link_logout": "Déconnexion"
   },
   "time": {

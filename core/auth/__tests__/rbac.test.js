@@ -1,13 +1,16 @@
 const requirePermission = require('../rbac');
-const db = require('../../database/DatabaseManager');
 
-// ⚡ NOUVEAU : Mock du Logger pour étouffer les logs asynchrones du Singleton DB
+const mockUserRepoInstance = {
+    getUserPermissions: jest.fn()
+};
+jest.mock('../classes/UserRepository', () => {
+    return jest.fn(() => mockUserRepoInstance);
+});
+
+// Mock du Logger pour étouffer les logs asynchrones du Singleton DB
 jest.mock('../../utils/Logger', () => ({
     info: jest.fn(), warn: jest.fn(), error: jest.fn()
 }));
-
-// Mock de la base de données
-jest.mock('../../database/DatabaseManager');
 
 describe('RBAC Middleware - Sécurité des routes', () => {
     let req, res, next;
@@ -33,18 +36,29 @@ describe('RBAC Middleware - Sécurité des routes', () => {
         expect(next).not.toHaveBeenCalled();
     });
 
-    it('devrait autoriser le passage (next) au Super-Admin grâce au joker "*"', async () => {
-        db.getUserPermissions.mockResolvedValue({ role_name: 'super-admin', permissions: ['*'] });
-        const middleware = requirePermission('some_random_permission');
+    it('devrait gérer les erreurs internes de base de données (Erreur 500)', async () => {
+        mockUserRepoInstance.getUserPermissions.mockRejectedValue(new Error('Crash DB'));
+        const middleware = requirePermission('ban_users');
+        
+        await middleware(req, res, next);
+        
+        expect(res.status).toHaveBeenCalledWith(500);
+        expect(res.json).toHaveBeenCalledWith({ error: "Erreur lors de la vérification des droits." });
+        expect(next).not.toHaveBeenCalled();
+    });
+
+    it('devrait passer au middleware suivant (Super-Administrateur "*")', async () => {
+        mockUserRepoInstance.getUserPermissions.mockResolvedValue({ role_name: 'admin', permissions: ['*'] });
+        const middleware = requirePermission('ban_users');
         
         await middleware(req, res, next);
         
         expect(next).toHaveBeenCalledTimes(1);
     });
 
-    it('devrait autoriser le passage si l\'utilisateur possède la permission exacte', async () => {
-        db.getUserPermissions.mockResolvedValue({ role_name: 'admin', permissions: ['view_users', 'ban_users'] });
-        const middleware = requirePermission('view_users');
+    it('devrait passer au middleware suivant si l\'utilisateur a la permission exacte', async () => {
+        mockUserRepoInstance.getUserPermissions.mockResolvedValue({ role_name: 'moderator', permissions: ['ban_users', 'view_users'] });
+        const middleware = requirePermission('ban_users');
         
         await middleware(req, res, next);
         
@@ -52,7 +66,7 @@ describe('RBAC Middleware - Sécurité des routes', () => {
     });
 
     it('devrait rejeter avec une erreur 403 si l\'utilisateur n\'a pas la permission requise', async () => {
-        db.getUserPermissions.mockResolvedValue({ role_name: 'freemium', permissions: ['basic_features'] });
+        mockUserRepoInstance.getUserPermissions.mockResolvedValue({ role_name: 'freemium', permissions: ['basic_features'] });
         const middleware = requirePermission('premium_features');
         
         await middleware(req, res, next);

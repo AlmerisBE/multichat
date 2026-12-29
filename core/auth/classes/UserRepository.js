@@ -115,7 +115,7 @@ class UserRepository {
 
     async getUserPermissions(userId) {
         const query = `
-            SELECT r.name as role_name, r.permissions 
+            SELECT u.is_banned, r.name as role_name, r.permissions
             FROM users u 
             JOIN roles r ON u.role_id = r.id 
             WHERE u.id = ?

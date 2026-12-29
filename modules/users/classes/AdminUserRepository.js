@@ -5,7 +5,7 @@ class AdminUserRepository {
 
     async getUsersListForAdmin() {
         const query = `
-            SELECT u.id, u.username, u.email, u.phone, u.is_banned, u.is_verified, u.created_at, r.name as role_name 
+            SELECT u.id, u.username, u.email, u.phone, u.is_banned, u.is_verified, u.created_at, u.role_id, r.name as role_name 
             FROM users u
             JOIN roles r ON u.role_id = r.id
             ORDER BY u.created_at DESC
@@ -22,6 +22,18 @@ class AdminUserRepository {
             }
             return user;
         });
+    }
+
+    async getRolesList() {
+        return await this.db.all(`SELECT id, name FROM roles ORDER BY id ASC`);
+    }
+
+    async updateUserRole(targetUserId, roleId) {
+        if (targetUserId === 1 || targetUserId === '1') throw new Error("Impossible de modifier le rôle du Super-Administrateur fondateur.");
+        if (roleId === 1 || roleId === '1') throw new Error("Le rôle Super-Administrateur est unique et ne peut pas être attribué.");
+
+        await this.db.run(`UPDATE users SET role_id = ? WHERE id = ?`, [roleId, targetUserId]);
+        return true;
     }
 
     async verifyUserManually(targetUserId) {

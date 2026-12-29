@@ -12,3 +12,24 @@ services:
       - /volume1/docker/multichat/dev/data:/usr/src/app/data
       - /volume1/docker/multichat/dev/config.json:/usr/src/app/config.json
     restart: always
+    # ⚡ Garantit que Redis est prêt avant le démarrage de Node.js
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  redis:
+    image: redis:alpine
+    container_name: focal-redis-dev
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:6378:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    # ⚡ Persistance des données sur le NAS Synology
+    volumes:
+      - /volume1/docker/multichat/dev/redis-data:/data
+    # ⚡ Force Redis à écrire les changements sur le disque (AOF)
+    command: redis-server --appendonly yes

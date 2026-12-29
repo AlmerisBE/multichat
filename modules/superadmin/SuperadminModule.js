@@ -17,7 +17,7 @@ class SuperadminModule {
     }
 
     getManifest() {
-        return { id: 'superadmin', name: 'Rôles et autorisations', icon: '👑', path: '/superadmin', hideCard: true, requiredPermission: '*', category: 'Administration', categoryOrder: 90, order: 2 };
+        return { id: 'superadmin', name: 'Rôles et autorisations', icon: '👑', path: '/superadmin', hideCard: true, requiredPermission: '*', category: 'Administration', actionText: 'superadmin.action_btn', categoryOrder: 90, order: 2 };
     }
 }
 module.exports = SuperadminModule;

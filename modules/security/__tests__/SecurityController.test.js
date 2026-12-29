@@ -10,6 +10,14 @@ jest.mock('otplib', () => ({
 }));
 jest.mock('qrcode', () => ({ toDataURL: jest.fn().mockResolvedValue('data:image/png;base64,123') }));
 
+jest.mock('../../../core/auth/classes/UserRepository', () => {
+    return jest.fn().mockImplementation(() => ({
+        getUserByIdForAuth: jest.fn().mockResolvedValue({ id: 42, password_hash: 'hash', totp_secret: 'SECRET123', is_totp_enabled: 0 }),
+        updateUserPassword: jest.fn().mockResolvedValue(true),
+        updateTOTP: jest.fn().mockResolvedValue(true)
+    }));
+});
+
 describe('SecurityController - Mots de passe et A2F', () => {
     let controller;
     let mockContext;
@@ -40,7 +48,7 @@ describe('SecurityController - Mots de passe et A2F', () => {
         bcrypt.hash.mockResolvedValue('new_hash');
 
         await controller.updatePassword(req, res);
-        expect(mockContext.db.updateUserPassword).toHaveBeenCalledWith(42, 'new_hash');
+        expect(controller.userRepo.updateUserPassword).toHaveBeenCalledWith(42, 'new_hash');
         expect(res.json).toHaveBeenCalledWith({ success: true });
     });
 
@@ -54,7 +62,7 @@ describe('SecurityController - Mots de passe et A2F', () => {
 
     it('devrait générer un secret A2F et un QR Code', async () => {
         await controller.generate2FA(req, res);
-        expect(mockContext.db.updateTOTP).toHaveBeenCalledWith(42, 'SECRET123', 0);
+        expect(controller.userRepo.updateTOTP).toHaveBeenCalledWith(42, 'SECRET123', 0);
         expect(res.json).toHaveBeenCalledWith({ secret: 'SECRET123', qrCodeImage: 'data:image/png;base64,123' });
     });
 
@@ -63,7 +71,7 @@ describe('SecurityController - Mots de passe et A2F', () => {
         verify.mockReturnValue({ valid: true });
 
         await controller.enable2FA(req, res);
-        expect(mockContext.db.updateTOTP).toHaveBeenCalledWith(42, 'SECRET123', 1);
+        expect(controller.userRepo.updateTOTP).toHaveBeenCalledWith(42, 'SECRET123', 1);
         expect(res.json).toHaveBeenCalledWith({ success: true });
     });
 
@@ -77,12 +85,12 @@ describe('SecurityController - Mots de passe et A2F', () => {
 
     it('devrait désactiver l\'A2F', async () => {
         await controller.disable2FA(req, res);
-        expect(mockContext.db.updateTOTP).toHaveBeenCalledWith(42, null, 0);
+        expect(controller.userRepo.updateTOTP).toHaveBeenCalledWith(42, null, 0);
         expect(res.json).toHaveBeenCalledWith({ success: true });
     });
 
     it('devrait gérer les erreurs internes 500', async () => {
-        mockContext.db.getUserByIdForAuth.mockRejectedValue(new Error('Crash'));
+        controller.userRepo.getUserByIdForAuth.mockRejectedValue(new Error('Crash'));
         
         await controller.getSecurityStatus(req, res);
         expect(res.status).toHaveBeenCalledWith(500);
@@ -96,7 +104,9 @@ describe('SecurityController - Mots de passe et A2F', () => {
         await controller.enable2FA(req, res);
         expect(res.status).toHaveBeenCalledWith(500);
         
-        mockContext.db.updateTOTP.mockRejectedValue(new Error('Crash'));
+        // Test spécifique pour la désactivation
+        controller.userRepo.getUserByIdForAuth.mockResolvedValue({ id: 42, password_hash: 'hash', totp_secret: 'SECRET123', is_totp_enabled: 0 });
+        controller.userRepo.updateTOTP.mockRejectedValue(new Error('Crash'));
         await controller.disable2FA(req, res);
         expect(res.status).toHaveBeenCalledWith(500);
     });

@@ -5,6 +5,15 @@ class AnalyticsController {
         this.context = context;
         this.analyticsRepo = new AnalyticsRepository(context.db);
     }
+    
+    async getUserStats(req, res) {
+        try {
+            const data = await this.analyticsRepo.getUserDetailsStats(req.params.id);
+            res.json(data);
+        } catch (e) {
+            res.status(500).json({ error: e.message });
+        }
+    }
 
     async getSessions(req, res) {
         try { res.json(await this.analyticsRepo.getStreamSessions(req.session.userId)); }

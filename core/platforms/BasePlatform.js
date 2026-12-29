@@ -10,16 +10,16 @@ class BasePlatform extends EventEmitter {
         this.userId = userId;
         this.isOnAir = false;
 
-        // ⚡ Abonnements aux annonces globales (Uniquement pour les instances liées à un utilisateur)
+        // ⚡ Abonnements aux annonces (Uniquement pour les instances liées à un utilisateur)
         if (this.userId && this.context && this.context.eventBus) {
             this._onAirListener = (payload) => {
-                // On filtre : cette annonce concerne-t-elle le propriétaire de cette plateforme ?
-                if (payload.userId === this.userId) {
-                    if (payload.online && this.config.dependsOnAir) this.onAirWakeUp();
-                    else if (!payload.online && this.config.dependsOnAir) this.onAirSleep();
-                }
+                // L'EventBus garantit que ce message nous est destiné.
+                if (payload.online && this.config.dependsOnAir) this.onAirWakeUp();
+                else if (!payload.online && this.config.dependsOnAir) this.onAirSleep();
             };
-            this.context.eventBus.on('onAirStatusChanged', this._onAirListener);
+            
+            // On s'abonne uniquement au mini-bus de l'utilisateur
+            this.context.eventBus.on('onAirStatusChanged', this._onAirListener, this.userId);
         }
 
         // Auto-montage d'un dossier statique si la plateforme possède des assets
@@ -100,7 +100,8 @@ class BasePlatform extends EventEmitter {
      */
     destroy() {
         if (this.userId && this.context.eventBus) {
-            this.context.eventBus.off('onAirStatusChanged', this._onAirListener);
+            // On se désabonne proprement du mini-bus
+            this.context.eventBus.off('onAirStatusChanged', this._onAirListener, this.userId);
         }
         this.disconnect(); // Méthode enfant
         this.removeAllListeners();

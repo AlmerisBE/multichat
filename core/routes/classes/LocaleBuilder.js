@@ -4,6 +4,11 @@ const path = require('path');
 class LocaleBuilder {
     constructor(rootDir) {
         this.rootDir = rootDir;
+        this.cache = new Map();
+    }
+
+    clearCache() {
+        this.cache.clear();
     }
 
     /**
@@ -55,6 +60,10 @@ class LocaleBuilder {
      * @returns {Object} Le dictionnaire fusionné
      */
     build(lang) {
+        if (this.cache.has(lang)) {
+            return this.cache.get(lang);
+        }
+
         const mergedLocales = {};
 
         // 1. Dictionnaire Core (Global, Nav, Home, Admin, etc.)
@@ -64,6 +73,10 @@ class LocaleBuilder {
         this._mergeFromDirectory(mergedLocales, path.join(this.rootDir, 'plugins'), lang);
         this._mergeFromDirectory(mergedLocales, path.join(this.rootDir, 'platforms'), lang);
         this._mergeFromDirectory(mergedLocales, path.join(this.rootDir, 'modules'), lang);
+
+        if (Object.keys(mergedLocales).length > 0) {
+            this.cache.set(lang, mergedLocales);
+        }
 
         return mergedLocales;
     }

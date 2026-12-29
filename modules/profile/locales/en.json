@@ -11,6 +11,7 @@
     "email_label": "Email Address",
     "phone_label": "Phone Number",
     "btn_submit": "Save Changes",
-    "toast_email_pending": "Profile updated! A validation email has been sent to your new address."
+    "toast_email_pending": "Profile updated! A validation email has been sent to your new address.",
+    "action_btn": "Manage Profile"
   }
 }

@@ -26,6 +26,7 @@
         "live_now": "En direct :",
         "next_live": "Prochain direct :",
         "no_next_live": "Aucune diffusion prévue.",
-        "schedule_one": "Programmer"
+        "schedule_one": "Programmer",
+        "action_btn": "Gérer l'agenda"
     }
 }

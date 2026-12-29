@@ -12,14 +12,18 @@ class ChatController {
                 return res.status(400).json({ error: "Payload invalide." });
             }
 
-            let sentCount = 0;
-            for (const plat of platforms) {
-                const instance = this.context.platforms.getPlatformInstance(userId, plat);
-                if (instance) {
-                    const success = await instance.sendMessage(text);
-                    if (success) sentCount++;
-                }
-            }
+            const results = await Promise.all(
+                platforms.map(async (plat) => {
+                    const instance = this.context.platforms.getPlatformInstance(userId, plat);
+                    if (!instance) return false;
+                    try {
+                        return await instance.sendMessage(text);
+                    } catch (_) {
+                        return false;
+                    }
+                })
+            );
+            const sentCount = results.filter(Boolean).length;
             res.json({ success: true, sentCount });
         } catch (e) {
             res.status(500).json({ error: e.message });

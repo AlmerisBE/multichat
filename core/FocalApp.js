@@ -1,6 +1,7 @@
 const express = require('express');
 const http = require('http');
 const db = require('./database/DatabaseManager');
+const MigrationRunner = require('./database/MigrationRunner');
 const SocketHandler = require('./sockets/SocketHandler');
 const PlatformManager = require('./platforms/PlatformManager');
 const SessionManager = require('./auth/SessionManager');
@@ -30,7 +31,9 @@ class FocalApp {
     async start() {
         Logger.info("[FocalApp] 🚀 Séquence d'amorçage initiée...");
         // On exige que la base de données soit migrée et à jour AVANT de lancer les managers
-        await db._runMigrations();
+        const migrator = new MigrationRunner(db);
+        await migrator.run();
+        
         this._initializeManagers();
         this._setupMiddlewares();
         this._setupRoutes();
@@ -107,10 +110,14 @@ class FocalApp {
      * @private
      */
     _setupSockets() {
+        const activityProvider = this.config.plugins?.Activity
+            ? null
+            : (userId) => this.activityRepo.getRecentEvents(userId, 50);
+
         this.sockets.init(
             this.sessionMiddleware,
             (userId) => this.onAirManager.getState(userId),
-            (userId) => this.activityRepo.getRecentEvents(userId, 50),
+            activityProvider,
             (userId) => this.onAirManager.toggleState(userId, !this.onAirManager.getState(userId)),
             (userId) => {
                 this.sessionManager.handleUserActive(userId);
@@ -123,7 +130,11 @@ class FocalApp {
                 this.platforms.destroyUserSession(id);
                 this.moduleManager.onUserInactive(id);
                 this.pluginManager.onUserInactive(id);
-            })
+            }),
+            async (widgetKey) => {
+                const user = await db.get(`SELECT id FROM users WHERE widget_key = ? AND is_banned = 0`, [widgetKey]);
+                return user ? user.id : null;
+            }
         );
 
         // Connexion des WebSockets aux plugins
@@ -141,6 +152,32 @@ class FocalApp {
      */
     async _loadPluginDependencies() {
         await this.platforms.loadModules(this.routerManager.getRouter());
+    }
+
+    /**
+     * Arrêt gracieux (SIGTERM / SIGINT) : coupe proprement les flux, sockets, Redis et SQLite WAL
+     */
+    async stop() {
+        Logger.info("[FocalApp] 🛑 Arrêt gracieux en cours...");
+        if (this.platforms?.userPlatforms) {
+            for (const userId of Array.from(this.platforms.userPlatforms.keys())) {
+                this.platforms.destroyUserSession(userId);
+            }
+        }
+        await new Promise((resolve) => {
+            if (this.httpServer && typeof this.httpServer.close === 'function') {
+                this.httpServer.close(() => resolve());
+            } else {
+                resolve();
+            }
+        });
+        await Promise.allSettled([
+            this.sockets?.close?.(),
+            this.eventBus?.close?.(),
+            this.sessionManager?.close?.(),
+            db?.close?.()
+        ]);
+        Logger.info("[FocalApp] ✅ Ressources fermées proprement.");
     }
 }
 

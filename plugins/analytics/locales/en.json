@@ -56,6 +56,12 @@
     "bots_desc": "Enter the usernames of the bots to exclude from Retention and Velocity calculations (comma-separated). Changes will take effect on your next live stream.",
     "bots_label": "Accounts to ignore",
     "bots_placeholder": "E.g., nightbot, streamelements, moobot",
-    "bots_btn_save": "Apply exclusion"
+    "bots_btn_save": "Apply exclusion",
+    "action_sessions": "View Sessions",
+    "action_time": "View Matrix",
+    "action_retention": "Analyze Retention",
+    "action_velocity": "Measure Velocity",
+    "action_conversion": "Track Conversion",
+    "action_bots": "Manage Blacklist"
   }
 }

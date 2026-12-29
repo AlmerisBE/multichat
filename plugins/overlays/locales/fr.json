@@ -17,6 +17,7 @@
         "active_title": "Vos écrans actifs",
         "empty_list": "Aucun écran configuré pour le moment.",
         "btn_delete": "Supprimer",
-        "confirm_delete": "Supprimer définitivement l'écran \"{name}\" ?"
+        "confirm_delete": "Supprimer définitivement l'écran \"{name}\" ?",
+        "action_btn": "Éditer les écrans"
     }
 }

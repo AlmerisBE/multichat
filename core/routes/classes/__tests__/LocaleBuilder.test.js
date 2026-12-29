@@ -8,8 +8,13 @@ describe('LocaleBuilder', () => {
     let builder;
 
     beforeEach(() => {
+        jest.spyOn(console, 'error').mockImplementation(() => {});
         jest.clearAllMocks();
         builder = new LocaleBuilder('/fake/root');
+    });
+
+    afterEach(() => {
+        jest.restoreAllMocks();
     });
 
     it('devrait fusionner profondément (deepMerge) deux objets JSON', () => {

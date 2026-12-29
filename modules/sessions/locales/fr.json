@@ -12,6 +12,7 @@
     "th_actions": "Actions",
     "btn_delete": "Supprimer",
     "confirm_delete_session": "Êtes-vous sûr de vouloir supprimer cette session ?\n\nDurée : {duration}\nCatégorie(s) : {games}\nPlateforme(s) : {platforms}\nPic spectateurs : {viewers}\nMessages : {messages}\n\nCette action est irréversible et supprimera toutes les statistiques d'audience associées.",
-    "not_specified": "Non spécifié"
+    "not_specified": "Non spécifié",
+    "action_manage_data": "Purger l'historique"
   }
 }

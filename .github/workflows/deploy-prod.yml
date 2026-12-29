@@ -6,8 +6,29 @@ on:
       - 'v*'
 
 jobs:
+  test:
+    name: 🧪 Tests Unitaires avant MEP
+    runs-on: ubuntu-latest
+    steps:
+      - name: 📥 Récupération du code
+        uses: actions/checkout@v4
+
+      - name: ⚙️ Configuration de Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'npm'
+
+      - name: 📦 Installation des dépendances
+        run: npm ci
+
+      - name: 🕵️ Exécution de la suite de tests
+        run: npm test
+
   deploy-prod:
     name: Déploiement en Production
+    needs: test
+    if: success()
     runs-on: ubuntu-latest
     steps:
       - name: 🔌 Connexion SSH et déploiement NAS
@@ -28,7 +49,7 @@ jobs:
             /usr/local/bin/git checkout tags/${{ github.ref_name }}
             
             # Nettoyage sécurisé
-            /usr/local/bin/git clean -fd -e .env -e data/ -e config.json
+            /usr/local/bin/git clean -fd -e .env -e data/ -e redis-data/ -e config.json
             
             # Construction et redémarrage ciblés sur le fichier compose de prod
             /usr/local/bin/docker-compose -f docker-compose.prod.yml up -d --build --force-recreate --remove-orphans

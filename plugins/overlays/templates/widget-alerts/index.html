@@ -117,6 +117,7 @@
         if (window.FOCAL_SETTINGS) applySettings(window.FOCAL_SETTINGS);
 
         window.addEventListener('message', (event) => {
+            if (event.origin !== window.location.origin) return;
             if (event.data && event.data.type === 'FOCAL_SETTINGS_UPDATE') {
                 applySettings(event.data.settings);
                 // On déclenche une fausse alerte pour visualiser les changements de couleur

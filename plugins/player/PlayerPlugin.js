@@ -39,7 +39,7 @@ class PlayerPlugin extends BasePlugin {
         return {
             id: 'player-admin', name: 'Régie OBS', icon: '🎬', path: '/player-admin',
             description: 'Configurez vos sources médias (Twitch, YouTube) et générez les liens de vos widgets automatiques pour OBS Studio.',
-            actionText: 'Gérer la régie', requiredPermission: 'basic_features',
+            actionText: 'player.action_btn', requiredPermission: 'basic_features',
             category: 'Overlays OBS', categoryOrder: 25, order: 1
         };
     }

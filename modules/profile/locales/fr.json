@@ -11,6 +11,7 @@
     "email_label": "Adresse Email",
     "phone_label": "Téléphone",
     "btn_submit": "Enregistrer les modifications",
-    "toast_email_pending": "Profil mis à jour ! Un email de validation a été envoyé à votre nouvelle adresse (valable 1 heure)."
+    "toast_email_pending": "Profil mis à jour ! Un email de validation a été envoyé à votre nouvelle adresse (valable 1 heure).",
+    "action_btn": "Gérer le profil"
   }
 }
