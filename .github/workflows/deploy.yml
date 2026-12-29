@@ -49,6 +49,8 @@ jobs:
             
             # ⚡ SÉCURITÉ : On nettoie tout SAUF nos fichiers/dossiers vitaux
             /usr/local/bin/git clean -fd -e .env -e data/ -e redis-data/ -e config.json
+            mkdir -p data redis-data
+            rm -f redis-data/.gitkeep
             
             /usr/local/bin/docker-compose up -d --build --force-recreate --remove-orphans
             /usr/local/bin/docker image prune -f
