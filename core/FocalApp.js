@@ -60,6 +60,7 @@ class FocalApp {
             db,
             sockets: this.sockets,
             eventBus: this.eventBus,
+            sessionManager: this.sessionManager,
             config: this.config
         };
         // OnAirManager prend désormais eventBus

@@ -4,10 +4,11 @@
 # Ignorer les modules Node
 node_modules/
 
-# Ignorer le contenu des dossiers de données persistants
+# Ignorer le contenu des dossiers de données et sauvegardes persistants
 data/*
 !data/.gitkeep
 redis-data/
+backups/
 
 app_snapshot.txt
 coverage/

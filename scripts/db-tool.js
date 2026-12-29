@@ -6,11 +6,18 @@ const db = new sqlite3.Database(dbPath);
 
 const action = process.argv[2]; // Capture l'argument passé en ligne de commande
 
-// Utilitaire pour transformer les callbacks SQLite en Promesses
+// Utilitaires pour transformer les callbacks SQLite en Promesses
 const runAsync = (query, params = []) => new Promise((resolve, reject) => {
     db.run(query, params, function (err) {
         if (err) reject(err);
         else resolve(this.lastID);
+    });
+});
+
+const getAsync = (query, params = []) => new Promise((resolve, reject) => {
+    db.get(query, params, (err, row) => {
+        if (err) reject(err);
+        else resolve(row || null);
     });
 });
 
@@ -100,13 +107,30 @@ async function seedStats() {
 // Routeur CLI
 (async () => {
     try {
+        const MigrationRunner = require('../core/database/MigrationRunner');
+        const dbAdapter = { dbPath, run: runAsync, get: getAsync };
+
         if (action === '--clear') {
             await clearStats();
         } else if (action === '--seed') {
             await clearStats(); // On purge toujours avant de populer pour éviter l'empilement infini
             await seedStats();
+        } else if (action === '--migrate-status') {
+            const runner = new MigrationRunner(dbAdapter);
+            const status = await runner.getStatus();
+            console.log(`📊 État des migrations SQLite (${status.applied.length}/${status.total} appliquées, ${status.pending.length} en attente) :`);
+            status.applied.forEach((m) => {
+                const integrity = m.checksumMatch ? 'OK' : 'MODIFIÉE APRÈS APPLICATION';
+                console.log(`  ✅ ${m.name} (${m.executed_at || 'date inconnue'}) [Intégrité: ${integrity}]`);
+            });
+            status.pending.forEach((m) => {
+                console.log(`  ⏳ ${m.name} (en attente)`);
+            });
+        } else if (action === '--migrate') {
+            const runner = new MigrationRunner(dbAdapter);
+            await runner.run();
         } else {
-            console.log("⚠️ Argument manquant. Utilisez '--clear' ou '--seed'.");
+            console.log("⚠️ Argument invalide. Utilisez '--clear', '--seed', '--migrate' ou '--migrate-status'.");
         }
     } catch (e) {
         console.error("❌ Erreur fatale :", e.message);

@@ -5,15 +5,38 @@ on:
     tags:
       - 'v*'
 
+concurrency:
+  group: deploy-nas-prod
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+  IMAGE_NAME: ghcr.io/almerisbe/multichat
+
 jobs:
   test:
-    name: 🧪 Tests Unitaires avant MEP
+    name: 🧪 Validation Branche & Tests Unitaires avant MEP
     runs-on: ubuntu-latest
     steps:
-      - name: 📥 Récupération du code
+      - name: 📥 Récupération complète de l'historique Git
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
-      - name: ⚙️ Configuration de Node.js
+      - name: 🛡️ Vérification d'appartenance du tag à la branche production
+        run: |
+          git fetch origin production:refs/remotes/origin/production
+          if ! git merge-base --is-ancestor HEAD refs/remotes/origin/production; then
+            echo "❌ ERREUR : Le tag ${{ github.ref_name }} ne pointe pas sur un commit fusionné dans 'production' !"
+            exit 1
+          fi
+          echo "✅ Le tag ${{ github.ref_name }} appartient bien à la branche 'production'."
+
+      - name: ⚙️ Configuration de Node.js 24
         uses: actions/setup-node@v4
         with:
           node-version: '24'
@@ -25,13 +48,43 @@ jobs:
       - name: 🕵️ Exécution de la suite de tests
         run: npm test
 
-  deploy-prod:
-    name: Déploiement en Production
+  build-image:
+    name: 🏗️ Build & Publication Image GHCR (${{ github.ref_name }})
     needs: test
-    if: success()
     runs-on: ubuntu-latest
     steps:
-      - name: 🔌 Connexion SSH et déploiement NAS
+      - name: 📥 Récupération du code
+        uses: actions/checkout@v4
+
+      - name: 🐳 Initialisation Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: 🔑 Authentification GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: 📦 Construction et push de l'image de release immuable
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: |
+            ${{ env.IMAGE_NAME }}:${{ github.ref_name }}
+            ${{ env.IMAGE_NAME }}:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  deploy-prod:
+    name: 🚀 Déploiement en Production (NAS Synology)
+    needs: build-image
+    if: success()
+    environment: production
+    runs-on: ubuntu-latest
+    steps:
+      - name: 🔌 Sauvegarde SQLite, Pull GHCR et Smoke-Test Production
         uses: appleboy/ssh-action@v1.0.3
         with:
           host: ${{ secrets.NAS_HOST }}
@@ -39,21 +92,50 @@ jobs:
           key: ${{ secrets.NAS_SSH_KEY }}
           port: ${{ secrets.NAS_PORT }}
           script: |
-            # On cible le dossier de production
+            set -e
             cd /volume1/docker/multichat/prod
-            
-            # Récupération de tous les tags et branches
-            /usr/local/bin/git fetch --all --tags
-            
-            # ⚡ Bascule exacte sur le tag qui a déclenché le workflow
-            /usr/local/bin/git checkout tags/${{ github.ref_name }}
-            
-            # Nettoyage sécurisé et préparation des volumes hôtes (sans .gitkeep qui bloque Redis 8.8+)
-            /usr/local/bin/git clean -fd -e .env -e data/ -e redis-data/ -e config.json
-            mkdir -p data redis-data
+
+            mkdir -p data data/backups backups redis-data
             rm -f redis-data/.gitkeep
-            
-            # Construction et redémarrage ciblés sur le fichier compose de prod
-            /usr/local/bin/docker-compose -f docker-compose.prod.yml up -d --build --force-recreate --remove-orphans
-            
+
+            # 💾 Sauvegarde préventive de la base SQLite avant mise à jour (conservation des 10 dernières)
+            if [ -f data/multichat.db ]; then
+              BACKUP_FILE="backups/multichat_deploy_${{ github.ref_name }}_$(date +%Y%m%d_%H%M%S).db"
+              cp data/multichat.db "$BACKUP_FILE"
+              ls -1t backups/multichat_deploy_*.db 2>/dev/null | tail -n +11 | xargs -r rm -f
+              echo "💾 Sauvegarde SQLite créée : $BACKUP_FILE"
+            fi
+
+            # Récupération de tous les tags et bascule exacte sur la release
+            /usr/local/bin/git fetch --all --tags
+            /usr/local/bin/git checkout tags/${{ github.ref_name }}
+
+            # Nettoyage sécurisé des fichiers non suivis hors données persistantes
+            /usr/local/bin/git clean -fd -e .env -e data/ -e backups/ -e redis-data/ -e config.json
+            mkdir -p data data/backups backups redis-data
+            rm -f redis-data/.gitkeep
+
+            # Téléchargement de l'image immuable taguée depuis GHCR et redémarrage rapide
+            echo '${{ secrets.GITHUB_TOKEN }}' | /usr/local/bin/docker login ghcr.io -u '${{ github.actor }}' --password-stdin
+            export FOCAL_IMAGE="ghcr.io/almerisbe/multichat:${{ github.ref_name }}"
+            /usr/local/bin/docker-compose -f docker-compose.prod.yml pull
+            /usr/local/bin/docker-compose -f docker-compose.prod.yml up -d --no-build --force-recreate --remove-orphans
+            /usr/local/bin/docker logout ghcr.io >/dev/null 2>&1 || true
             /usr/local/bin/docker image prune -f
+
+            # 🩺 Smoke-Test post-déploiement (/api/health : SQLite + Redis)
+            echo "⏳ Vérification de santé de multichat-prod..."
+            HEALTH_OK=0
+            for i in $(seq 1 15); do
+              if /usr/local/bin/docker exec multichat-prod node -e "fetch('http://127.0.0.1:3000/api/health').then(async r => { const b = await r.json(); console.log(JSON.stringify(b)); process.exit(r.ok ? 0 : 1); }).catch(() => process.exit(1))"; then
+                HEALTH_OK=1
+                break
+              fi
+              sleep 2
+            done
+            if [ "$HEALTH_OK" -ne 1 ]; then
+              echo "❌ Échec critique du Smoke-Test /api/health sur multichat-prod !"
+              /usr/local/bin/docker logs --tail 50 multichat-prod || true
+              exit 1
+            fi
+            echo "✅ Release ${{ github.ref_name }} déployée et vérifiée en Production."

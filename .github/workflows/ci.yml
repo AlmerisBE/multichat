@@ -1,0 +1,34 @@
+name: 🛡️ Intégration Continue (PR & Qualité)
+
+on:
+  pull_request:
+    branches:
+      - dev
+      - production
+
+concurrency:
+  group: ci-${{ github.head_ref || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  quality-gate:
+    name: 🧪 Tests Unitaires, Couverture & Audit Sécurité
+    runs-on: ubuntu-latest
+    steps:
+      - name: 📥 Récupération du code
+        uses: actions/checkout@v4
+
+      - name: ⚙️ Configuration de Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'npm'
+
+      - name: 📦 Installation stricte des dépendances
+        run: npm ci
+
+      - name: 🕵️ Exécution des tests et de la couverture
+        run: npm run test:coverage
+
+      - name: 🔒 Audit des vulnérabilités critiques (dépendances de prod)
+        run: npm audit --omit=dev --audit-level=critical
