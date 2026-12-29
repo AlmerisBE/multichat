@@ -61,6 +61,14 @@ class SessionManager {
 
         this.cleanupTimers.set(userId, timer);
     }
+
+    async close() {
+        for (const timer of this.cleanupTimers.values()) {
+            clearTimeout(timer);
+        }
+        this.cleanupTimers.clear();
+        await this.redisClient?.quit?.();
+    }
 }
 
 module.exports = SessionManager;

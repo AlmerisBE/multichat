@@ -15,6 +15,8 @@ class TwitchPlatform extends BasePlatform {
         this.eventManager = new TwitchEventManager(config, this.oauthManager, this.apiClient, (type, payload) => this._handleSubManagerEvents(type, payload));
         this.analyticsManager = new TwitchAnalyticsManager(this.userId, this.apiClient);
         this._recentEvents = new Map();
+        this.mediaCache = new Map();
+        this.MEDIA_CACHE_TTL_MS = 10 * 60 * 1000;
 
         this.router = this.oauthManager.router;
 
@@ -45,6 +47,8 @@ class TwitchPlatform extends BasePlatform {
     disconnect() {
         Logger.info("[TWITCH] Arrêt forcé des liaisons IRC et EventSub.");
         this.eventManager.stop();
+        this._recentEvents.clear();
+        this.mediaCache.clear();
     }
 
     // ✂️ Ligne supprimée : _stopLiveServices() {} (Twitch ne s'endort jamais en OnAirSleep)
@@ -124,20 +128,26 @@ class TwitchPlatform extends BasePlatform {
         const channelName = playerConfig.twitch_channel;
         if (!channelName) return [];
 
+        const cacheKey = channelName.trim().toLowerCase();
+        const now = Date.now();
+        if (this.mediaCache.has(cacheKey)) {
+            const cached = this.mediaCache.get(cacheKey);
+            if ((now - cached.timestamp) < this.MEDIA_CACHE_TTL_MS) {
+                return cached.data;
+            }
+        }
+
         let twitchClips = [];
         try {
-            const userRes = await this.apiClient.get('/users', { login: channelName.trim() });
+            const userRes = await this.apiClient.get('/users', { login: cacheKey });
             const broadcasterId = userRes.data.data[0]?.id;
-            Logger.info("[TWITCH-DEBUG] broadcasterId: " + broadcasterId);
 
             if (broadcasterId) {
                 const clipsRes = await this.apiClient.get('/clips', { broadcaster_id: broadcasterId, first: 30 });
-                Logger.info(`[TWITCH-DEBUG] Nombre de clips récupérés : ${clipsRes.data?.data?.length || 0}`);
 
                 if (clipsRes.data.data) {
                     let gqlRes = null;
                     try {
-                        // ⚡ L'ASTUCE : On met à jour la syntaxe GraphQL pour correspondre au nouveau schéma de Twitch
                         const gqlPayload = clipsRes.data.data.map(c => ({
                             operationName: "VideoAccessToken_Clip",
                             variables: { slug: c.id },
@@ -145,7 +155,6 @@ class TwitchPlatform extends BasePlatform {
                         }));
 
                         const dynamicDeviceId = require('crypto').randomBytes(16).toString('hex');
-                        Logger.info("[TWITCH-DEBUG] Envoi requête GQL avec Device-ID : " + dynamicDeviceId);
 
                         gqlRes = await axios.post('https://gql.twitch.tv/gql', gqlPayload, {
                             headers: {
@@ -158,19 +167,15 @@ class TwitchPlatform extends BasePlatform {
                         });
 
                         if (gqlRes.data && Array.isArray(gqlRes.data) && gqlRes.data[0]?.errors) {
-                            Logger.warn("[TWITCH-DEBUG] Twitch GQL a renvoyé des erreurs internes :", JSON.stringify(gqlRes.data[0].errors));
-                        } else {
-                            Logger.info("[TWITCH-DEBUG] Requête GQL réussie (Statut HTTP 200).");
+                            Logger.warn("[TWITCH-MEDIA] Twitch GQL a renvoyé des erreurs internes :", JSON.stringify(gqlRes.data[0].errors));
                         }
 
-                    } catch (e) { Logger.warn("[TWITCH-DEBUG] Avertissement GQL (Catch) :", e.message); }
+                    } catch (e) { Logger.warn("[TWITCH-MEDIA] Avertissement GQL :", e.message); }
 
                     twitchClips = clipsRes.data.data.map((c, i) => {
                         let mp4Url = "";
                         let fallbackUrl = "";
                         const tk = gqlRes && gqlRes.data[i]?.data?.clip?.playbackAccessToken;
-
-                        Logger.info(`[TWITCH-DEBUG] Clip ${i} - Token récupéré (tk) : ` + (tk ? "OUI" : "NON"));
 
                         if (tk && tk.signature && tk.value) {
                             try {
@@ -194,10 +199,14 @@ class TwitchPlatform extends BasePlatform {
 
                         return { type: 'twitch', id: mp4Url, fallback_id: fallbackUrl, duration: c.duration };
                     });
+
+                    if (twitchClips.length > 0) {
+                        this.mediaCache.set(cacheKey, { timestamp: now, data: twitchClips });
+                    }
                 }
             }
         } catch (e) {
-            Logger.error("[TWITCH-DEBUG] Erreur d'extraction média :", e.message);
+            Logger.error("[TWITCH-MEDIA] Erreur d'extraction média :", e.message);
         }
 
         return twitchClips;

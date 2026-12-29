@@ -10,3 +10,15 @@ watchdog.start();
 
 const app = new FocalApp(config);
 app.start();
+
+let isShuttingDown = false;
+const gracefulShutdown = async (signal) => {
+    if (isShuttingDown) return;
+    isShuttingDown = true;
+    console.log(`[Server] Signal ${signal} reçu. Fermeture propre...`);
+    await app.stop();
+    process.exit(0);
+};
+
+process.on('SIGTERM', () => gracefulShutdown('SIGTERM'));
+process.on('SIGINT', () => gracefulShutdown('SIGINT'));

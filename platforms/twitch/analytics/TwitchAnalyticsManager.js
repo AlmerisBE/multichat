@@ -4,13 +4,25 @@ class TwitchAnalyticsManager {
     constructor(userId, apiClient) {
         this.userId = userId;
         this.api = apiClient; // ⚡ Injection du client API
+        this.cachedTwitchUserId = null;
+    }
+
+    async _resolveTwitchUserId() {
+        if (this.cachedTwitchUserId) return this.cachedTwitchUserId;
+        const tokenUserId = this.api.oauthManager?.tokens?.twitch_user_id;
+        if (tokenUserId) {
+            this.cachedTwitchUserId = tokenUserId;
+            return tokenUserId;
+        }
+        const userRes = await this.api.get('/users');
+        this.cachedTwitchUserId = userRes.data?.data?.[0]?.id || null;
+        return this.cachedTwitchUserId;
     }
 
     async getMetrics() {
         if (!this.userId) return null;
         try {
-            const userRes = await this.api.get('/users');
-            const twitchUserId = userRes.data.data[0]?.id;
+            const twitchUserId = await this._resolveTwitchUserId();
             if (!twitchUserId) return null;
 
             const streamRes = await this.api.get('/streams', { user_id: twitchUserId });

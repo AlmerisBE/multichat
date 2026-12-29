@@ -27,6 +27,10 @@ class DatabaseManager {
 
                     // 4. Sécurité : Activation stricte des clés étrangères (Cascades)
                     this.db.run('PRAGMA foreign_keys = ON;');
+
+                    // 5. Performances NAS : Tris temporaires en RAM et cache de pages de 16 Mo
+                    this.db.run('PRAGMA temp_store = MEMORY;');
+                    this.db.run('PRAGMA cache_size = -16000;');
                 });
                 Logger.info(`[DB] Mode WAL et optimisations de concurrence activés.`);
             }

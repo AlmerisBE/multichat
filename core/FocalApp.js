@@ -153,6 +153,32 @@ class FocalApp {
     async _loadPluginDependencies() {
         await this.platforms.loadModules(this.routerManager.getRouter());
     }
+
+    /**
+     * Arrêt gracieux (SIGTERM / SIGINT) : coupe proprement les flux, sockets, Redis et SQLite WAL
+     */
+    async stop() {
+        Logger.info("[FocalApp] 🛑 Arrêt gracieux en cours...");
+        if (this.platforms?.userPlatforms) {
+            for (const userId of Array.from(this.platforms.userPlatforms.keys())) {
+                this.platforms.destroyUserSession(userId);
+            }
+        }
+        await new Promise((resolve) => {
+            if (this.httpServer && typeof this.httpServer.close === 'function') {
+                this.httpServer.close(() => resolve());
+            } else {
+                resolve();
+            }
+        });
+        await Promise.allSettled([
+            this.sockets?.close?.(),
+            this.eventBus?.close?.(),
+            this.sessionManager?.close?.(),
+            db?.close?.()
+        ]);
+        Logger.info("[FocalApp] ✅ Ressources fermées proprement.");
+    }
 }
 
 module.exports = FocalApp;

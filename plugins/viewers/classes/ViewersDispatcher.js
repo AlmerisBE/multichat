@@ -15,11 +15,21 @@ class ViewersDispatcher {
     processMembers(userId, platform, members) {
         const viewerMap = this._getViewerMap(userId);
         const now = Date.now();
-        
+        const ACTIVE_WINDOW_MS = 5 * 60 * 1000;
+        const STALE_PURGE_MS = 30 * 60 * 1000;
+
         members.forEach(m => viewerMap.set(`${platform}-${m.toLowerCase()}`, { name: m, platform, lastSeen: now }));
-        
-        // Expiration au bout de 5 minutes
-        const list = Array.from(viewerMap.values()).filter(v => (now - v.lastSeen) <= 5 * 60 * 1000);
+
+        const list = [];
+        for (const [key, viewer] of viewerMap.entries()) {
+            const age = now - viewer.lastSeen;
+            if (age <= ACTIVE_WINDOW_MS) {
+                list.push(viewer);
+            } else if (age > STALE_PURGE_MS) {
+                viewerMap.delete(key);
+            }
+        }
+
         this.context.sockets.broadcastMemberList(userId, { viewers: list, count: list.length });
     }
 

@@ -129,15 +129,15 @@ class YouTubeEventManager {
                 let hasNewMessages = false;
 
                 if (data.items && data.items.length > 0) {
-                    const currentMembers = [];
+                    const membersSet = new Set();
 
                     data.items.forEach(item => {
                         const messageTime = new Date(item.snippet.publishedAt).getTime();
                         const author = item.authorDetails.displayName;
                         const messageType = item.snippet.type;
-                        
-                        if (!currentMembers.includes(author)) {
-                            currentMembers.push(author);
+
+                        if (author) {
+                            membersSet.add(author);
                         }
 
                         // ⚡ Détection d'une VRAIE nouvelle activité
@@ -175,7 +175,7 @@ class YouTubeEventManager {
                         }
                     });
 
-                    this.emitToPlatform('members', currentMembers);
+                    this.emitToPlatform('members', Array.from(membersSet));
                     const latestItem = data.items[data.items.length - 1];
                     this.lastMessageTimestamp = new Date(latestItem.snippet.publishedAt).getTime();
                 }
@@ -195,7 +195,9 @@ class YouTubeEventManager {
 
             } catch (error) {
                 Logger.error("[YOUTUBE-EVENTS] Erreur lors de la récupération du flux :", error.message);
-                if (error.code === 404 || error.code === 403) {
+                const statusCode = error.code || error.status || error.response?.status;
+                if (statusCode === 404 || statusCode === 403) {
+                    if (statusCode === 404) this.api._clearCache?.();
                     this.stop();
                     return;
                 }

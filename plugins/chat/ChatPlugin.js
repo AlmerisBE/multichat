@@ -16,6 +16,14 @@ class ChatPlugin extends BasePlugin {
             this.dispatcher.handleMessage(userId, msg);
             this.chatRepo.saveMessage(userId, msg); // ⚡ Sauvegarde silencieuse en fond
         });
+
+        this.context.eventBus.on('onAirStatusChanged', ({ userId }) => {
+            this.chatRepo.invalidateSessionCache(userId);
+        });
+    }
+
+    onUserInactive(userId) {
+        this.chatRepo.invalidateSessionCache(userId);
     }
 
     registerRoutes(router, isAuthenticated, requirePermission) {

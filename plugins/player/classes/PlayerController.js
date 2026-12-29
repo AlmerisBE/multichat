@@ -57,15 +57,17 @@ class PlayerController {
 
         const userPlatforms = this.context.platforms.userPlatforms.get(userId);
         if (userPlatforms) {
-            for (const [platformName, instance] of userPlatforms.entries()) {
-                try {
-                    const media = await instance.getMedia(config);
-                    if (platformName === 'twitch') twitchClips = media;
-                    if (platformName === 'youtube') youtubeVideos = media;
-                } catch (e) {
-                    console.error(`[PlayerController] Erreur média sur ${platformName}:`, e.message);
-                }
-            }
+            await Promise.all(
+                Array.from(userPlatforms.entries()).map(async ([platformName, instance]) => {
+                    try {
+                        const media = await instance.getMedia(config);
+                        if (platformName === 'twitch') twitchClips = media;
+                        if (platformName === 'youtube') youtubeVideos = media;
+                    } catch (e) {
+                        console.error(`[PlayerController] Erreur média sur ${platformName}:`, e.message);
+                    }
+                })
+            );
         }
 
         return { twitchClips, youtubeVideos };

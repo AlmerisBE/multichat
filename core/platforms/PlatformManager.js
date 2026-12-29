@@ -70,14 +70,18 @@ class PlatformManager {
         const userMap = this.userPlatforms.get(userId);
         if (!userMap) return {};
 
+        const entries = await Promise.all(
+            Array.from(userMap.entries()).map(async ([name, instance]) => {
+                const data = await instance.getMetrics();
+                return [name, data];
+            })
+        );
+
         const results = {};
-        for (const [name, instance] of userMap.entries()) {
-            const data = await instance.getMetrics();
-            if (data) {
-                results[name] = data;
-            }
+        for (const [name, data] of entries) {
+            if (data) results[name] = data;
         }
-        return results; // Ex: { twitch: { viewers: 50, gameName: '...' }, youtube: { ... } }
+        return results;
     }
 
     getPlatformInstance(userId, platformName) { return this.userPlatforms.get(userId)?.get(platformName); }

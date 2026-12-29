@@ -197,6 +197,8 @@ class TwitchEventSubManager {
      * @private
      */
     async _getTwitchUserId() {
+        const cachedTokenId = this.api.oauthManager?.tokens?.twitch_user_id;
+        if (cachedTokenId) return cachedTokenId;
         try {
             const response = await this.api.get('/users');
             return response.data.data[0]?.id;

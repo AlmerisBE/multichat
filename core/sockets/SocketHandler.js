@@ -103,6 +103,17 @@ class SocketHandler {
     broadcastEvent(userId, event) { this.io.to(`user_room_${userId}`).emit('new-stream-event', event); }
     broadcastMemberList(userId, update) { this.io.to(`user_room_${userId}`).emit('member-list-update', update); }
     broadcastOnAirState(userId, isOnAir) { this.io.to(`user_room_${userId}`).emit('onair-status-update', { isOnAir }); }
+
+    async close() {
+        await new Promise((resolve) => {
+            if (this.io && typeof this.io.close === 'function') this.io.close(() => resolve());
+            else resolve();
+        });
+        await Promise.allSettled([
+            this.subClient?.quit?.(),
+            this.pubClient?.quit?.()
+        ]);
+    }
 }
 
 module.exports = SocketHandler;
