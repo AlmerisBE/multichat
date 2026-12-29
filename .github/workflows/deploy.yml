@@ -1,12 +1,21 @@
-name: Déploiement Automatique sur le NAS
+name: Déploiement Automatique sur le NAS (Dev)
 
 on:
   push:
     branches:
       - dev
 
+concurrency:
+  group: deploy-nas-dev
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  packages: write
+
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+  IMAGE_NAME: ghcr.io/almerisbe/multichat
 
 jobs:
   test:
@@ -16,7 +25,7 @@ jobs:
       - name: 📥 Récupération du code
         uses: actions/checkout@v4
 
-      - name: ⚙️ Configuration de Node.js
+      - name: ⚙️ Configuration de Node.js 24
         uses: actions/setup-node@v4
         with:
           node-version: '24'
@@ -28,13 +37,43 @@ jobs:
       - name: 🕵️ Exécution de la suite de tests
         run: npm test
 
-  deploy:
-    name: 🚀 Déploiement sur le NAS (Dev)
+  build-image:
+    name: 🏗️ Build & Publication Image GHCR (Dev)
     needs: test
-    if: success()
     runs-on: ubuntu-latest
     steps:
-      - name: 🔌 Connexion SSH et déploiement
+      - name: 📥 Récupération du code
+        uses: actions/checkout@v4
+
+      - name: 🐳 Initialisation Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: 🔑 Authentification GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: 📦 Construction et push de l'image pré-compilée
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: |
+            ${{ env.IMAGE_NAME }}:dev
+            ${{ env.IMAGE_NAME }}:dev-${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  deploy:
+    name: 🚀 Déploiement sur le NAS (Dev)
+    needs: build-image
+    if: success()
+    environment: dev
+    runs-on: ubuntu-latest
+    steps:
+      - name: 🔌 Connexion SSH, Pull GHCR et Smoke-Test
         uses: appleboy/ssh-action@v1.0.3
         with:
           host: ${{ secrets.NAS_HOST }}
@@ -42,15 +81,38 @@ jobs:
           key: ${{ secrets.NAS_SSH_KEY }}
           port: ${{ secrets.NAS_PORT }}
           script: |
+            set -e
             cd /volume1/docker/multichat/dev
-            
+
             /usr/local/bin/git fetch --all
             /usr/local/bin/git reset --hard origin/dev
-            
+
             # ⚡ SÉCURITÉ : On nettoie tout SAUF nos fichiers/dossiers vitaux
-            /usr/local/bin/git clean -fd -e .env -e data/ -e redis-data/ -e config.json
-            mkdir -p data redis-data
+            /usr/local/bin/git clean -fd -e .env -e data/ -e backups/ -e redis-data/ -e config.json
+            mkdir -p data data/backups backups redis-data
             rm -f redis-data/.gitkeep
-            
-            /usr/local/bin/docker-compose up -d --build --force-recreate --remove-orphans
+
+            # Téléchargement de l'image pré-buildée sur GHCR (zéro compilation CPU sur le NAS)
+            echo '${{ secrets.GITHUB_TOKEN }}' | /usr/local/bin/docker login ghcr.io -u '${{ github.actor }}' --password-stdin
+            export FOCAL_IMAGE="ghcr.io/almerisbe/multichat:dev"
+            /usr/local/bin/docker-compose pull
+            /usr/local/bin/docker-compose up -d --no-build --force-recreate --remove-orphans
+            /usr/local/bin/docker logout ghcr.io >/dev/null 2>&1 || true
             /usr/local/bin/docker image prune -f
+
+            # 🩺 Smoke-Test post-déploiement (/api/health : SQLite + Redis)
+            echo "⏳ Vérification de santé de multichat-dev..."
+            HEALTH_OK=0
+            for i in $(seq 1 15); do
+              if /usr/local/bin/docker exec multichat-dev node -e "fetch('http://127.0.0.1:3000/api/health').then(async r => { const b = await r.json(); console.log(JSON.stringify(b)); process.exit(r.ok ? 0 : 1); }).catch(() => process.exit(1))"; then
+                HEALTH_OK=1
+                break
+              fi
+              sleep 2
+            done
+            if [ "$HEALTH_OK" -ne 1 ]; then
+              echo "❌ Échec du Smoke-Test /api/health sur multichat-dev !"
+              /usr/local/bin/docker logs --tail 50 multichat-dev || true
+              exit 1
+            fi
+            echo "✅ Déploiement Dev validé et opérationnel."

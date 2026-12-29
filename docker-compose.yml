@@ -2,16 +2,20 @@ version: '3.8'
 
 services:
   multichat-dev:
+    image: ${FOCAL_IMAGE:-ghcr.io/almerisbe/multichat:dev}
     build: .
     container_name: multichat-dev
+    # Écoute sur 127.0.0.1 par défaut pour le Reverse Proxy Synology DSM (surchargeable via APP_BIND_IP=0.0.0.0 dans .env)
     ports:
-      - "3033:3000"
+      - "${APP_BIND_IP:-127.0.0.1}:${APP_PORT:-3033}:3000"
     env_file:
       - .env
+    environment:
+      - NODE_ENV=${NODE_ENV:-development}
     volumes:
-      - /volume1/docker/multichat/dev/data:/usr/src/app/data
-      - /volume1/docker/multichat/dev/config.json:/usr/src/app/config.json
-    restart: always
+      - ./data:/usr/src/app/data
+      - ./config.json:/usr/src/app/config.json
+    restart: unless-stopped
     # ⚡ Garantit que Redis est prêt avant le démarrage de Node.js
     depends_on:
       redis:
@@ -28,8 +32,8 @@ services:
       interval: 5s
       timeout: 3s
       retries: 5
-    # ⚡ Persistance des données sur le NAS Synology
+    # ⚡ Persistance relative portable (NAS Synology / poste local)
     volumes:
-      - /volume1/docker/multichat/dev/redis-data:/data
+      - ./redis-data:/data
     # ⚡ Force Redis à écrire les changements sur le disque (AOF)
     command: redis-server --appendonly yes

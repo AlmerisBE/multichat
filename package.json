@@ -1,6 +1,6 @@
 {
   "name": "multichat",
-  "version": "1.4.1",
+  "version": "1.5.0",
   "description": "",
   "main": "index.js",
   "scripts": {
@@ -10,7 +10,9 @@
     "test": "jest --verbose --forceExit",
     "test:coverage": "jest --verbose --forceExit --coverage",
     "db:clear": "node scripts/db-tool.js --clear",
-    "db:seed": "node scripts/db-tool.js --seed"
+    "db:seed": "node scripts/db-tool.js --seed",
+    "db:migrate": "node scripts/db-tool.js --migrate",
+    "db:migrate:status": "node scripts/db-tool.js --migrate-status"
   },
   "keywords": [],
   "author": "",

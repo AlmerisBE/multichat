@@ -7,15 +7,17 @@ const HtmlRenderer = require('../utils/HtmlRenderer');
 // ⚡ Importation des nouvelles classes utilitaires
 const ManifestBuilder = require('./classes/ManifestBuilder');
 const LocaleBuilder = require('./classes/LocaleBuilder');
+const HealthChecker = require('./classes/HealthChecker');
 
 class RouterManager {
     constructor(context) {
         this.context = context;
         this.router = express.Router();
 
-        // Initialisation des constructeurs d'agrégation
+        // Initialisation des constructeurs d'agrégation et de supervision
         this.manifestBuilder = new ManifestBuilder(this.context);
         this.localeBuilder = new LocaleBuilder(path.join(__dirname, '../../'));
+        this.healthChecker = new HealthChecker(this.context);
 
         this._setupCoreRoutes();
 
@@ -40,6 +42,12 @@ class RouterManager {
     _setupCoreRoutes() {
         // On génère un timestamp unique à chaque démarrage du serveur
         const APP_VERSION = Date.now();
+
+        // ⚡ Endpoint de santé pour Docker HEALTHCHECK et CI/CD Smoke-Test
+        this.router.get('/api/health', async (req, res) => {
+            const { httpStatus, body } = await this.healthChecker.check();
+            res.status(httpStatus).json(body);
+        });
 
         // ⚡ Utilisation de la nouvelle classe ManifestBuilder
         this.router.get('/api/app/manifest', this._isAuthenticated, (req, res) => {
