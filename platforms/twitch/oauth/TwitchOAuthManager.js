@@ -3,7 +3,7 @@ const axios = require('axios');
 const Logger = require('../../../core/utils/Logger');
 
 class TwitchOAuthManager extends BaseOAuthPlatform {
-    constructor(config, context) {
+    constructor(config, context, userId = null) {
         // Paramétrage de la couche d'authentification parente
         super('twitch', config, context, {
             clientId: process.env.TWITCH_CLIENT_ID,
@@ -11,17 +11,18 @@ class TwitchOAuthManager extends BaseOAuthPlatform {
             redirectUri: process.env.TWITCH_REDIRECT_URI,
             authEndpoint: 'https://id.twitch.tv/oauth2/authorize',
             tokenEndpoint: 'https://id.twitch.tv/oauth2/token'
-        });
+        }, userId);
     }
 
-    getAuthUrl() {
+    getAuthUrl(state = null) {
         if (!this.clientId) return null;
         const params = new URLSearchParams({
             client_id: this.clientId,
             redirect_uri: this.redirectUri,
             response_type: 'code',
-            scope: 'chat:read chat:edit channel:read:redemptions channel:read:subscriptions channel:read:cheers bits:read channel:read:stream_key'
+            scope: 'chat:read chat:edit channel:read:redemptions channel:read:subscriptions channel:read:cheers bits:read'
         });
+        if (state) params.set('state', state);
         return `${this.authEndpoint}?${params.toString()}`;
     }
 
@@ -32,6 +33,7 @@ class TwitchOAuthManager extends BaseOAuthPlatform {
      */
     async handleCallback(code, userId) {
         try {
+            this.userId = userId;
             const response = await axios.post(this.tokenEndpoint, null, {
                 params: {
                     client_id: this.clientId,
@@ -42,6 +44,23 @@ class TwitchOAuthManager extends BaseOAuthPlatform {
                 }
             });
             this.tokens = response.data;
+
+            // Résolution de l'identité Twitch du streamer pour l'isolation multi-tenant IRC
+            try {
+                const userRes = await axios.get('https://api.twitch.tv/helix/users', {
+                    headers: {
+                        'Authorization': `Bearer ${this.tokens.access_token}`,
+                        'Client-Id': this.clientId
+                    }
+                });
+                const twitchUser = userRes.data?.data?.[0];
+                if (twitchUser) {
+                    this.tokens.login = twitchUser.login;
+                    this.tokens.twitch_user_id = twitchUser.id;
+                }
+            } catch (profileErr) {
+                Logger.warn("[TWITCH-OAUTH] Impossible de récupérer le profil Helix initial :", profileErr.message);
+            }
 
             // ⚡ CORRECTION : Utilisation du dépôt (Repository) hérité de BaseOAuthPlatform
             await this.platformRepo.saveTokens(userId, 'twitch', this.tokens);
@@ -67,7 +86,7 @@ class TwitchOAuthManager extends BaseOAuthPlatform {
                     refresh_token: refreshToken
                 }
             });
-            this.tokens = response.data;
+            this.tokens = { ...(this.tokens || {}), ...response.data };
 
             // ⚡ CORRECTION : Utilisation du dépôt
             await this.platformRepo.saveTokens(userId, this.name, this.tokens);

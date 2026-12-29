@@ -8,7 +8,7 @@ class SessionManager {
         this.cleanupTimers = new Map();
 
         this.redisClient = createClient({
-            url: process.env.REDIS_URL || 'redis://localhost:6379'
+            url: process.env.REDIS_URL || 'redis://redis:6379'
         });
 
         this.redisClient.on('error', (err) => Logger.error('[REDIS] Erreur de session :', err.message));
@@ -18,6 +18,9 @@ class SessionManager {
     }
 
     createMiddleware() {
+        if (process.env.NODE_ENV === 'production' && !process.env.SESSION_SECRET) {
+            Logger.warn('[SessionManager] ATTENTION : SESSION_SECRET non défini en production !');
+        }
         return session({
             store: new RedisStore({
                 client: this.redisClient,

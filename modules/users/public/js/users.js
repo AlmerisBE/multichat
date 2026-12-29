@@ -4,6 +4,15 @@ document.addEventListener('DOMContentLoaded', async () => {
     const tbody = document.getElementById('users-tbody');
     let availableRoles = [];
 
+    function escapeHtml(str) {
+        return String(str ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
     async function loadUsers() {
         try {
             // ⚡ 1. On charge la liste des rôles une seule fois
@@ -29,8 +38,8 @@ document.addEventListener('DOMContentLoaded', async () => {
                 if (user.is_banned === 1) tr.style.backgroundColor = 'rgba(230, 33, 23, 0.05)';
 
                 const date = appCore.time.formatDateTime(user.created_at);
-                const emailHtml = user.email ? `<div>✉️ ${user.email}</div>` : '';
-                const phoneHtml = user.phone ? `<div>📞 ${user.phone}</div>` : '';
+                const emailHtml = user.email ? `<div>✉️ ${escapeHtml(user.email)}</div>` : '';
+                const phoneHtml = user.phone ? `<div>📞 ${escapeHtml(user.phone)}</div>` : '';
 
                 const contactHtml = emailHtml || phoneHtml
                     ? `${emailHtml}${phoneHtml}`
@@ -49,14 +58,14 @@ document.addEventListener('DOMContentLoaded', async () => {
                 let roleHtml = '';
                 if (user.id === 1 || user.role_name === 'super-admin' || !isSuperAdmin) {
                     // Intouchable ou manque de droits : on affiche juste le texte
-                    roleHtml = user.role_name;
+                    roleHtml = escapeHtml(user.role_name);
                 } else {
                     // Menu déroulant pour modifier le rôle
                     roleHtml = `<select class="login-input role-select" data-id="${user.id}" style="padding: 4px 8px; font-size: 0.8rem; height: auto; min-width: 120px;">`;
                     availableRoles.forEach(r => {
                         if (r.id === 1) return; // On masque la possibilité de donner le rôle SuperAdmin
                         const selected = r.id === user.role_id ? 'selected' : '';
-                        roleHtml += `<option value="${r.id}" ${selected}>${r.name}</option>`;
+                        roleHtml += `<option value="${escapeHtml(r.id)}" ${selected}>${escapeHtml(r.name)}</option>`;
                     });
                     roleHtml += `</select>`;
                 }
@@ -83,13 +92,13 @@ document.addEventListener('DOMContentLoaded', async () => {
                         actionBtnHtml += `<button class="submit-btn toggle-ban-btn" data-id="${user.id}" data-action="ban" style="margin:0; padding: 6px 10px; font-size: 1rem; background: rgba(230,33,23,0.1); border-color: rgba(230,33,23,0.4); color: #ff4d4d;" title="${appCore.i18n.t('users.action_ban')}"><i class="bi bi-person-x-fill"></i></button>`;
                     }
 
-                    actionBtnHtml += `<button class="submit-btn delete-user-btn" data-id="${user.id}" data-username="${user.username}" style="margin:0; padding: 6px 10px; font-size: 1rem; background: var(--color-danger); border: 1px solid #ff0055; color: white;" title="Supprimer définitivement"><i class="bi bi-trash-fill"></i></button>`;
+                    actionBtnHtml += `<button class="submit-btn delete-user-btn" data-id="${user.id}" data-username="${escapeHtml(user.username)}" style="margin:0; padding: 6px 10px; font-size: 1rem; background: var(--color-danger); border: 1px solid #ff0055; color: white;" title="Supprimer définitivement"><i class="bi bi-trash-fill"></i></button>`;
                 }
 
                 actionBtnHtml += `</div>`;
 
                 tr.innerHTML = `
-                    <td style="padding: 12px; font-weight: bold; color: #fff;">@${user.username}</td>
+                    <td style="padding: 12px; font-weight: bold; color: #fff;">@${escapeHtml(user.username)}</td>
                     <td style="padding: 12px; font-size: 0.85rem;">${contactHtml}</td>
                     <td style="padding: 12px; text-transform: uppercase; font-size: 0.8rem;">${roleHtml}</td>
                     <td style="padding: 12px; font-size: 0.9rem;">${date}</td>
@@ -139,8 +148,8 @@ document.addEventListener('DOMContentLoaded', async () => {
             // Écouteurs Modération
             document.querySelectorAll('.toggle-ban-btn').forEach(btn => {
                 btn.addEventListener('click', async (e) => {
-                    const userId = e.target.getAttribute('data-id');
-                    const isBanning = e.target.getAttribute('data-action') === 'ban';
+                    const userId = e.currentTarget.getAttribute('data-id');
+                    const isBanning = e.currentTarget.getAttribute('data-action') === 'ban';
                     if (isBanning && !confirm(appCore.i18n.t('users.confirm_ban'))) return;
                     await toggleBanStatus(userId, isBanning);
                 });

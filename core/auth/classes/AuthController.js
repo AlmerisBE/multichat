@@ -7,6 +7,15 @@ class AuthController {
         this.authService = new AuthService(context.db);
     }
 
+    _regenerateSession(req) {
+        if (!req.session || typeof req.session.regenerate !== 'function') {
+            return Promise.resolve();
+        }
+        return new Promise((resolve, reject) => {
+            req.session.regenerate((err) => (err ? reject(err) : resolve()));
+        });
+    }
+
     async register(req, res) {
         // Validation basique de surface (Routage HTTP)
         if (req.body.website_url) return res.json({ success: true, message: "OK" });
@@ -52,6 +61,7 @@ class AuthController {
                 return res.json({ success: true, requires2FA: true });
             }
 
+            await this._regenerateSession(req);
             req.session.userId = user.id;
             req.session.cookie.maxAge = req.body.remember ? 30 * 24 * 60 * 60 * 1000 : null;
             req.session.save(async () => {
@@ -59,7 +69,7 @@ class AuthController {
                 res.json({ success: true, requires2FA: false });
             });
         } catch (e) {
-            const status = e.message === "Identifiants incorrects." ? 401 : (e.message.includes("activé") ? 403 : 500);
+            const status = e.message === "Identifiants incorrects." ? 401 : ((e.message.includes("activé") || e.message.includes("suspendu")) ? 403 : 500);
             res.status(status).json({ error: e.message });
         }
     }
@@ -69,10 +79,12 @@ class AuthController {
         if (!pendingUserId) return res.status(401).json({ error: "Session expirée. Veuillez vous reconnecter." });
         
         try {
+            const rememberMe = req.session.rememberMe;
             const user = await this.authService.verifyTotp(pendingUserId, req.body.token);
             
+            await this._regenerateSession(req);
             req.session.userId = user.id;
-            req.session.cookie.maxAge = req.session.rememberMe ? 30 * 24 * 60 * 60 * 1000 : null;
+            req.session.cookie.maxAge = rememberMe ? 30 * 24 * 60 * 60 * 1000 : null;
 
             delete req.session.pending2FAUserId;
             delete req.session.rememberMe;
@@ -82,7 +94,7 @@ class AuthController {
                 res.json({ success: true });
             });
         } catch (e) {
-            const status = e.message === "Code invalide." ? 401 : (e.message === "Erreur de configuration A2F." ? 400 : 500);
+            const status = e.message === "Code invalide." ? 401 : (e.message.includes("suspendu") ? 403 : (e.message === "Erreur de configuration A2F." ? 400 : 500));
             res.status(status).json({ error: e.message });
         }
     }

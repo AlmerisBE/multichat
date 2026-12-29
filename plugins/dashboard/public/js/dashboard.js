@@ -33,15 +33,30 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     function appendChatMessage(msg) {
         const li = document.createElement('li');
-        li.className = `dash-chat-item ${msg.platform}`;
-        const color = msg.color || (msg.platform === 'youtube' ? '#FF0000' : '#6441A5');
-        const icon = msg.platform === 'youtube' ? 'bi-youtube' : 'bi-twitch';
+        const safePlatform = msg.platform === 'youtube' ? 'youtube' : 'twitch';
+        li.className = `dash-chat-item ${safePlatform}`;
+        const fallbackColor = safePlatform === 'youtube' ? '#FF0000' : '#6441A5';
+        const color = (typeof msg.color === 'string' && /^#[0-9a-fA-F]{3,8}$/.test(msg.color)) ? msg.color : fallbackColor;
+        const icon = safePlatform === 'youtube' ? 'bi-youtube' : 'bi-twitch';
 
-        li.innerHTML = `
-            <i class="bi ${icon}" style="color: ${color}; font-size: 0.8rem; margin-right: 4px;"></i>
-            <span class="dash-chat-author" style="color: ${color};">${msg.author}</span>
-            <span style="color: var(--text-pure);">${msg.text || appCore.i18n.t('dashboard.fallback_interaction')}</span>
-        `;
+        const iconEl = document.createElement('i');
+        iconEl.className = `bi ${icon}`;
+        iconEl.style.cssText = `color: ${color}; font-size: 0.8rem; margin-right: 4px;`;
+
+        const authorEl = document.createElement('span');
+        authorEl.className = 'dash-chat-author';
+        authorEl.style.color = color;
+        authorEl.textContent = msg.author || '';
+
+        const textEl = document.createElement('span');
+        textEl.style.color = 'var(--text-pure)';
+        textEl.textContent = msg.text || appCore.i18n.t('dashboard.fallback_interaction');
+
+        li.appendChild(iconEl);
+        li.appendChild(document.createTextNode(' '));
+        li.appendChild(authorEl);
+        li.appendChild(document.createTextNode(' '));
+        li.appendChild(textEl);
 
         const isAtBottom = (chatContainer.scrollHeight - chatContainer.scrollTop - chatContainer.clientHeight) <= 50;
         chatList.appendChild(li);
@@ -57,9 +72,10 @@ document.addEventListener('DOMContentLoaded', async () => {
     // Logique de Filtrage
     document.querySelectorAll('.filter-btn').forEach(btn => {
         btn.addEventListener('click', (e) => {
-            const plat = e.target.dataset.platform;
-            e.target.classList.toggle('active');
-            if (e.target.classList.contains('active')) chatList.classList.remove(`hide-${plat}`);
+            const targetBtn = e.currentTarget;
+            const plat = targetBtn.dataset.platform;
+            targetBtn.classList.toggle('active');
+            if (targetBtn.classList.contains('active')) chatList.classList.remove(`hide-${plat}`);
             else chatList.classList.add(`hide-${plat}`);
             chatContainer.scrollTop = chatContainer.scrollHeight;
         });
@@ -100,10 +116,26 @@ document.addEventListener('DOMContentLoaded', async () => {
         const li = document.createElement('li');
         li.className = 'dash-event-card';
         const label = appCore.i18n.t(`activity.type_${event.type}`) || event.type;
-        li.innerHTML = `
-            <strong style="color: var(--almeris-bright);">${label}</strong><br>
-            <span style="font-weight:bold;">${event.username}</span> ${event.detail_text ? `<span style="opacity:0.7; font-size:0.8rem;">— ${event.detail_text}</span>` : ''}
-        `;
+
+        const strongEl = document.createElement('strong');
+        strongEl.style.color = 'var(--almeris-bright)';
+        strongEl.textContent = label;
+
+        const userEl = document.createElement('span');
+        userEl.style.fontWeight = 'bold';
+        userEl.textContent = event.username || '';
+
+        li.appendChild(strongEl);
+        li.appendChild(document.createElement('br'));
+        li.appendChild(userEl);
+
+        if (event.detail_text) {
+            li.appendChild(document.createTextNode(' '));
+            const detailEl = document.createElement('span');
+            detailEl.style.cssText = 'opacity:0.7; font-size:0.8rem;';
+            detailEl.textContent = `— ${event.detail_text}`;
+            li.appendChild(detailEl);
+        }
 
         if (isNew) activityList.insertBefore(li, activityList.firstChild);
         else activityList.appendChild(li);
@@ -141,7 +173,17 @@ document.addEventListener('DOMContentLoaded', async () => {
             const iconClass = v.platform === 'youtube' ? 'bi-youtube' : 'bi-twitch';
             const li = document.createElement('li');
             li.className = 'dash-viewer-card';
-            li.innerHTML = `<span>${v.name}</span> <i class="bi ${iconClass}" style="color: ${color}; font-size: 0.85rem;"></i>`;
+
+            const nameSpan = document.createElement('span');
+            nameSpan.textContent = v.name || '';
+
+            const iconEl = document.createElement('i');
+            iconEl.className = `bi ${iconClass}`;
+            iconEl.style.cssText = `color: ${color}; font-size: 0.85rem;`;
+
+            li.appendChild(nameSpan);
+            li.appendChild(document.createTextNode(' '));
+            li.appendChild(iconEl);
             viewersList.appendChild(li);
         });
     }

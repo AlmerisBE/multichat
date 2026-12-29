@@ -110,10 +110,10 @@
             }
 
             // Gestion de l'Iframe OBS
-            if (settings.enable_media && settings.media_playlist) {
+            if (settings.enable_media && settings.media_playlist && /^[a-zA-Z0-9-]+$/.test(settings.media_playlist)) {
                 mediaIframe.style.display = 'block';
                 if (!mediaIframe.src.includes(settings.media_playlist)) {
-                    mediaIframe.src = `/widget/player/${settings.media_playlist}`;
+                    mediaIframe.src = `/widget/player/${encodeURIComponent(settings.media_playlist)}`;
                 }
             } else {
                 mediaIframe.style.display = 'none';
@@ -126,6 +126,7 @@
 
         // Mise à jour en direct depuis le Studio
         window.addEventListener('message', (event) => {
+            if (event.origin !== window.location.origin) return;
             if (event.data && event.data.type === 'FOCAL_SETTINGS_UPDATE') {
                 applySettings(event.data.settings);
             }

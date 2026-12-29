@@ -32,6 +32,10 @@ class DashboardPlugin extends BasePlugin {
         }
     }
 
+    onUserInactive(userId) {
+        this.stateCache.delete(userId);
+    }
+
     registerRoutes(router, isAuthenticated, requirePermission) {
         const controller = new DashboardController(this.context);
         router.use('/assets/dashboard', express.static(path.join(__dirname, 'public')));

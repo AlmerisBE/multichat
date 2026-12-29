@@ -21,6 +21,9 @@ class SecurityController {
             const user = await this.userRepo.getUserByIdForAuth(req.session.userId);
             const match = await bcrypt.compare(req.body.currentPassword, user.password_hash);
             if (!match) return res.status(401).json({ error: "Mot de passe actuel incorrect." });
+            if (typeof req.body.newPassword !== 'string' || req.body.newPassword.length === 0 || Buffer.byteLength(req.body.newPassword, 'utf8') > 72) {
+                return res.status(400).json({ error: "Mot de passe invalide (1 à 72 octets requis)." });
+            }
             const newHash = await bcrypt.hash(req.body.newPassword, 12);
             await this.userRepo.updateUserPassword(req.session.userId, newHash);
             res.json({ success: true });

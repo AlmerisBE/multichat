@@ -4,6 +4,15 @@ document.addEventListener('DOMContentLoaded', async () => {
     const tbody = document.getElementById('matrix-tbody');
     const availablePermissions = ['view_users', 'ban_users', 'view_analytics', 'premium_features', 'basic_features'];
 
+    function escapeHtml(str) {
+        return String(str ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
     async function loadMatrix() {
         try {
             const res = await fetch('/api/superadmin/roles');
@@ -17,7 +26,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 tr.style.borderBottom = '1px solid rgba(255,255,255,0.05)';
                 tr.style.height = '60px';
 
-                let roleNameTd = `<td style="padding: 12px; font-weight: bold; color: #fff; text-transform: uppercase;">${role.name}`;
+                let roleNameTd = `<td style="padding: 12px; font-weight: bold; color: #fff; text-transform: uppercase;">${escapeHtml(role.name)}`;
                 if (role.name === 'super-admin') {
                     roleNameTd += ` <span style="font-size:0.7rem; background: rgba(0,255,204,0.1); color: var(--almeris-bright); padding: 2px 6px; border-radius:4px; margin-left:8px;">${appCore.i18n.t('superadmin.badge_system')}</span>`;
                 }
@@ -38,10 +47,10 @@ document.addEventListener('DOMContentLoaded', async () => {
                             </td>`;
                     });
 
-                    ccheckboxesTd += `
+                    checkboxesTd += `
                         <td style="padding: 12px; text-align: center;">
                             <button class="submit-btn save-role-btn" data-role-id="${role.id}" 
-                                title="${appCore.i18n.t('superadmin.btn_save')}" 
+                                title="${escapeHtml(appCore.i18n.t('superadmin.btn_save'))}"
                                 style="padding: 6px 10px; font-size: 1rem; margin: 0 auto; display: block; background: rgba(154,34,184,0.2); border-color: rgba(154,34,184,0.4);">
                                 <i class="bi bi-floppy-fill"></i>
                             </button>
@@ -54,7 +63,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
             document.querySelectorAll('.save-role-btn').forEach(btn => {
                 btn.addEventListener('click', async (e) => {
-                    await saveRolePermissions(e.target.getAttribute('data-role-id'));
+                    await saveRolePermissions(e.currentTarget.getAttribute('data-role-id'));
                 });
             });
 

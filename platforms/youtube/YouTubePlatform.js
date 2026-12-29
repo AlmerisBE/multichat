@@ -9,7 +9,7 @@ class YouTubePlatform extends BasePlatform {
     constructor(config, context, userId = null) {
         super('youtube', config, context, userId);
 
-        this.oauthManager = new YouTubeOAuthManager(config, this.context);
+        this.oauthManager = new YouTubeOAuthManager(config, this.context, this.userId);
         this.apiClient = new YouTubeApiClient(this.userId, this.oauthManager);
         this.eventManager = new YouTubeEventManager(config, this.oauthManager, this.apiClient, (type, payload) => this._handleSubManagerEvents(type, payload));
         this.analyticsManager = new YouTubeAnalyticsManager(this.userId, this.apiClient);
@@ -32,13 +32,7 @@ class YouTubePlatform extends BasePlatform {
      * 👤 Pont multi-utilisateur : Relaye l'ID de session vers le manager d'authentification Google
      */
     async loadUserCredentials(userId) {
-        return await this.oauthManager.loadUserCredentials(userId);
-    }
-
-    /**
-     * Pont de transmission de l'identifiant utilisateur vers la couche OAuth parente
-     */
-    async loadUserCredentials(userId) {
+        this.userId = userId;
         return await this.oauthManager.loadUserCredentials(userId);
     }
 

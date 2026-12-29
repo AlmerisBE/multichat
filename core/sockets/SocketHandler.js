@@ -77,11 +77,13 @@ class SocketHandler {
 
             socket.emit('onair-status-update', { isOnAir: currentOnAirState(userId) });
 
-            try {
-                const history = await getRecentActivity(userId);
-                socket.emit('activity-history', history);
-            } catch (e) {
-                Logger.error(`[SocketManager] Échec historique (User: ${userId}) :`, e.message);
+            if (getRecentActivity) {
+                try {
+                    const history = await getRecentActivity(userId);
+                    socket.emit('activity-history', history);
+                } catch (e) {
+                    Logger.error(`[SocketManager] Échec historique (User: ${userId}) :`, e.message);
+                }
             }
 
             socket.on('toggle-onair-force', () => onToggleRequested(userId));

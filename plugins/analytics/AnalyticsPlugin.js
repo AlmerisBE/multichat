@@ -72,7 +72,7 @@ class AnalyticsPlugin extends BasePlugin {
             {
                 id: 'analytics_velocity', name: 'Vélocité du Chat', icon: '⚡', path: '/analytics-velocity',
                 description: 'Évaluez le dynamisme réel de votre communauté en calculant la fréquence et le type de messages par spectateur actif.',
-                actionText: 'analytics.action_velocityé', requiredPermission: 'view_analytics',
+                actionText: 'analytics.action_velocity', requiredPermission: 'view_analytics',
                 category: 'Statistiques', categoryOrder: 50, order: 4
             },
             {

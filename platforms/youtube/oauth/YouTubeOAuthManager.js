@@ -3,14 +3,14 @@ const { google } = require('googleapis');
 const Logger = require('../../../core/utils/Logger');
 
 class YouTubeOAuthManager extends BaseOAuthPlatform {
-    constructor(config, context) {
+    constructor(config, context, userId = null) {
         super('youtube', config, context, {
             clientId: process.env.YOUTUBE_CLIENT_ID,
             clientSecret: process.env.YOUTUBE_CLIENT_SECRET,
             redirectUri: process.env.YOUTUBE_REDIRECT_URI,
             authEndpoint: 'https://accounts.google.com/o/oauth2/v2/auth',
             tokenEndpoint: 'https://oauth2.googleapis.com/token'
-        });
+        }, userId);
         // Le client Google est instancié immédiatement au boot du serveur
         this.oauth2Client = new google.auth.OAuth2(this.clientId, this.clientSecret, this.redirectUri);
         this._setupTokenRefreshListener();
@@ -35,29 +35,32 @@ class YouTubeOAuthManager extends BaseOAuthPlatform {
             Logger.info("[YOUTUBE-OAUTH] 🔄 Un nouveau jeton d'accès a été généré automatiquement par Google.");
             this.tokens = { ...this.tokens, ...newTokens };
 
-            try {
-                // Note : Pour le multi-utilisateur global, il faudra lier l'ID utilisateur ici.
-                // Par défaut, on met à jour les tokens de la session active.
+            if (!this.userId) {
+                Logger.warn("[YOUTUBE-OAUTH] Rafraîchissement ignoré : aucun userId rattaché à cette instance.");
+                return;
+            }
 
-                // ⚡ CORRECTION : Utilisation du dépôt
-                await this.platformRepo.saveTokens(1, 'youtube', this.tokens);
-                Logger.info("[YOUTUBE-OAUTH] 💾 Nouveau jeton sauvegardé avec succès en base SQLite.");
+            try {
+                await this.platformRepo.saveTokens(this.userId, 'youtube', this.tokens);
+                Logger.info(`[YOUTUBE-OAUTH] 💾 Nouveau jeton sauvegardé avec succès pour l'utilisateur ${this.userId}.`);
             } catch (err) {
                 Logger.error("[YOUTUBE-OAUTH] Échec de la sauvegarde du jeton rafraîchi :", err.message);
             }
         });
     }
 
-    getAuthUrl() {
+    getAuthUrl(state = null) {
         if (!this.oauth2Client) return null;
-        return this.oauth2Client.generateAuthUrl({
+        const authParams = {
             access_type: 'offline',
             prompt: 'consent',
             scope: [
                 'https://www.googleapis.com/auth/youtube.readonly',
                 'https://www.googleapis.com/auth/youtube.force-ssl'
             ]
-        });
+        };
+        if (state) authParams.state = state;
+        return this.oauth2Client.generateAuthUrl(authParams);
     }
 
     /**
@@ -65,6 +68,7 @@ class YouTubeOAuthManager extends BaseOAuthPlatform {
      */
     async handleCallback(code, userId) {
         try {
+            this.userId = userId;
             const { tokens } = await this.oauth2Client.getToken(code);
             this.tokens = tokens;
             this.oauth2Client.setCredentials(tokens);

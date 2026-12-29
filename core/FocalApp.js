@@ -110,10 +110,14 @@ class FocalApp {
      * @private
      */
     _setupSockets() {
+        const activityProvider = this.config.plugins?.Activity
+            ? null
+            : (userId) => this.activityRepo.getRecentEvents(userId, 50);
+
         this.sockets.init(
             this.sessionMiddleware,
             (userId) => this.onAirManager.getState(userId),
-            (userId) => this.activityRepo.getRecentEvents(userId, 50),
+            activityProvider,
             (userId) => this.onAirManager.toggleState(userId, !this.onAirManager.getState(userId)),
             (userId) => {
                 this.sessionManager.handleUserActive(userId);
@@ -128,7 +132,7 @@ class FocalApp {
                 this.pluginManager.onUserInactive(id);
             }),
             async (widgetKey) => {
-                const user = await db.get(`SELECT id FROM users WHERE widget_key = ?`, [widgetKey]);
+                const user = await db.get(`SELECT id FROM users WHERE widget_key = ? AND is_banned = 0`, [widgetKey]);
                 return user ? user.id : null;
             }
         );

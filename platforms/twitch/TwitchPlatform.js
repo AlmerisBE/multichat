@@ -10,10 +10,11 @@ class TwitchPlatform extends BasePlatform {
     constructor(config, context, userId = null) {
         super('twitch', config, context, userId);
 
-        this.oauthManager = new TwitchOAuthManager(config, this.context);
+        this.oauthManager = new TwitchOAuthManager(config, this.context, this.userId);
         this.apiClient = new TwitchApiClient(this.userId, this.oauthManager);
         this.eventManager = new TwitchEventManager(config, this.oauthManager, this.apiClient, (type, payload) => this._handleSubManagerEvents(type, payload));
         this.analyticsManager = new TwitchAnalyticsManager(this.userId, this.apiClient);
+        this._recentEvents = new Map();
 
         this.router = this.oauthManager.router;
 
@@ -75,13 +76,6 @@ class TwitchPlatform extends BasePlatform {
     }
 
     /**
-     * Extinction globale du module Twitch
-     */
-    disconnect() {
-        this.eventManager.stop();
-    }
-
-    /**
      * 🛰️ AIGUILLAGE CENTRAL : Réceptionne les actions des sous-managers et les traduit en événements de BasePlatform
      * @private
      */
@@ -93,9 +87,19 @@ class TwitchPlatform extends BasePlatform {
             case 'members':
                 this.emitMemberList(payload);
                 break;
-            case 'event':
+            case 'event': {
+                if (payload.type === 'cheer' || payload.type === 'redeem') {
+                    const now = Date.now();
+                    for (const [k, ts] of this._recentEvents.entries()) {
+                        if (now - ts > 3000) this._recentEvents.delete(k);
+                    }
+                    const dedupKey = `${payload.type}:${(payload.username || '').toLowerCase()}`;
+                    if (this._recentEvents.has(dedupKey)) break;
+                    this._recentEvents.set(dedupKey, now);
+                }
                 this.emitEvent(payload.type, payload.username, payload.detail_text);
                 break;
+            }
             case 'rollback':
                 this.emitRollback();
                 break;

@@ -15,7 +15,11 @@ const requirePermission = (requiredPermission) => {
 
             // 2. Instancier le dépôt et récupérer les permissions en base
             const userRepo = new UserRepository(db);
-            const { role_name, permissions } = await userRepo.getUserPermissions(req.session.userId);
+            const { is_banned, role_name, permissions } = await userRepo.getUserPermissions(req.session.userId);
+
+            if (is_banned === 1) {
+                return res.status(403).json({ error: "Compte suspendu." });
+            }
 
             // 3. Le Super-Admin a tous les droits grâce au joker "*"
             if (permissions.includes('*')) {

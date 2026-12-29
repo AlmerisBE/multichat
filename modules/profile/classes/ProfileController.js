@@ -37,7 +37,10 @@ class ProfileController {
             await this.userRepo.updateUserProfile(req.session.userId, req.body, pendingEmailConfig);
             if (emailChanged) {
                 const protocol = req.secure || req.headers['x-forwarded-proto'] === 'https' ? 'https' : 'http';
-                const verificationLink = `${protocol}://${req.headers.host}/api/auth/verify-email?token=${pendingEmailConfig.token}`;
+                const baseUrl = process.env.APP_BASE_URL
+                    ? process.env.APP_BASE_URL.replace(/\/+$/, '')
+                    : `${protocol}://${req.headers.host}`;
+                const verificationLink = `${baseUrl}/api/auth/verify-email?token=${pendingEmailConfig.token}`;
                 await mailer.sendEmailVerification(newEmail, verificationLink);
                 return res.json({ success: true, message: "Profil mis à jour ! Un email de validation a été envoyé à votre nouvelle adresse (valable 1 heure)." });
             }

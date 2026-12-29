@@ -71,7 +71,10 @@ class ScheduleController {
             }
 
             const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
-            const model = genAI.getGenerativeModel({ model: "gemini-3.5-flash" });
+            const model = genAI.getGenerativeModel({
+                model: process.env.GEMINI_MODEL || "gemini-2.5-flash",
+                generationConfig: { responseMimeType: "application/json" }
+            });
 
             const prompt = `Agis comme un expert en communication et SEO pour YouTube et Twitch.
 Ta mission : générer un titre et une description pour une diffusion en direct, en optimisant le clic et le référencement.

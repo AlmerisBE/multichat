@@ -9,7 +9,21 @@ class AuthService {
         this.userRepo = new UserRepository(dbManager);
     }
 
+    _resolveBaseUrl(hostUrl, protocol) {
+        if (process.env.APP_BASE_URL) {
+            return process.env.APP_BASE_URL.replace(/\/+$/, '');
+        }
+        return `${protocol}://${hostUrl}`;
+    }
+
+    _validatePassword(password) {
+        if (typeof password !== 'string' || password.length === 0 || Buffer.byteLength(password, 'utf8') > 72) {
+            throw new Error("Mot de passe invalide (1 à 72 octets requis).");
+        }
+    }
+
     async registerNewUser(username, email, password, hostUrl, protocol) {
+        this._validatePassword(password);
         await this.userRepo.purgeExpiredUnverifiedAccounts();
         
         const existingEmail = await this.userRepo.getUserByEmail(email);
@@ -28,7 +42,8 @@ class AuthService {
         const expiry = Date.now() + 3600000; // 1 heure
         await this.userRepo.setVerificationToken(id, verificationToken, expiry);
 
-        const verificationLink = `${protocol}://${hostUrl}/api/auth/verify-email?token=${verificationToken}`;
+        const baseUrl = this._resolveBaseUrl(hostUrl, protocol);
+        const verificationLink = `${baseUrl}/api/auth/verify-email?token=${verificationToken}`;
         
         try {
             await mailer.sendEmailVerification(email, verificationLink);
@@ -47,6 +62,9 @@ class AuthService {
         if (!user || !(await bcrypt.compare(password, user.password_hash))) {
             throw new Error("Identifiants incorrects.");
         }
+        if (user.is_banned === 1) {
+            throw new Error("Votre compte a été suspendu.");
+        }
         if (user.is_verified !== 1) {
             throw new Error("Votre compte n'est pas activé. Veuillez valider votre adresse email via le message reçu.");
         }
@@ -56,9 +74,11 @@ class AuthService {
     async verifyTotp(userId, token) {
         const user = await this.userRepo.getUserById(userId);
         if (!user || !user.totp_secret) throw new Error("Erreur de configuration A2F.");
+        if (user.is_banned === 1) throw new Error("Votre compte a été suspendu.");
         
-        const result = await verify({ token, secret: user.totp_secret });
-        if (!result) throw new Error("Code invalide.");
+        const result = await verify({ token: String(token || ''), secret: user.totp_secret });
+        const isValid = typeof result === 'object' ? result?.valid === true : Boolean(result);
+        if (!isValid) throw new Error("Code invalide.");
         
         return user;
     }
@@ -72,11 +92,13 @@ class AuthService {
         const tokenExpiry = Date.now() + 3600000;
         await this.userRepo.setResetToken(user.id, resetToken, tokenExpiry);
 
-        const resetLink = `${protocol}://${hostUrl}/login?reset_token=${resetToken}`;
+        const baseUrl = this._resolveBaseUrl(hostUrl, protocol);
+        const resetLink = `${baseUrl}/login?reset_token=${resetToken}`;
         await mailer.sendPasswordReset(user.email, resetLink);
     }
 
     async processResetPassword(token, newPassword) {
+        this._validatePassword(newPassword);
         const user = await this.userRepo.getUserByResetToken(token);
         if (!user) throw new Error("Ce lien de réinitialisation est invalide ou a expiré.");
         

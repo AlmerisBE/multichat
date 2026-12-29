@@ -5,6 +5,8 @@ class TwitchEventSubManager {
     constructor(apiClient) {
         this.api = apiClient; // ⚡ Injection du client API
         this.ws = null;
+        this.reconnectTimer = null;
+        this.shouldReconnect = false;
         this.config = null;
         this.onStreamEvent = null;
         this.onRollback = null;
@@ -52,17 +54,28 @@ class TwitchEventSubManager {
     /**
      * Initialise la connexion et configure les écouteurs de paquets
      */
-    async connect(userId, config, onStreamEvent, onRollback) {
+    async connect(userId, config, onStreamEvent, onRollback, wsUrl = 'wss://eventsub.wss.twitch.tv/ws') {
         if (!config.enabled || !config.useOAuth) return;
+        if (this.reconnectTimer) {
+            clearTimeout(this.reconnectTimer);
+            this.reconnectTimer = null;
+        }
+        if (this.ws) {
+            const oldWs = this.ws;
+            this.ws = null;
+            try { oldWs.removeAllListeners(); oldWs.close(); } catch (_) {}
+        }
+
         this.userId = userId;
         this.config = config;
         this.onStreamEvent = onStreamEvent;
         this.onRollback = onRollback;
+        this.shouldReconnect = true;
 
         try {
             Logger.info("[TWITCH-EVENTSUB] Connexion au WebSocket Twitch EventSub...");
-            this.ws = new WebSocket('wss://eventsub.wss.twitch.tv/ws');
-            this._setupWebSocketListeners();
+            this.ws = new WebSocket(wsUrl);
+            this._setupWebSocketListeners(wsUrl !== 'wss://eventsub.wss.twitch.tv/ws');
         } catch (error) {
             Logger.error("[TWITCH-EVENTSUB] Erreur lors de la phase d'initialisation :", error.message);
         }
@@ -72,9 +85,15 @@ class TwitchEventSubManager {
      * Coupe proprement la connexion active du WebSocket
      */
     disconnect() {
+        this.shouldReconnect = false;
+        if (this.reconnectTimer) {
+            clearTimeout(this.reconnectTimer);
+            this.reconnectTimer = null;
+        }
         if (this.ws) {
-            this.ws.close();
+            const currentWs = this.ws;
             this.ws = null;
+            currentWs.close();
             Logger.info("[TWITCH-EVENTSUB] Connexion WebSocket explicitement fermée.");
         }
     }
@@ -83,24 +102,26 @@ class TwitchEventSubManager {
      * Câblage interne des écouteurs bas niveau du WebSocket
      * @private
      */
-    _setupWebSocketListeners() {
-        this.ws.on('open', () => {
+    _setupWebSocketListeners(isMigration = false) {
+        const socketRef = this.ws;
+
+        socketRef.on('open', () => {
             Logger.info("[TWITCH-EVENTSUB] Connecté au serveur EventSub.");
         });
 
-        this.ws.on('message', async (data) => {
+        socketRef.on('message', async (data) => {
             try {
                 const message = JSON.parse(data.toString());
-                await this._handleIncomingMessage(message);
+                await this._handleIncomingMessage(message, isMigration);
             } catch (err) {
                 Logger.error("[TWITCH-EVENTSUB] Erreur de parsing du message reçu :", err.message);
             }
         });
 
-        this.ws.on('close', (code) => {
-            Logger.info(`[TWITCH-EVENTSUB] Déconnecté de Twitch (Code: ${code}). Tentative de reconnexion dans 15 secondes...`);
-            if (this.ws) {
-                setTimeout(() => this.connect(this.userId, this.config, this.onStreamEvent, this.onRollback), 15000);
+        socketRef.on('close', (code) => {
+            if (this.ws === socketRef && this.shouldReconnect) {
+                Logger.info(`[TWITCH-EVENTSUB] Déconnecté de Twitch (Code: ${code}). Tentative de reconnexion dans 15 secondes...`);
+                this.reconnectTimer = setTimeout(() => this.connect(this.userId, this.config, this.onStreamEvent, this.onRollback), 15000);
             }
         });
 
@@ -113,13 +134,24 @@ class TwitchEventSubManager {
      * Interprète la nature du message WebSocket envoyé par Twitch
      * @private
      */
-    async _handleIncomingMessage(message) {
-        const messageType = message.metadata.message_type;
+    async _handleIncomingMessage(message, isMigration = false) {
+        const messageType = message.metadata?.message_type;
+
+        // Cas Reconnect : Migration transparente demandée par Twitch
+        if (messageType === 'session_reconnect') {
+            const reconnectUrl = message.payload?.session?.reconnect_url;
+            if (reconnectUrl) {
+                Logger.info("[TWITCH-EVENTSUB] Signal session_reconnect reçu. Bascule vers le nouveau nœud...");
+                await this.connect(this.userId, this.config, this.onStreamEvent, this.onRollback, reconnectUrl);
+            }
+            return;
+        }
 
         // Cas A : Validation de session par Twitch -> Inscription aux abonnements
         if (messageType === 'session_welcome') {
             const sessionId = message.payload.session.id;
             Logger.info(`[TWITCH-EVENTSUB] Session validée. ID: ${sessionId}`);
+            if (isMigration) return;
             
             const userId = await this._getTwitchUserId();
             if (userId) {

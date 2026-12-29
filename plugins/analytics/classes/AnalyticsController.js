@@ -8,7 +8,7 @@ class AnalyticsController {
     
     async getUserStats(req, res) {
         try {
-            const data = await this.repo.getUserDetailsStats(req.params.id);
+            const data = await this.analyticsRepo.getUserDetailsStats(req.params.id);
             res.json(data);
         } catch (e) {
             res.status(500).json({ error: e.message });
