@@ -23,6 +23,17 @@ class AnalyticsPlugin extends BasePlugin {
         });
     }
 
+    registerSocket(socket, userId) {
+        const latest = this.dispatcher.getLatestMetrics(userId);
+        if (latest) {
+            socket.emit('stream-metrics-update', latest);
+        }
+    }
+
+    onUserInactive(userId) {
+        this.dispatcher.clearUserMetrics(userId);
+    }
+
     registerRoutes(router, isAuthenticated, requirePermission) {
         const controller = new AnalyticsController(this.context);
 

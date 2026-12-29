@@ -129,5 +129,65 @@ describe('YouTubeEventManager - Polling API et Décodage', () => {
                 meta: { type: 'superchat', amount: '€5.00' }
             }));
         });
+
+        it('devrait décoder newSponsorEvent, membershipGiftingEvent, filtrer les anciens membres et ignorer les messages envoyés depuis Focal', async () => {
+            const oldIso = new Date(Date.now() - 45 * 60 * 1000).toISOString();
+            const newIso = new Date(Date.now() + 5000).toISOString();
+
+            mockYoutubeApi.liveChatMessages.insert = jest.fn().mockResolvedValue({ data: { id: 'sent-by-focal-1' } });
+            manager.activeLiveChatId = 'fakeChatId';
+            manager.api = { getClient: jest.fn().mockResolvedValue(mockYoutubeApi) };
+            await manager.sendChatMessage('Bonjour YouTube !');
+
+            mockYoutubeApi.liveChatMessages.list.mockResolvedValue({
+                data: {
+                    pollingIntervalMillis: 8000,
+                    nextPageToken: 'tok-2',
+                    items: [
+                        {
+                            id: 'old-msg-1',
+                            snippet: { publishedAt: oldIso, type: 'textMessageEvent', displayMessage: 'Ancien' },
+                            authorDetails: { displayName: 'VieuxSpectateur', isChatOwner: false }
+                        },
+                        {
+                            id: 'sent-by-focal-1',
+                            snippet: { publishedAt: newIso, type: 'textMessageEvent', displayMessage: 'Bonjour YouTube !' },
+                            authorDetails: { displayName: 'Almeris', isChatOwner: true }
+                        },
+                        {
+                            id: 'sponsor-1',
+                            snippet: {
+                                publishedAt: newIso,
+                                type: 'newSponsorEvent',
+                                newSponsorDetails: { memberLevelName: 'VIP', isUpgrade: false }
+                            },
+                            authorDetails: { displayName: 'NouveauMembre', isChatOwner: false }
+                        },
+                        {
+                            id: 'gift-1',
+                            snippet: {
+                                publishedAt: newIso,
+                                type: 'membershipGiftingEvent',
+                                membershipGiftingDetails: { giftMembershipsCount: 5, giftMembershipsLevelName: 'VIP' }
+                            },
+                            authorDetails: { displayName: 'MécèneYT', isChatOwner: false }
+                        }
+                    ]
+                }
+            });
+
+            const originalSetTimeout = global.setTimeout;
+            let capturedFetch = null;
+            global.setTimeout = jest.fn((cb) => { capturedFetch = cb; return 456; });
+            manager._startChatPolling('fakeChatId', mockYoutubeApi);
+            global.setTimeout = originalSetTimeout;
+
+            await capturedFetch();
+
+            expect(mockEmitToPlatform).toHaveBeenCalledWith('members', ['NouveauMembre', 'MécèneYT']);
+            expect(mockEmitToPlatform).not.toHaveBeenCalledWith('message', expect.objectContaining({ text: 'Bonjour YouTube !' }));
+            expect(mockEmitToPlatform).toHaveBeenCalledWith('event', expect.objectContaining({ type: 'sub', username: 'NouveauMembre' }));
+            expect(mockEmitToPlatform).toHaveBeenCalledWith('event', expect.objectContaining({ type: 'sub_gift', username: 'MécèneYT' }));
+        });
     });
 });

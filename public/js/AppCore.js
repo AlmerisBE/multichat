@@ -148,12 +148,36 @@ class AppCore {
         this.onAirBtn = document.getElementById('onair-toggle');
         this.onAirLabel = this.onAirBtn?.querySelector('.onair-label');
         this.platforms = {};
+        this._i18nLoaded = false;
+        this._lastKnownOnAir = null;
+
+        // ⚡ Écoute synchrone dès l'ouverture du socket pour ne jamais manquer l'état initial du serveur
+        this.socket.on('onair-status-update', (data) => {
+            if (data && typeof data.isOnAir === 'boolean') {
+                this._lastKnownOnAir = data.isOnAir;
+                if (this._i18nLoaded) {
+                    this.updateOnAirUI(this._lastKnownOnAir);
+                }
+            }
+        });
 
         this.isReady = this._initializeCore();
     }
 
+    isObsMode() {
+        return Boolean(
+            window.FOCAL_OBS_MODE ||
+            document.documentElement.classList.contains('obs-layout') ||
+            document.body?.classList.contains('obs-mode')
+        );
+    }
+
     async _initializeCore() {
         await this.i18n.init();
+        this._i18nLoaded = true;
+        if (this._lastKnownOnAir !== null) {
+            this.updateOnAirUI(this._lastKnownOnAir);
+        }
 
         await this._loadPlatformManifest();
 
@@ -193,7 +217,7 @@ class AppCore {
      */
     _setupMobileNav() {
         const navbar = document.getElementById('navbar-placeholder');
-        if (!navbar || document.body.classList.contains('obs-mode')) return;
+        if (!navbar || this.isObsMode()) return;
 
         // 1. Création de l'Overlay (Fond sombre cliquable)
         const overlay = document.createElement('div');
@@ -236,11 +260,9 @@ class AppCore {
      */
     async _loadPlatformManifest() {
         try {
-            // Mode OBS : On ignore cette sécurité d'authentification ou on gère autrement si besoin
-            if (document.body.classList.contains('obs-mode')) return;
-
+            // Les panneaux personnalisés OBS authentifiés ont besoin du manifeste et des CSS plateformes (Twitch/YouTube)
             const response = await fetch('/api/platforms/manifest');
-            if (response.ok) {
+            if (response.ok && !response.redirected) {
                 this.platforms = await response.json();
 
                 // Injection des styles externes liés aux plateformes (Ex: Twitch.css)
@@ -292,7 +314,7 @@ class AppCore {
      */
     async _loadNavbar() {
         const placeholder = document.getElementById('navbar-placeholder');
-        if (!placeholder || document.body.classList.contains('obs-mode')) return;
+        if (!placeholder || this.isObsMode()) return;
 
         try {
             const response = await fetch('/components/navbar.html');
@@ -511,14 +533,22 @@ class AppCore {
                 const wasOnAir = this.onAirBtn.classList.contains('active');
 
                 const response = await fetch('/api/onair/toggle', { method: 'POST' });
+                if (response.redirected && response.url.includes('/login')) {
+                    window.location.href = `/login?redirect=${encodeURIComponent(window.location.pathname + window.location.search)}`;
+                    return;
+                }
                 if (!response.ok) throw new Error("Le serveur web ne répond pas.");
 
                 const data = await response.json();
-                this.updateOnAirUI(data.isOnAir);
+                this._lastKnownOnAir = Boolean(data.isOnAir);
+                this.updateOnAirUI(this._lastKnownOnAir);
 
                 // ⚡ DÉTECTION DE L'ERREUR : Si l'utilisateur voulait allumer le flux mais qu'il est resté éteint
                 if (!wasOnAir && !data.isOnAir) {
-                    this.showToast("Impossible d'initier le direct. Vérifiez vos autorisations API.", true);
+                    const errMsg = this.i18n.t('global.toast_auth_error') !== '[global.toast_auth_error]'
+                        ? this.i18n.t('global.toast_auth_error')
+                        : "Impossible d'initier le direct. Vérifiez vos autorisations API.";
+                    this.showToast(errMsg, true);
                 }
 
             } catch (err) {
@@ -527,11 +557,6 @@ class AppCore {
             } finally {
                 this.onAirBtn.disabled = false;
             }
-        });
-
-        // B. Écoute des synchronisations d'état propagées par le serveur via Socket.io
-        this.socket.on('onair-status-update', (data) => {
-            this.updateOnAirUI(data.isOnAir);
         });
     }
 
@@ -553,14 +578,18 @@ class AppCore {
      * Aide au formatage d'un élément HTML pour lui ajouter ses icônes de plateforme
      */
     applyPlatformStyle(element, platformName) {
-        const config = this.platforms[platformName.toLowerCase()];
-        if (!config || !element) return;
+        if (!platformName || !element) return;
+        const normalized = String(platformName).toLowerCase();
+        const config = this.platforms[normalized];
+        if (!config) return;
 
         const badge = element.querySelector('.platform-badge');
         const icon = element.querySelector('.platform-icon');
 
-        if (badge) badge.classList.add(platformName.toLowerCase());
-        if (icon) icon.classList.add(config.icon);
+        if (badge) badge.classList.add(normalized);
+        if (icon) {
+            icon.classList.add(normalized, config.icon);
+        }
     }
 }
 

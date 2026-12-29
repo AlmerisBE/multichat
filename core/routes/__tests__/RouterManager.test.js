@@ -48,6 +48,16 @@ describe('RouterManager - Cœur du routage', () => {
         expect(res.header.location).toBe('/login');
     });
 
+    it('devrait préserver la destination d\'un dock OBS via ?redirect= et rejeter les redirections ouvertes', async () => {
+        const resLogin = await request(app).get('/login?redirect=%2Fchat%3Fobs%3Dtrue');
+        expect(resLogin.status).toBe(302);
+        expect(resLogin.header.location).toBe('/chat?obs=true');
+
+        const resUnsafe = await request(app).get('/login?redirect=%2F%2Fevil.example.com');
+        expect(resUnsafe.status).toBe(302);
+        expect(resUnsafe.header.location).toBe('/home');
+    });
+
     it('devrait générer le manifeste combiné (Core + Modules + Plugins)', async () => {
         const res = await request(app).get('/api/app/manifest');
         expect(res.status).toBe(200);

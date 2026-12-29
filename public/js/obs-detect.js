@@ -10,13 +10,18 @@
     // 2. Signature interne du navigateur (Chromium Embedded Framework d'OBS)
     const isObsBrowser = navigator.userAgent.toLowerCase().includes('obs');
 
+    const isObs = Boolean(isObsBrowser || forceObsMode);
+    window.FOCAL_OBS_MODE = isObs;
+
     // 3. Bascule des classes CSS si on est dans OBS
-    if (isObsBrowser || forceObsMode) {
+    if (isObs) {
         document.documentElement.classList.add('obs-layout');
-        
-        // On attend que la balise <body> existe pour lui appliquer sa classe
-        window.addEventListener('DOMContentLoaded', () => {
+
+        if (document.body) {
             document.body.classList.add('obs-mode');
+        }
+        window.addEventListener('DOMContentLoaded', () => {
+            if (document.body) document.body.classList.add('obs-mode');
         });
     }
 })();

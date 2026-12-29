@@ -19,6 +19,10 @@ class ViewersPlugin extends BasePlugin {
         this.context.eventBus.on('chatMessage', ({ userId, msg }) => {
             this.dispatcher.handleMessage(userId, msg);
         });
+
+        this.context.eventBus.on('ignoredBotsUpdated', ({ userId, bots }) => {
+            this.dispatcher.setIgnoredBots(userId, bots);
+        });
     }
 
     registerRoutes(router, isAuthenticated, requirePermission) {
@@ -35,8 +39,19 @@ class ViewersPlugin extends BasePlugin {
         };
     }
 
+    onUserActive(userId) {
+        this.dispatcher.ensureIgnoredBotsLoaded(userId);
+    }
+
+    registerSocket(socket, userId) {
+        this.dispatcher.ensureIgnoredBotsLoaded(userId).then(() => {
+            socket.emit('member-list-update', this.dispatcher.getActiveSnapshot(userId));
+        });
+    }
+
     onUserInactive(userId) {
         this.activeViewersDB.delete(userId);
+        this.dispatcher.clearUser(userId);
     }
 
     getManifest() {

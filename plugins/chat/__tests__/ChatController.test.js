@@ -8,6 +8,9 @@ describe('ChatController - API d\'envoi de messages', () => {
 
     beforeEach(() => {
         mockContext = {
+            eventBus: {
+                emit: jest.fn()
+            },
             platforms: {
                 getPlatformInstance: jest.fn()
             }
@@ -52,7 +55,38 @@ describe('ChatController - API d\'envoi de messages', () => {
         expect(mockTwitch.sendMessage).toHaveBeenCalledWith("Hello Live!");
         expect(mockYoutube.sendMessage).toHaveBeenCalledWith("Hello Live!");
         
-        // 1 seul envoi réussi (Twitch)
-        expect(res.json).toHaveBeenCalledWith({ success: true, sentCount: 1 }); 
+        // 1 seul envoi réussi (Twitch), YouTube signalé en échec partiel
+        expect(res.json).toHaveBeenCalledWith({
+            success: true,
+            sentCount: 1,
+            sentPlatforms: ['twitch'],
+            failedPlatforms: ['youtube']
+        });
+        expect(mockContext.eventBus.emit).toHaveBeenCalledTimes(1);
+        expect(mockContext.eventBus.emit).toHaveBeenCalledWith('chatMessage', expect.objectContaining({
+            userId: 1,
+            msg: expect.objectContaining({
+                platform: 'twitch',
+                text: 'Hello Live!',
+                isSelf: true
+            })
+        }));
+    });
+
+    it('devrait retourner 502 si aucune plateforme cible ne parvient à envoyer le message', async () => {
+        req.body = { text: "Message perdu", platforms: ['youtube'] };
+        mockContext.platforms.getPlatformInstance.mockReturnValue({
+            sendMessage: jest.fn().mockResolvedValue(false)
+        });
+
+        await controller.sendMessage(req, res);
+
+        expect(res.status).toHaveBeenCalledWith(502);
+        expect(res.json).toHaveBeenCalledWith(expect.objectContaining({
+            success: false,
+            sentCount: 0,
+            failedPlatforms: ['youtube']
+        }));
+        expect(mockContext.eventBus.emit).not.toHaveBeenCalled();
     });
 });

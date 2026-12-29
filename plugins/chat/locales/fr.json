@@ -12,7 +12,8 @@
     "supported_stream": "A soutenu le stream !",
     "input_placeholder": "Envoyer un message...",
     "no_platform_selected": "Veuillez sélectionner au moins une plateforme cible.",
-    "send_error": "Échec de l'envoi du message.",
+    "send_error": "Échec de l'envoi du message. Vérifiez que la plateforme cible est connectée et en direct.",
+    "send_partial_error": "Envoi partiel — échec sur : {platforms}",
     "you_label": "Focal (Vous)",
     "action_btn": "Rejoindre le chat"
   }

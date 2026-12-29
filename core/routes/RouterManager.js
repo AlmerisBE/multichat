@@ -26,14 +26,36 @@ class RouterManager {
         this.context.pluginManager.registerRoutes(this.router, this._isAuthenticated, requirePermission);
     }
 
+    _sanitizeRedirectPath(target) {
+        if (typeof target !== 'string') return null;
+        const trimmed = target.trim();
+        if (
+            !trimmed.startsWith('/') ||
+            trimmed.startsWith('//') ||
+            trimmed.includes('\\') ||
+            trimmed.startsWith('/login') ||
+            trimmed.startsWith('/api/')
+        ) {
+            return null;
+        }
+        return trimmed;
+    }
+
     _isAuthenticated = (req, res, next) => {
         if (req.session && req.session.userId) return next();
+        const target = req.originalUrl || req.url || '';
+        if (req.method === 'GET' && this._sanitizeRedirectPath(target) && target !== '/' && target !== '/home') {
+            return res.redirect(`/login?redirect=${encodeURIComponent(target)}`);
+        }
         res.redirect('/login');
     }
 
-    // Redirige vers le nouveau HUB (/home) si une session existe
+    // Redirige vers la page demandée (ex: dock OBS) ou vers le HUB (/home) si une session existe
     _redirectIfAuthenticated = (req, res, next) => {
-        if (req.session && req.session.userId) return res.redirect('/home');
+        if (req.session && req.session.userId) {
+            const safeRedirect = this._sanitizeRedirectPath(req.query?.redirect);
+            return res.redirect(safeRedirect || '/home');
+        }
         next();
     }
 

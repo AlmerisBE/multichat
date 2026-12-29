@@ -5,8 +5,27 @@ class AnalyticsDispatcher {
     constructor(context) {
         this.context = context;
         this.sessions = new Map();
+        this.lastMetrics = new Map();
         // ⚡ Instanciation
         this.analyticsRepo = new AnalyticsRepository(context.db);
+
+        if (this.context?.eventBus && typeof this.context.eventBus.on === 'function') {
+            this.context.eventBus.on('ignoredBotsUpdated', ({ userId, bots }) => {
+                const activeSession = this.sessions.get(userId);
+                if (activeSession && Array.isArray(bots)) {
+                    activeSession.ignoredBots = bots;
+                    activeSession.ignoredBotsSet = new Set(bots.map((b) => String(b).toLowerCase()));
+                }
+            });
+        }
+    }
+
+    getLatestMetrics(userId) {
+        return this.lastMetrics.get(userId) || null;
+    }
+
+    clearUserMetrics(userId) {
+        this.lastMetrics.delete(userId);
     }
 
     async handleOnAirStatusChanged(userId, online) {
@@ -15,6 +34,7 @@ class AnalyticsDispatcher {
     }
 
     handleChatMessage(userId, msg) {
+        if (msg?.isSelf) return;
         const session = this.sessions.get(userId);
         if (session && msg.platform && msg.author) {
             const authorLower = msg.author.toLowerCase();
@@ -58,6 +78,7 @@ class AnalyticsDispatcher {
                 messagesCount: {}, mediaPlayedCount: {}, activeUsers: {},
                 ignoredMessagesCount: {}, ignoredUsers: {}, ignoredBots, ignoredBotsSet
             });
+            this.context.eventBus?.emit?.('streamSessionUpdated', { userId, sessionId, active: true });
         } catch (err) { Logger.error("[ANALYTICS] Erreur au démarrage :", err.message); }
     }
 
@@ -72,6 +93,8 @@ class AnalyticsDispatcher {
             Logger.info(`[ANALYTICS] 🛑 Session de collecte ${session.sessionId} clôturée.`);
         } catch (err) { Logger.error("[ANALYTICS] Erreur lors de la clôture :", err.message); }
         this.sessions.delete(userId);
+        this.lastMetrics.delete(userId);
+        this.context.eventBus?.emit?.('streamSessionUpdated', { userId, sessionId: null, active: false });
     }
 
     async _collectMetricsTick(userId, sessionId) {
@@ -116,7 +139,9 @@ class AnalyticsDispatcher {
         }
         await Promise.all(writeTasks);
 
-        this.context.sockets.io.to(`user_room_${userId}`).emit('stream-metrics-update', { totalViewers: totalLiveViewers, gameName: combinedGameName });
+        const metricsPayload = { totalViewers: totalLiveViewers, gameName: combinedGameName };
+        this.lastMetrics.set(userId, metricsPayload);
+        this.context.sockets.io.to(`user_room_${userId}`).emit('stream-metrics-update', metricsPayload);
     }
 }
 

@@ -57,6 +57,14 @@
     border-bottom: 1px dotted rgba(255, 255, 255, 0.2);
 }
 
+.type-live_online {
+    border-left-color: #00ffcc !important;
+}
+
+.type-live_offline {
+    border-left-color: #666666 !important;
+}
+
 /* COMPORTEMENT OBS STUDIO */
 body.obs-mode.page-activity .activity-feed {
     margin-top: 5px;

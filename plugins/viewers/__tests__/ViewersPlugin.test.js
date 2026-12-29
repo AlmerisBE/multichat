@@ -17,6 +17,7 @@ describe('ViewersPlugin - Suivi des spectateurs actifs', () => {
     });
 
     afterEach(() => {
+        if (plugin?.dispatcher?.stopSweep) plugin.dispatcher.stopSweep();
         jest.useRealTimers();
     });
 
@@ -70,6 +71,34 @@ describe('ViewersPlugin - Suivi des spectateurs actifs', () => {
             
             const map = plugin.dispatcher._getViewerMap(userId); // ⚡ Cible le dispatcher
             expect(map.has('twitch-alice')).toBe(true);
+        });
+
+        it('devrait exclure les messages isSelf, filtrer ignored_bots et purger silencieusement après 5 minutes', async () => {
+            const userId = 4;
+            mockContext.eventBus.emit('ignoredBotsUpdated', { userId, bots: ['Nightbot'] });
+
+            mockContext.eventBus.emit('chatMessage', { userId, msg: { author: 'Nightbot', platform: 'twitch' } });
+            mockContext.eventBus.emit('chatMessage', { userId, msg: { author: 'Focal (Vous)', platform: 'twitch', isSelf: true } });
+            mockContext.eventBus.emit('chatMessage', { userId, msg: { author: 'Claire', platform: 'twitch' } });
+
+            const map = plugin.dispatcher._getViewerMap(userId);
+            expect(map.has('twitch-nightbot')).toBe(false);
+            expect(map.has('twitch-focal (vous)')).toBe(false);
+            expect(map.has('twitch-claire')).toBe(true);
+
+            // Hydratation immédiate d'un nouveau dock OBS via registerSocket
+            const mockSocket = { emit: jest.fn() };
+            plugin.registerSocket(mockSocket, userId);
+            await Promise.resolve();
+            expect(mockSocket.emit).toHaveBeenCalledWith('member-list-update', expect.objectContaining({ count: 1 }));
+
+            // Expiration automatique sur chat silencieux (sans nouveau message)
+            mockContext.sockets.broadcastMemberList.mockClear();
+            jest.advanceTimersByTime(6 * 60 * 1000);
+            expect(mockContext.sockets.broadcastMemberList).toHaveBeenLastCalledWith(
+                userId,
+                expect.objectContaining({ count: 0, viewers: [] })
+            );
         });
     });
 

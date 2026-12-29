@@ -8,11 +8,12 @@
     "font_size": "Text size:",
     "show_time": "Show timestamps",
     "filter_all": "All Platforms Messages",
-    "filter_platform": "Only {platform} Messages",
+    "filter_platform": "Show {platform}",
     "supported_stream": "Supported the stream!",
     "input_placeholder": "Send a message...",
     "no_platform_selected": "Please select at least one target platform.",
-    "send_error": "Failed to send message.",
+    "send_error": "Failed to send message. Check that the target platform is connected and live.",
+    "send_partial_error": "Partial send — failed on: {platforms}",
     "you_label": "Focal (You)",
     "action_btn": "Join Chat"
   }

@@ -71,6 +71,15 @@ document.addEventListener('DOMContentLoaded', () => {
     const urlParams = new URLSearchParams(window.location.search);
     const resetToken = urlParams.get('reset_token');
     const isRegister = urlParams.get('register') === 'true';
+    const rawRedirect = urlParams.get('redirect');
+    const safeRedirect = (
+        typeof rawRedirect === 'string' &&
+        rawRedirect.startsWith('/') &&
+        !rawRedirect.startsWith('//') &&
+        !rawRedirect.includes('\\') &&
+        !rawRedirect.startsWith('/login') &&
+        !rawRedirect.startsWith('/api/')
+    ) ? rawRedirect : '/home';
 
     // Priorité au mode d'initialisation demandé par l'URL
     if (resetToken) {
@@ -109,6 +118,10 @@ document.addEventListener('DOMContentLoaded', () => {
         document.querySelector('.toggle-mode-container').classList.remove('hidden');
 
         if (mode === 'login') {
+            if (window.FOCAL_OBS_MODE || document.documentElement.classList.contains('obs-layout')) {
+                const rememberInput = document.getElementById('remember');
+                if (rememberInput) rememberInput.checked = true;
+            }
             cardTitle.textContent = t.login_title;
             cardSubtitle.textContent = t.login_sub;
             formBtn.textContent = t.login_btn;
@@ -192,8 +205,8 @@ document.addEventListener('DOMContentLoaded', () => {
                         setMode('2fa');
                         return; // On stoppe l'exécution ici pour laisser l'utilisateur saisir le code
                     }
-                    // Si pas d'A2F, redirection normale
-                    window.location.href = '/home';
+                    // Redirection vers le dock OBS d'origine ou le HUB
+                    window.location.href = safeRedirect;
                 } else {
                     throw new Error(data.error);
                 }
@@ -208,7 +221,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 data = await res.json();
 
                 if (res.ok && data.success) {
-                    window.location.href = '/home';
+                    window.location.href = safeRedirect;
                 } else {
                     document.getElementById('totp-token').value = '';
                     throw new Error(data.error);
