@@ -20,6 +20,10 @@ class ChatPlugin extends BasePlugin {
         this.context.eventBus.on('onAirStatusChanged', ({ userId }) => {
             this.chatRepo.invalidateSessionCache(userId);
         });
+
+        this.context.eventBus.on('streamSessionUpdated', ({ userId }) => {
+            this.chatRepo.invalidateSessionCache(userId);
+        });
     }
 
     onUserInactive(userId) {

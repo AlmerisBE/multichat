@@ -23,6 +23,15 @@
     background: #00ca9d;
 }
 
+.highlight-twitch_sub {
+    background: linear-gradient(135deg, rgba(255, 215, 0, 0.18) 0%, rgba(46, 10, 55, 0.4) 100%) !important;
+    border-color: rgba(255, 215, 0, 0.4) !important;
+    border-left: 5px solid #ffd700 !important;
+}
+.highlight-twitch_sub .highlight-status-badge {
+    background: #d4a017;
+}
+
 /* Liserés d'activité spécifiques à Twitch */
 .type-redeem { border-left-color: #00ffcc !important; }
 .type-cheer { border-left-color: #9a22b8 !important; } /* var(--almeris-bright) */

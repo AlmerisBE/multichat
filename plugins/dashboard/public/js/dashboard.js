@@ -95,15 +95,22 @@ document.addEventListener('DOMContentLoaded', async () => {
         const platforms = Array.from(document.querySelectorAll('.dash-target-btn.active')).map(b => b.dataset.platform);
         if (platforms.length === 0) return appCore.showToast(appCore.i18n.t('dashboard.no_platform'), true);
 
-        input.value = '';
-
-        platforms.forEach(plat => {
-            appendChatMessage({ platform: plat, author: appCore.i18n.t('chat.you_label') !== '[chat.you_label]' ? appCore.i18n.t('chat.you_label') : 'Focal (Vous)', text: text, color: '#00ffcc' });
-        });
+        const authorLabel = appCore.i18n.t('chat.you_label') !== '[chat.you_label]' ? appCore.i18n.t('chat.you_label') : 'Focal (Vous)';
 
         try {
-            await fetch('/api/chat/send', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text, platforms }) });
-        } catch (err) { appCore.showToast(appCore.i18n.t('global.error'), true); }
+            const res = await fetch('/api/chat/send', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ text, platforms, authorLabel })
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok || !data.success || !data.sentCount) {
+                throw new Error(data.error || 'send_failed');
+            }
+            input.value = '';
+        } catch (err) {
+            appCore.showToast(appCore.i18n.t('chat.send_error') !== '[chat.send_error]' ? appCore.i18n.t('chat.send_error') : appCore.i18n.t('global.error'), true);
+        }
     });
 
     // --- 🔔 ACTIVITÉ ---

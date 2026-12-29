@@ -54,10 +54,20 @@ class BasePlatform extends EventEmitter {
     _startLiveServices() { return true; }
     _stopLiveServices() {}
 
-    // ⚡ Redirection des émissions vers le Bus Global
-    emitMessage(author, text, color = null) {
+    // ⚡ Redirection des émissions vers le Bus Global (avec préservation des métadonnées Highlights)
+    emitMessage(author, text, color = null, extra = null) {
         if (!this.userId) return;
-        this.context.eventBus.emit('chatMessage', { userId: this.userId, msg: { platform: this.name, author, text, color, timestamp: Date.now() } });
+        const msg = { platform: this.name, author, text, color, timestamp: Date.now() };
+        if (extra && extra.isHighlight) {
+            msg.isHighlight = true;
+        }
+        if (extra && extra.meta) {
+            msg.meta = extra.meta;
+        }
+        if (extra && extra.id) {
+            msg.id = extra.id;
+        }
+        this.context.eventBus.emit('chatMessage', { userId: this.userId, msg });
     }
 
     emitMemberList(members) {

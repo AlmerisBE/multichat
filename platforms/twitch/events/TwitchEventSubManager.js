@@ -34,10 +34,25 @@ class TwitchEventSubManager {
                 };
             },
             
+            'channel.subscription.message': (event) => {
+                const tier = event.tier === 'Prime' ? 'Prime' : `Tier ${Number(event.tier || 1000) / 1000}`;
+                const months = event.cumulative_months || 1;
+                const msgText = event.message?.text ? ` : "${event.message.text}"` : '';
+                return {
+                    type: 'sub',
+                    detail_text: `Réabonnement (${months} mois, ${tier})${msgText}`,
+                    chatHighlight: {
+                        text: event.message?.text || '',
+                        color: '#ffd700',
+                        meta: { type: 'twitch_sub', detail: `${months} mois (${tier})` }
+                    }
+                };
+            },
+
             'channel.subscription.gift': (event) => {
                 const totalGifts = event.total || 1;
                 return { 
-                    type: 'sub', 
+                    type: 'sub_gift',
                     detail_text: totalGifts > 1 ? `A offert ${totalGifts} abonnements à la communauté !` : `A offert un abonnement à un spectateur !` 
                 };
             },
@@ -157,6 +172,7 @@ class TwitchEventSubManager {
             if (userId) {
                 await this._subscribeToEvent(sessionId, userId, 'channel.channel_points_custom_reward_redemption.add', '1');
                 await this._subscribeToEvent(sessionId, userId, 'channel.subscribe', '1');
+                await this._subscribeToEvent(sessionId, userId, 'channel.subscription.message', '1');
                 await this._subscribeToEvent(sessionId, userId, 'channel.subscription.gift', '1');
                 await this._subscribeToEvent(sessionId, userId, 'stream.online', '1');
                 await this._subscribeToEvent(sessionId, userId, 'stream.offline', '1');
@@ -181,7 +197,7 @@ class TwitchEventSubManager {
                 if (this.onStreamEvent && partialPayload) {
                     this.onStreamEvent({
                         platform: 'twitch',
-                        username: event.user_name || event.user_login || 'Système',
+                        username: event.user_name || event.broadcaster_user_name || event.user_login || event.broadcaster_user_login || 'Système',
                         timestamp: Date.now(),
                         ...partialPayload
                     });

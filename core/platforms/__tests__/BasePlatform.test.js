@@ -117,6 +117,25 @@ describe('BasePlatform', () => {
             });
         });
 
+        it('devrait propager isHighlight et meta lors d\'un emitMessage enrichi', () => {
+            platform.emitMessage('user1', 'Super!', '#FFD700', {
+                isHighlight: true,
+                meta: { type: 'superchat', amount: '5,00 €' }
+            });
+            expect(eventBus.emit).toHaveBeenCalledWith('chatMessage', {
+                userId: 1,
+                msg: {
+                    platform: 'test',
+                    author: 'user1',
+                    text: 'Super!',
+                    color: '#FFD700',
+                    timestamp: 123,
+                    isHighlight: true,
+                    meta: { type: 'superchat', amount: '5,00 €' }
+                }
+            });
+        });
+
         it('devrait émettre emitMemberList', () => {
             platform.emitMemberList(['user1']);
             expect(eventBus.emit).toHaveBeenCalledWith('memberListUpdate', {

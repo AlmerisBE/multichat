@@ -505,8 +505,35 @@ body.obs-mode .content-wrapper {
 /* Optimisation de la barre d'état sous OBS */
 body.obs-mode .stats-bar {
     padding: 8px 12px;
-    font-size: 0.95rem;
-    margin-bottom: 12px;
+    font-size: 0.9rem;
+    margin-bottom: 10px;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+body.obs-mode .stats-bar .stats-text {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* Adaptation compacte de l'écran de connexion dans un dock OBS */
+body.obs-mode.login-body {
+    overflow-y: auto;
+    padding: 8px !important;
+}
+
+body.obs-mode.login-body .landing-nav {
+    display: none !important;
+}
+
+body.obs-mode.login-body .login-content {
+    padding: 8px;
+    min-height: calc(100vh - 16px);
+}
+
+body.obs-mode.login-body .login-card {
+    padding: 20px 16px;
 }
 
 body.obs-mode .platform-icon {

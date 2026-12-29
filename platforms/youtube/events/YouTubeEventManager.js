@@ -11,6 +11,7 @@ class YouTubeEventManager {
         this.lastPageToken = null;
         this.lastMessageTimestamp = 0;
         this.isPollingActive = false;
+        this.sentMessageIds = new Set();
     }
 
     /**
@@ -39,6 +40,7 @@ class YouTubeEventManager {
         this.isPollingActive = false;
         this._clearAllTimers();
         this.lastPageToken = null;
+        this.sentMessageIds.clear();
         Logger.info("[YOUTUBE-EVENTS] Destructeur réseau activé. Module YouTube totalement parqué.");
     }
 
@@ -130,54 +132,94 @@ class YouTubeEventManager {
 
                 if (data.items && data.items.length > 0) {
                     const membersSet = new Set();
+                    const nowMs = Date.now();
+                    const ACTIVE_MEMBER_WINDOW_MS = 5 * 60 * 1000;
 
                     data.items.forEach(item => {
-                        const messageTime = new Date(item.snippet.publishedAt).getTime();
-                        const author = item.authorDetails.displayName;
-                        const messageType = item.snippet.type;
+                        if (item.id && this.sentMessageIds.has(item.id)) {
+                            return; // Ignore l'écho des messages déjà postés depuis Focal
+                        }
 
-                        if (author) {
+                        const messageTime = new Date(item.snippet.publishedAt).getTime();
+                        const author = item.authorDetails?.displayName;
+                        const messageType = item.snippet.type;
+                        const isNewActivity = messageTime > this.lastMessageTimestamp;
+
+                        if (author && (isNewActivity || (nowMs - messageTime) <= ACTIVE_MEMBER_WINDOW_MS)) {
                             membersSet.add(author);
                         }
 
                         // ⚡ Détection d'une VRAIE nouvelle activité
-                        if (messageTime > this.lastMessageTimestamp) {
+                        if (isNewActivity) {
                             hasNewMessages = true;
-                            
-                            const isOwner = item.authorDetails.isChatOwner;
+
+                            const isOwner = item.authorDetails?.isChatOwner;
                             const defaultColor = isOwner ? '#FF0000' : '#FF4500';
 
                             switch (messageType) {
-                                case 'superChatEvent':
+                                case 'superChatEvent': {
                                     const scDetails = item.snippet.superChatDetails;
                                     if (scDetails) {
                                         this.emitToPlatform('event', { type: 'superchat', username: author, detail_text: `A envoyé un Super Chat de ${scDetails.amountDisplayString} !` });
                                         this.emitToPlatform('message', { author, text: scDetails.userCommentary || "", color: '#FFD700', isHighlight: true, meta: { type: 'superchat', amount: scDetails.amountDisplayString } });
                                     }
                                     break;
-                                case 'superStickerEvent':
+                                }
+                                case 'superStickerEvent': {
                                     const ssDetails = item.snippet.superStickerDetails;
                                     if (ssDetails) {
-                                        this.emitToPlatform('event', { type: 'superchat', username: author, detail_text: `A envoyé un Super Sticker de ${ssDetails.amountDisplayString} !` });
+                                        this.emitToPlatform('event', { type: 'supersticker', username: author, detail_text: `A envoyé un Super Sticker de ${ssDetails.amountDisplayString} !` });
                                         this.emitToPlatform('message', { author, text: "A envoyé un Super Sticker !", color: '#FFD700', isHighlight: true, meta: { type: 'supersticker', amount: ssDetails.amountDisplayString } });
                                     }
                                     break;
-                                case 'memberMilestoneChatEvent':
-                                    const memberDetails = item.snippet.memberMilestoneChatEventDetails;
-                                    this.emitToPlatform('event', { type: 'sub', username: author, detail_text: `S'est abonné !` });
-                                    this.emitToPlatform('message', { author, text: memberDetails?.userCommentary || "Devient membre !", color: '#00FFCC', isHighlight: true, meta: { type: 'member_milestone', detail: memberDetails?.memberLevelName || 'Soutien' } });
+                                }
+                                case 'newSponsorEvent': {
+                                    const sponsorDetails = item.snippet.newSponsorDetails;
+                                    const levelLabel = sponsorDetails?.memberLevelName || 'Soutien';
+                                    const sponsorText = sponsorDetails?.isUpgrade
+                                        ? `A amélioré son adhésion (${levelLabel}) !`
+                                        : `Nouveau membre (${levelLabel}) !`;
+                                    this.emitToPlatform('event', { type: 'sub', username: author, detail_text: sponsorText });
+                                    this.emitToPlatform('message', { author, text: sponsorText, color: '#00FFCC', isHighlight: true, meta: { type: 'member_milestone', detail: levelLabel } });
                                     break;
+                                }
+                                case 'memberMilestoneChatEvent': {
+                                    const memberDetails = item.snippet.memberMilestoneChatEventDetails;
+                                    const months = memberDetails?.memberMonth;
+                                    const detailLabel = months ? `Membre depuis ${months} mois !` : `S'est abonné !`;
+                                    this.emitToPlatform('event', { type: 'sub', username: author, detail_text: detailLabel });
+                                    this.emitToPlatform('message', { author, text: memberDetails?.userCommentary || detailLabel, color: '#00FFCC', isHighlight: true, meta: { type: 'member_milestone', detail: memberDetails?.memberLevelName || 'Soutien' } });
+                                    break;
+                                }
+                                case 'membershipGiftingEvent': {
+                                    const giftDetails = item.snippet.membershipGiftingDetails;
+                                    const count = giftDetails?.giftMembershipsCount || 1;
+                                    const levelLabel = giftDetails?.giftMembershipsLevelName || 'Soutien';
+                                    const giftText = count > 1
+                                        ? `A offert ${count} abonnements (${levelLabel}) !`
+                                        : `A offert un abonnement (${levelLabel}) !`;
+                                    this.emitToPlatform('event', { type: 'sub_gift', username: author, detail_text: giftText });
+                                    this.emitToPlatform('message', { author, text: giftText, color: '#00FFCC', isHighlight: true, meta: { type: 'membership_gift', amount: `${count} offert${count > 1 ? 's' : ''}` } });
+                                    break;
+                                }
                                 case 'textMessageEvent':
                                 default:
-                                    this.emitToPlatform('message', { author, text: item.snippet.displayMessage, color: defaultColor });
+                                    if (item.snippet.displayMessage) {
+                                        this.emitToPlatform('message', { author, text: item.snippet.displayMessage, color: defaultColor });
+                                    }
                                     break;
                             }
                         }
                     });
 
-                    this.emitToPlatform('members', Array.from(membersSet));
+                    if (membersSet.size > 0) {
+                        this.emitToPlatform('members', Array.from(membersSet));
+                    }
                     const latestItem = data.items[data.items.length - 1];
-                    this.lastMessageTimestamp = new Date(latestItem.snippet.publishedAt).getTime();
+                    this.lastMessageTimestamp = Math.max(
+                        this.lastMessageTimestamp,
+                        new Date(latestItem.snippet.publishedAt).getTime()
+                    );
                 }
 
                 // 🧠 ALGORITHME D'ÉCONOMIE DE QUOTAS (10 000 Pts / Jour max)
@@ -216,7 +258,7 @@ class YouTubeEventManager {
         if (!this.activeLiveChatId) return false;
         try {
             const youtube = await this.api.getClient();
-            await youtube.liveChatMessages.insert({
+            const insertRes = await youtube.liveChatMessages.insert({
                 part: 'snippet',
                 requestBody: {
                     snippet: {
@@ -226,6 +268,13 @@ class YouTubeEventManager {
                     }
                 }
             });
+            if (insertRes?.data?.id) {
+                this.sentMessageIds.add(insertRes.data.id);
+                if (this.sentMessageIds.size > 200) {
+                    const oldest = this.sentMessageIds.values().next().value;
+                    this.sentMessageIds.delete(oldest);
+                }
+            }
             return true;
         } catch (e) {
             Logger.error("[YOUTUBE-EVENTS] Échec envoi message :", e.message);

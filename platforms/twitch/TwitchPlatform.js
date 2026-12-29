@@ -86,7 +86,11 @@ class TwitchPlatform extends BasePlatform {
     _handleSubManagerEvents(type, payload) {
         switch (type) {
             case 'message':
-                this.emitMessage(payload.author, payload.text, payload.color);
+                this.emitMessage(payload.author, payload.text, payload.color, {
+                    isHighlight: payload.isHighlight,
+                    meta: payload.meta,
+                    id: payload.id
+                });
                 break;
             case 'members':
                 this.emitMemberList(payload);
@@ -102,6 +106,14 @@ class TwitchPlatform extends BasePlatform {
                     this._recentEvents.set(dedupKey, now);
                 }
                 this.emitEvent(payload.type, payload.username, payload.detail_text);
+                if (payload.chatHighlight) {
+                    this.emitMessage(
+                        payload.username,
+                        payload.chatHighlight.text || '',
+                        payload.chatHighlight.color || '#ffd700',
+                        { isHighlight: true, meta: payload.chatHighlight.meta }
+                    );
+                }
                 break;
             }
             case 'rollback':

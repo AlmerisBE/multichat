@@ -73,7 +73,11 @@ class YouTubePlatform extends BasePlatform {
     _handleSubManagerEvents(type, payload) {
         switch (type) {
             case 'message':
-                this.emitMessage(payload.author, payload.text, payload.color);
+                this.emitMessage(payload.author, payload.text, payload.color, {
+                    isHighlight: payload.isHighlight,
+                    meta: payload.meta,
+                    id: payload.id
+                });
                 break;
             case 'members':
                 this.emitMemberList(payload);

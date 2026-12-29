@@ -45,8 +45,11 @@ class AnalyticsController {
 
     async updateBots(req, res) {
         try {
-            const bots = Array.isArray(req.body.bots) ? req.body.bots.map(b => b.toLowerCase().trim()) : [];
+            const bots = Array.isArray(req.body.bots) ? req.body.bots.map(b => b.toLowerCase().trim()).filter(Boolean) : [];
             await this.analyticsRepo.updateUserBots(req.session.userId, bots);
+            if (this.context.eventBus && typeof this.context.eventBus.emit === 'function') {
+                this.context.eventBus.emit('ignoredBotsUpdated', { userId: req.session.userId, bots });
+            }
             res.json({ success: true });
         } catch (e) { res.status(500).json({ error: e.message }); }
     }

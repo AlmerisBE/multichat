@@ -1,31 +1,51 @@
 let allViewers = [];
+let latestTotalViewers = null;
+let isCoreReady = false;
+
 const searchInput = document.getElementById('search');
 const totalCountSpan = document.getElementById('total-count');
 const viewersGrid = document.getElementById('viewers-grid');
 const viewerTemplate = document.getElementById('viewer-row-template');
 const liveViewersCountSpan = document.getElementById('live-viewers-count');
 
-// ⚡ Écoute des données analytiques en temps réel envoyées par le serveur
-appCore.socket.on('stream-metrics-update', (data) => {
-    if (!liveViewersCountSpan || data.totalViewers === undefined) return;
-    liveViewersCountSpan.textContent = data.totalViewers;
-    
+function updateEngagementDisplay() {
+    if (!liveViewersCountSpan || latestTotalViewers === null) return;
+    liveViewersCountSpan.textContent = latestTotalViewers;
+    if (!isCoreReady) return;
+
     const activeCount = allViewers.length;
-    const engagementRate = data.totalViewers > 0 ? Math.round((activeCount / data.totalViewers) * 100) : 0;
-        
-    // Formatage dynamique du tooltip traduit
+    const rawRate = latestTotalViewers > 0 ? Math.round((activeCount / latestTotalViewers) * 100) : 0;
+    const engagementRate = Math.min(100, Math.max(0, rawRate));
+
     const tooltip = appCore.i18n.t('viewers.engagement_tooltip')
         .replace('{rate}', engagementRate)
         .replace('{count}', activeCount);
     liveViewersCountSpan.setAttribute('title', tooltip);
+}
+
+appCore.isReady.then(() => {
+    isCoreReady = true;
+    renderList(allViewers);
+    updateEngagementDisplay();
+});
+
+// ⚡ Écoute immédiate des données analytiques en temps réel envoyées par le serveur
+appCore.socket.on('stream-metrics-update', (data) => {
+    if (!data || data.totalViewers === undefined) return;
+    latestTotalViewers = data.totalViewers;
+    updateEngagementDisplay();
 });
 
 appCore.socket.on('member-list-update', (data) => {
-    allViewers = data.viewers || data; 
+    const incoming = data?.viewers || data;
+    allViewers = Array.isArray(incoming) ? incoming : [];
     if (totalCountSpan) {
-        totalCountSpan.textContent = data.count !== undefined ? data.count : allViewers.length;
+        totalCountSpan.textContent = data?.count !== undefined ? data.count : allViewers.length;
     }
-    renderList(allViewers);
+    if (isCoreReady) {
+        renderList(allViewers);
+        updateEngagementDisplay();
+    }
 });
 
 function renderList(viewers) {
