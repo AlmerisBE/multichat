@@ -223,6 +223,37 @@ class OverlaysController {
             </script>`;
             html = html.replace('</head>', `${settingsScript}</head>`);
 
+            if (!isPreview) {
+                const obsBridgeScript = `<script>
+                (function() {
+                    if (!window.obsstudio || typeof window.io !== 'function') return;
+                    const _origIo = window.io;
+                    const wrappedIo = function() {
+                        const sock = _origIo.apply(this, arguments);
+                        let bound = false;
+                        sock.on('connect', function() {
+                            if (!bound) {
+                                bound = true;
+                                window.addEventListener('obsStreamingStarted', function() { sock.emit('obs-streaming-state', { streaming: true }); });
+                                window.addEventListener('obsStreamingStopped', function() { sock.emit('obs-streaming-state', { streaming: false }); });
+                            }
+                            if (typeof window.obsstudio.getStatus === 'function') {
+                                try {
+                                    window.obsstudio.getStatus(function(st) {
+                                        if (st && st.streaming) sock.emit('obs-streaming-state', { streaming: true });
+                                    });
+                                } catch (_) {}
+                            }
+                        });
+                        return sock;
+                    };
+                    Object.assign(wrappedIo, _origIo);
+                    window.io = wrappedIo;
+                })();
+                </script>`;
+                html = html.replace('/socket.io/socket.io.js"></script>', `/socket.io/socket.io.js"></script>${obsBridgeScript}`);
+            }
+
             res.send(html);
         } catch (err) {
             console.error("[OverlaysController] Erreur serveWidget :", err);

@@ -161,7 +161,30 @@ class AppCore {
             }
         });
 
+        this._setupObsNativeBridge();
+
         this.isReady = this._initializeCore();
+    }
+
+    _setupObsNativeBridge() {
+        if (typeof window === 'undefined' || !window.obsstudio || !this.socket) return;
+        window.addEventListener('obsStreamingStarted', () => {
+            this.socket.emit('obs-streaming-state', { streaming: true });
+        });
+        window.addEventListener('obsStreamingStopped', () => {
+            this.socket.emit('obs-streaming-state', { streaming: false });
+        });
+        this.socket.on('connect', () => {
+            if (typeof window.obsstudio.getStatus === 'function') {
+                try {
+                    window.obsstudio.getStatus((status) => {
+                        if (status && status.streaming) {
+                            this.socket.emit('obs-streaming-state', { streaming: true });
+                        }
+                    });
+                } catch (_) {}
+            }
+        });
     }
 
     isObsMode() {

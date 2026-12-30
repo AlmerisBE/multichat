@@ -6,6 +6,8 @@ jest.mock('../../../modules/platforms/classes/PlatformController', () => {
         getManifest: jest.fn(),
         toggleOnAir: jest.fn(),
         togglePlatform: jest.fn(),
+        updateQuotaProfile: jest.fn(),
+        rescanYouTubeLive: jest.fn(),
         getPlatformStatus: jest.fn(),
         getAuthUrl: jest.fn(),
         deletePlatform: jest.fn()
@@ -29,6 +31,8 @@ describe('platformRoutes', () => {
         expect(router.get).toHaveBeenCalledWith('/api/platforms/manifest', mockIsAuthenticated, expect.any(Function));
         expect(router.post).toHaveBeenCalledWith('/api/onair/toggle', mockIsAuthenticated, expect.any(Function));
         expect(router.post).toHaveBeenCalledWith('/api/platforms/toggle', mockIsAuthenticated, expect.any(Function));
+        expect(router.post).toHaveBeenCalledWith('/api/platforms/youtube/quota-profile', mockIsAuthenticated, expect.any(Function));
+        expect(router.post).toHaveBeenCalledWith('/api/platforms/youtube/rescan', mockIsAuthenticated, expect.any(Function));
         expect(router.get).toHaveBeenCalledWith('/api/platforms/status/:platform', mockIsAuthenticated, expect.any(Function));
         expect(router.get).toHaveBeenCalledWith('/api/platforms/auth-url/:platform', mockIsAuthenticated, expect.any(Function));
         expect(router.delete).toHaveBeenCalledWith('/api/platforms/:platform', mockIsAuthenticated, expect.any(Function));
@@ -51,6 +55,12 @@ describe('platformRoutes', () => {
 
         getHandler('post', '/api/platforms/toggle')(req, res);
         expect(controllerInstance.togglePlatform).toHaveBeenCalledWith(req, res);
+
+        getHandler('post', '/api/platforms/youtube/quota-profile')(req, res);
+        expect(controllerInstance.updateQuotaProfile).toHaveBeenCalledWith(req, res);
+
+        getHandler('post', '/api/platforms/youtube/rescan')(req, res);
+        expect(controllerInstance.rescanYouTubeLive).toHaveBeenCalledWith(req, res);
 
         getHandler('get', '/api/platforms/status/:platform')(req, res);
         expect(controllerInstance.getPlatformStatus).toHaveBeenCalledWith(req, res);

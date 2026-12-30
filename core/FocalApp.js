@@ -119,7 +119,7 @@ class FocalApp {
             this.sessionMiddleware,
             (userId) => this.onAirManager.getState(userId),
             activityProvider,
-            (userId) => this.onAirManager.toggleState(userId, !this.onAirManager.getState(userId)),
+            (userId) => this.onAirManager.setManualState(userId, !this.onAirManager.getState(userId)),
             (userId) => {
                 this.sessionManager.handleUserActive(userId);
                 this.moduleManager.onUserActive(userId);
@@ -135,6 +135,10 @@ class FocalApp {
             async (widgetKey) => {
                 const user = await db.get(`SELECT id FROM users WHERE widget_key = ? AND is_banned = 0`, [widgetKey]);
                 return user ? user.id : null;
+            },
+            (userId, isStreaming) => {
+                Logger.info(`[OBS-BRIDGE] 📡 Signal d'encodage OBS Studio reçu (User ${userId}) : ${isStreaming ? 'STREAMING' : 'STOPPED'}`);
+                this.onAirManager.setPlatformLiveState(userId, 'obs', isStreaming);
             }
         );
 

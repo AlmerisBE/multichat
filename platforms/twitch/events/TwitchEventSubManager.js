@@ -6,6 +6,7 @@ class TwitchEventSubManager {
         this.api = apiClient; // ⚡ Injection du client API
         this.ws = null;
         this.reconnectTimer = null;
+        this.cheerSubTimer = null;
         this.shouldReconnect = false;
         this.config = null;
         this.onStreamEvent = null;
@@ -79,6 +80,10 @@ class TwitchEventSubManager {
             clearTimeout(this.reconnectTimer);
             this.reconnectTimer = null;
         }
+        if (this.cheerSubTimer) {
+            clearTimeout(this.cheerSubTimer);
+            this.cheerSubTimer = null;
+        }
         if (this.ws) {
             const oldWs = this.ws;
             this.ws = null;
@@ -108,6 +113,10 @@ class TwitchEventSubManager {
         if (this.reconnectTimer) {
             clearTimeout(this.reconnectTimer);
             this.reconnectTimer = null;
+        }
+        if (this.cheerSubTimer) {
+            clearTimeout(this.cheerSubTimer);
+            this.cheerSubTimer = null;
         }
         if (this.ws) {
             const currentWs = this.ws;
@@ -144,9 +153,33 @@ class TwitchEventSubManager {
             }
         });
 
-        this.ws.on('error', (err) => {
+        socketRef.on('error', (err) => {
             Logger.error("[TWITCH-EVENTSUB] Exception détectée sur le WebSocket :", err.message);
         });
+    }
+
+    /**
+     * Vérifie à la connexion initiale si un flux Twitch est déjà en cours (rattrapage d'ouverture tardive)
+     * @private
+     */
+    async _checkInitialLiveState(twitchUserId) {
+        if (!this.api || typeof this.api.get !== 'function' || !twitchUserId) return;
+        try {
+            const res = await this.api.get('/streams', { user_id: twitchUserId });
+            const activeStream = res?.data?.data?.[0];
+            if (activeStream && this.onStreamEvent) {
+                Logger.info("🔴 [TWITCH-EVENTSUB] Diffusion Twitch déjà en cours détectée au démarrage !");
+                this.onStreamEvent({
+                    platform: 'twitch',
+                    username: activeStream.user_name || activeStream.user_login || 'Système',
+                    timestamp: Date.now(),
+                    type: 'live_online',
+                    detail_text: "Diffusion en direct déjà en cours (rattrapage automatique)."
+                });
+            }
+        } catch (err) {
+            Logger.warn("[TWITCH-EVENTSUB] Impossible de vérifier l'état live initial :", err.message);
+        }
     }
 
     /**
@@ -172,18 +205,24 @@ class TwitchEventSubManager {
             Logger.info(`[TWITCH-EVENTSUB] Session validée. ID: ${sessionId}`);
             if (isMigration) return;
             
-            const userId = await this._getTwitchUserId();
-            if (userId) {
-                await this._subscribeToEvent(sessionId, userId, 'channel.channel_points_custom_reward_redemption.add', '1');
-                await this._subscribeToEvent(sessionId, userId, 'channel.subscribe', '1');
-                await this._subscribeToEvent(sessionId, userId, 'channel.subscription.message', '1');
-                await this._subscribeToEvent(sessionId, userId, 'channel.subscription.gift', '1');
-                await this._subscribeToEvent(sessionId, userId, 'stream.online', '1');
-                await this._subscribeToEvent(sessionId, userId, 'stream.offline', '1');
+            const twitchUserId = await this._getTwitchUserId();
+            if (twitchUserId) {
+                await this._subscribeToEvent(sessionId, twitchUserId, 'channel.channel_points_custom_reward_redemption.add', '1');
+                await this._subscribeToEvent(sessionId, twitchUserId, 'channel.subscribe', '1');
+                await this._subscribeToEvent(sessionId, twitchUserId, 'channel.subscription.message', '1');
+                await this._subscribeToEvent(sessionId, twitchUserId, 'channel.subscription.gift', '1');
+                await this._subscribeToEvent(sessionId, twitchUserId, 'stream.online', '1');
+                await this._subscribeToEvent(sessionId, twitchUserId, 'stream.offline', '1');
 
-                setTimeout(async () => {
-                    await this._subscribeToEvent(sessionId, userId, 'channel.cheer', '1');
+                this.cheerSubTimer = setTimeout(async () => {
+                    this.cheerSubTimer = null;
+                    if (this.shouldReconnect) {
+                        await this._subscribeToEvent(sessionId, twitchUserId, 'channel.cheer', '1');
+                    }
                 }, 500);
+
+                // Rattrapage immédiat si le live Twitch a démarré avant l'ouverture de Focal
+                await this._checkInitialLiveState(twitchUserId);
             }
             return;
         }

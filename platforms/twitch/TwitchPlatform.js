@@ -33,12 +33,28 @@ class TwitchPlatform extends BasePlatform {
         return await this.oauthManager.loadUserCredentials(userId);
     }
 
+    async loadMediaCredentials(userId) {
+        return await this.oauthManager.loadAnyCredentials(userId);
+    }
+
     /**
-     * Lancement de la machine IRC + EventSub
+     * Lancement de la machine IRC + EventSub (uniquement si les directs ne sont pas en pause)
      */
     connect() {
-        // Indispensable pour la stabilité multi-utilisateurs !
+        if (this._liveEnabled === false) {
+            Logger.info("[TWITCH] Directs en pause — IRC et EventSub maintenus éteints (Régie Clips conservée).");
+            return;
+        }
         this.eventManager.start(this.userId);
+    }
+
+    /**
+     * Mise en pause à chaud des directs sans vider le cache des Clips de la Régie OBS
+     */
+    disconnectLive() {
+        this.isOnAir = false;
+        this.eventManager.stop();
+        this._recentEvents.clear();
     }
 
     /**
@@ -51,12 +67,11 @@ class TwitchPlatform extends BasePlatform {
         this.mediaCache.clear();
     }
 
-    // ✂️ Ligne supprimée : _stopLiveServices() {} (Twitch ne s'endort jamais en OnAirSleep)
-
     /**
      * 🔌 INTERCEPTION INTERNE : Réveil du module en sortie de veille
      */
     _startLiveServices() {
+        if (this._liveEnabled === false) return false;
         Logger.info("[TWITCH] Rallumage des services IRC et EventSub.");
         this.eventManager.start(this.userId);
         return true;
@@ -64,7 +79,6 @@ class TwitchPlatform extends BasePlatform {
 
     /**
      * 🔌 INTERCEPTION INTERNE : Invoqué par la classe mère lors d'un onAirSleep()
-     * Déconnecte proprement le WebSocket EventSub pour éviter les doublons au réveil
      * @protected
      */
     _stopLiveServices() {
@@ -76,6 +90,7 @@ class TwitchPlatform extends BasePlatform {
      * Envoi d'un message vers le chat externe
      */
     async sendMessage(text) {
+        if (this._liveEnabled === false) return false;
         return await this.eventManager.sendChatMessage(text);
     }
 
@@ -84,6 +99,7 @@ class TwitchPlatform extends BasePlatform {
      * @private
      */
     _handleSubManagerEvents(type, payload) {
+        if (this._liveEnabled === false) return;
         switch (type) {
             case 'message':
                 this.emitMessage(payload.author, payload.text, payload.color, {
@@ -132,6 +148,7 @@ class TwitchPlatform extends BasePlatform {
     }
 
     async getMetrics() {
+        if (this._liveEnabled === false) return null;
         return await this.analyticsManager.getMetrics();
     }
 
@@ -156,7 +173,7 @@ class TwitchPlatform extends BasePlatform {
     }
 
     /**
-     * Extraction des clips Twitch MP4 (Décodage VAP + videoQualities GQL + gestion d'expiration)
+     * Extraction des clips Twitch MP4 (reste active pour la Régie OBS même si les directs sont en pause)
      */
     async getMedia(playerConfig) {
         const cacheKey = TwitchPlatform.normalizeChannelInput(playerConfig?.twitch_channel);
@@ -251,7 +268,6 @@ class TwitchPlatform extends BasePlatform {
                                 Logger.error("[TWITCH-DEBUG] Erreur parsing token :", err.message);
                             }
                         } else if (typeof c.thumbnail_url === 'string' && c.thumbnail_url.includes('-preview-')) {
-                            // Repli strictement limité aux anciens clips hébergés avec suffixe -preview-
                             mp4Url = c.thumbnail_url.split('-preview-')[0] + '.mp4';
                         }
 

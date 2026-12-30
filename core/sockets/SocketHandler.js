@@ -27,7 +27,7 @@ class SocketHandler {
             .catch((err) => Logger.error('[REDIS-SOCKET] Échec du raccordement au cluster :', err.message));
     }
 
-    init(sessionMiddleware, currentOnAirState, getRecentActivity, onToggleRequested, onUserActive, onUserInactive, validateWidgetKey) {
+    init(sessionMiddleware, currentOnAirState, getRecentActivity, onToggleRequested, onUserActive, onUserInactive, validateWidgetKey, onObsStreamingState = null) {
         this.io.use((socket, next) => {
             sessionMiddleware(socket.request, {}, next);
         });
@@ -58,6 +58,15 @@ class SocketHandler {
             
             // Si c'est la toute première connexion (Web ou Widget), on réveille les services
             if (allSockets.length === 1) onUserActive(userId);
+
+            // Pont natif OBS Studio (0 quota API) : capte le démarrage/arrêt matériel du flux d'encodage OBS
+            if (typeof onObsStreamingState === 'function') {
+                socket.on('obs-streaming-state', (payload) => {
+                    if (payload && typeof payload.streaming === 'boolean') {
+                        onObsStreamingState(userId, payload.streaming);
+                    }
+                });
+            }
 
             if (isWidget) {
                 Logger.info(`[SocketManager] 🖥️ Widget OBS connecté (User ${userId})`);

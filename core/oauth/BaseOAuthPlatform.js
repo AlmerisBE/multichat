@@ -19,6 +19,7 @@ class BaseOAuthPlatform extends BasePlatform {
         this.redirectUri = oauthOptions.redirectUri;
         this.authEndpoint = oauthOptions.authEndpoint;
         this.tokenEndpoint = oauthOptions.tokenEndpoint;
+        this.requireState = Boolean(oauthOptions.requireState);
 
         // Routeur Express automatique
         this.router = express.Router();
@@ -38,7 +39,7 @@ class BaseOAuthPlatform extends BasePlatform {
         this.userId = userId;
         if (!this.config.useOAuth) return true;
         try {
-            // ⚡ Appel au Repository
+            // ⚡ Charge uniquement si les directs sont actifs (is_enabled = 1)
             this.tokens = await this.platformRepo.getTokens(userId, this.name);
             if (this.tokens) {
                 Logger.info(`[${this.name.toUpperCase()}] Jetons OAuth chargés pour l'utilisateur ID: ${userId}`);
@@ -49,6 +50,34 @@ class BaseOAuthPlatform extends BasePlatform {
             Logger.error(`[${this.name.toUpperCase()}] Erreur lors du chargement des jetons BDD (User: ${userId}) :`, e.message);
         }
         return false;
+    }
+
+    /**
+     * Charge les identifiants stockés même si les directs sont mis en pause (is_enabled = 0),
+     * afin de maintenir les Clips/Shorts de la Régie OBS opérationnels.
+     */
+    async loadAnyCredentials(userId) {
+        this.userId = userId;
+        if (!this.config.useOAuth) return true;
+        try {
+            const getter = typeof this.platformRepo.getStoredTokens === 'function'
+                ? this.platformRepo.getStoredTokens.bind(this.platformRepo)
+                : this.platformRepo.getTokens.bind(this.platformRepo);
+            this.tokens = await getter(userId, this.name);
+            if (this.tokens) {
+                this._applyCredentials();
+                return true;
+            }
+        } catch (e) {
+            Logger.error(`[${this.name.toUpperCase()}] Erreur chargement identifiants média (User: ${userId}) :`, e.message);
+        }
+        return false;
+    }
+
+    async markAuthError(userId, errorCode) {
+        const targetUserId = userId || this.userId;
+        if (!targetUserId || typeof this.platformRepo.markAuthError !== 'function') return;
+        await this.platformRepo.markAuthError(targetUserId, this.name, errorCode);
     }
 
     _applyCredentials() { }
@@ -63,6 +92,21 @@ class BaseOAuthPlatform extends BasePlatform {
         return state;
     }
 
+    _renderCancelledCallbackHtml() {
+        return `<!DOCTYPE html><html lang="fr"><head><meta charset="UTF-8"><title>Focal - Liaison annulée</title></head>
+        <body style="background:#11001a;color:#fff;font-family:sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;text-align:center;">
+            <div><h3>Autorisation annulée</h3><p>Aucune modification n'a été appliquée. Fermeture...</p></div>
+            <script>
+                try {
+                    if (window.opener && !window.opener.closed && window.opener.appCore) {
+                        window.opener.appCore.showToast("Autorisation OAuth annulée.", true);
+                    }
+                } catch (_) {}
+                setTimeout(() => window.close(), 1200);
+            </script>
+        </body></html>`;
+    }
+
     _setupBaseRouter() {
         this.router.get('/callback', async (req, res) => {
             const code = req.query.code;
@@ -73,9 +117,21 @@ class BaseOAuthPlatform extends BasePlatform {
             const expectedState = req.session.oauthStates?.[this.name];
             if (expectedState) {
                 delete req.session.oauthStates[this.name];
-                if (!req.query.state || req.query.state !== expectedState) {
+            }
+
+            if (this.requireState || expectedState !== undefined || req.query.state !== undefined) {
+                if (!expectedState || !req.query.state || req.query.state !== expectedState) {
                     return res.status(403).send("État OAuth invalide (protection CSRF).");
                 }
+            }
+
+            if (req.query.error) {
+                Logger.warn(`[${this.name.toUpperCase()}-OAUTH] Autorisation refusée par l'utilisateur : ${req.query.error}`);
+                return res.status(400).send(this._renderCancelledCallbackHtml());
+            }
+
+            if (!code || typeof code !== 'string') {
+                return res.status(400).send("Échec de l'authentification OAuth : code d'autorisation manquant.");
             }
 
             try {
@@ -97,7 +153,6 @@ class BaseOAuthPlatform extends BasePlatform {
             if (!req.session || !req.session.userId) return res.status(401).send("Non autorisé.");
             try {
                 const userId = req.session.userId;
-                // ⚡ Appel au Repository
                 await this.platformRepo.deleteTokens(userId, this.name);
 
                 this.emit('oauth_force_disconnect', userId);

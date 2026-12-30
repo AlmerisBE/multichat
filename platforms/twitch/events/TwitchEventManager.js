@@ -1,5 +1,5 @@
 const tmi = require('tmi.js');
-const TwitchEventSubManager = require('./TwitchEventSubManager'); // 🔄 Mise à jour du nom du fichier
+const TwitchEventSubManager = require('./TwitchEventSubManager');
 const Logger = require('../../../core/utils/Logger');
 
 class TwitchEventManager {
@@ -10,6 +10,7 @@ class TwitchEventManager {
         this.apiClient = apiClient;
         this.client = null;
         this.reconnectTimer = null;
+        this._tokenRefreshHandler = null;
         
         // 🧱 COMPOSITION POO : On instancie la sous-classe EventSub dédiée
         this.eventSub = new TwitchEventSubManager(this.apiClient);
@@ -17,6 +18,28 @@ class TwitchEventManager {
 
     _resolveChannelName() {
         return (this.auth?.tokens?.login || this.config.channelId || '').toLowerCase().trim();
+    }
+
+    _bindTokenRefreshSync() {
+        this._unbindTokenRefreshSync();
+        if (this.auth && typeof this.auth.on === 'function') {
+            this._tokenRefreshHandler = (newAccessToken) => {
+                if (this.client?.opts?.identity && newAccessToken) {
+                    this.client.opts.identity.password = `oauth:${newAccessToken}`;
+                    Logger.info("[TWITCH-EVENTS] 🔑 Mot de passe IRC synchronisé avec le nouveau jeton OAuth.");
+                }
+            };
+            this.auth.on('tokens_refreshed', this._tokenRefreshHandler);
+        }
+    }
+
+    _unbindTokenRefreshSync() {
+        if (this._tokenRefreshHandler && this.auth && typeof this.auth.off === 'function') {
+            this.auth.off('tokens_refreshed', this._tokenRefreshHandler);
+        } else if (this._tokenRefreshHandler && this.auth && typeof this.auth.removeListener === 'function') {
+            this.auth.removeListener('tokens_refreshed', this._tokenRefreshHandler);
+        }
+        this._tokenRefreshHandler = null;
     }
 
     /**
@@ -50,6 +73,7 @@ class TwitchEventManager {
         }
 
         this.client = new tmi.client(tmiConfig);
+        this._bindTokenRefreshSync();
 
         // 💬 ÉCOUTE DU CHAT IRC TRADITIONNEL ENRICHI
         this.client.on('message', (channel, tags, message, self) => {
@@ -77,7 +101,7 @@ class TwitchEventManager {
 
             // 🟢 CAS 2 : MESSAGE AVEC CHEER (BITS)
             if (tags.bits) {
-                const bitsAmount = parseInt(tags.bits);
+                const bitsAmount = parseInt(tags.bits, 10);
                 this.emitToPlatform('event', { type: 'cheer', username: author, detail_text: `A envoyé ${bitsAmount} Bits !` });
 
                 this.emitToPlatform('message', {
@@ -101,29 +125,46 @@ class TwitchEventManager {
             if (!self) this.emitToPlatform('members', [username]);
         });
 
-        // 🔌 ALLUMAGE RECTIFIÉ : On passe l'userId à la méthode connect de l'instance EventSub
+        // 🔌 ALLUMAGE : On passe l'userId à la méthode connect de l'instance EventSub
         if (this.config.useOAuth) {
             this.eventSub.connect(
                 userId,
                 this.config,
-                (ev) => this.emitToPlatform('event', { type: ev.type, username: ev.username, detail_text: ev.detail_text }),
+                (ev) => this.emitToPlatform('event', ev),
                 () => this.emitToPlatform('rollback', null)
             );
         }
 
-        this.client.connect().catch(err => {
+        const connectIrc = async () => {
+            if (this.config.useOAuth
+                && typeof this.auth?.isTokenExpiringSoon === 'function'
+                && this.auth.isTokenExpiringSoon()
+                && this.auth.tokens?.refresh_token
+                && typeof this.auth.refreshAccessToken === 'function') {
+                const ok = await this.auth.refreshAccessToken(userId, this.auth.tokens.refresh_token);
+                if (ok && this.client?.opts?.identity) {
+                    this.client.opts.identity.password = `oauth:${this.auth.tokens.access_token}`;
+                }
+            }
+            if (!this.client) return;
+            await this.client.connect();
+        };
+
+        connectIrc().catch((err) => {
             Logger.error("[TWITCH-EVENTS] Erreur de connexion IRC :", err.message || err);
             
-            // ⚡ RÉSILIENCE : Si le login échoue (souvent car EventSub est en train de rafraîchir le jeton expiré)
-            // On patiente 15 secondes et on tente une reconnexion avec le nouveau jeton fraîchement téléchargé.
-            this.reconnectTimer = setTimeout(() => {
+            // ⚡ RÉSILIENCE ACTIVE : On force un rafraîchissement explicite du jeton OAuth avant de reconnecter IRC
+            this.reconnectTimer = setTimeout(async () => {
                 if (!this.client) return;
-                if (this.auth.tokens && this.client.opts?.identity) {
+                if (this.auth?.tokens?.refresh_token && typeof this.auth.refreshAccessToken === 'function') {
+                    await this.auth.refreshAccessToken(userId, this.auth.tokens.refresh_token);
+                }
+                if (this.auth?.tokens && this.client.opts?.identity) {
                     this.client.opts.identity.password = `oauth:${this.auth.tokens.access_token}`;
                 }
                 Logger.info("[TWITCH-EVENTS] Tentative de reconnexion au chat IRC post-rafraîchissement...");
-                this.client.connect().catch(e => Logger.error("[TWITCH-EVENTS] Échec définitif IRC :", e));
-            }, 15000);
+                this.client.connect().catch((e) => Logger.error("[TWITCH-EVENTS] Échec définitif IRC :", e.message || e));
+            }, 5000);
         });
     }
 
@@ -154,6 +195,7 @@ class TwitchEventManager {
             clearTimeout(this.reconnectTimer);
             this.reconnectTimer = null;
         }
+        this._unbindTokenRefreshSync();
         // 🛑 Arrêt via la méthode de l'instance
         this.eventSub.disconnect();
         if (this.client) {
