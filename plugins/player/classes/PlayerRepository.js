@@ -4,13 +4,17 @@ class PlayerRepository {
     }
 
     async createPlayerConfig(userId, name, twitchChannel, ytPlaylistId) {
+        const cleanName = typeof name === 'string' ? name.trim() : '';
+        if (!cleanName) {
+            throw new Error('Le nom de la configuration est requis.');
+        }
         const crypto = require('crypto');
         const uuid = crypto.randomUUID();
         const query = `
             INSERT INTO player_configs (user_id, uuid, name, twitch_channel, youtube_playlist_id) 
             VALUES (?, ?, ?, ?, ?)
         `;
-        const result = await this.db.run(query, [userId, uuid, name.trim(), twitchChannel?.trim() || null, ytPlaylistId?.trim() || null]);
+        const result = await this.db.run(query, [userId, uuid, cleanName, twitchChannel?.trim() || null, ytPlaylistId?.trim() || null]);
         return { id: result.lastID, uuid };
     }
 

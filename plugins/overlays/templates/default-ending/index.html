@@ -87,7 +87,7 @@
 </head>
 
 <body>
-    <iframe id="media-iframe" class="media-iframe" src="about:blank" style="display: none;"></iframe>
+    <iframe id="media-iframe" class="media-iframe" src="about:blank" allow="autoplay; encrypted-media" style="display: none;"></iframe>
     <div class="bg-overlay"></div>
 
     <div class="content-box">
@@ -100,6 +100,19 @@
         const subEl = document.getElementById('sub-el');
         const mediaIframe = document.getElementById('media-iframe');
         const root = document.documentElement;
+        let activePlaylistUuid = null;
+
+        function buildPlayerUrl(playlistUuid, isMuted) {
+            const params = new URLSearchParams();
+            if (window.FOCAL_SYSTEM && window.FOCAL_SYSTEM.widgetKey) {
+                params.set('key', window.FOCAL_SYSTEM.widgetKey);
+            }
+            if (isMuted) {
+                params.set('muted', '1');
+            }
+            const qs = params.toString();
+            return `/widget/player/${encodeURIComponent(playlistUuid)}${qs ? '?' + qs : ''}`;
+        }
 
         function applySettings(settings) {
             titleEl.textContent = settings.main_title || "Merci d'avoir regardé !";
@@ -109,13 +122,19 @@
                 root.style.setProperty('--theme-color', settings.theme_color);
             }
 
+            const isMuted = settings.media_muted === true || settings.media_muted === 'true';
+
             // Gestion de l'Iframe OBS
             if (settings.enable_media && settings.media_playlist && /^[a-zA-Z0-9-]+$/.test(settings.media_playlist)) {
                 mediaIframe.style.display = 'block';
-                if (!mediaIframe.src.includes(settings.media_playlist)) {
-                    mediaIframe.src = `/widget/player/${encodeURIComponent(settings.media_playlist)}`;
+                if (activePlaylistUuid !== settings.media_playlist) {
+                    activePlaylistUuid = settings.media_playlist;
+                    mediaIframe.src = buildPlayerUrl(settings.media_playlist, isMuted);
+                } else if (mediaIframe.contentWindow) {
+                    mediaIframe.contentWindow.postMessage({ type: 'FOCAL_PLAYER_AUDIO_UPDATE', muted: isMuted }, window.location.origin);
                 }
             } else {
+                activePlaylistUuid = null;
                 mediaIframe.style.display = 'none';
                 mediaIframe.src = 'about:blank';
             }

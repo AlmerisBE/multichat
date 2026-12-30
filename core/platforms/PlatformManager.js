@@ -7,6 +7,10 @@ class PlatformManager {
         this.context = context;
         this.masterInstances = new Map(); 
         this.userPlatforms = new Map();
+        this.pendingInitializations = new Map();
+        this.liveConnectedUsers = new Set();
+        this.mediaIdleTimers = new Map();
+        this.MEDIA_IDLE_TTL_MS = 16 * 60 * 1000;
         
         // Initialisation du dispatcher
         this.dispatcher = new PlatformDispatcher(this);
@@ -34,33 +38,112 @@ class PlatformManager {
         }
     }
 
-    async initializeUserSession(userId) {
-        Logger.info(`[PlatformManager] Initialisation session ID: ${userId}...`);
-        if (this.userPlatforms.has(userId)) return true;
+    _clearMediaIdleTimer(userId) {
+        if (this.mediaIdleTimers.has(userId)) {
+            clearTimeout(this.mediaIdleTimers.get(userId));
+            this.mediaIdleTimers.delete(userId);
+        }
+    }
 
-        const userMap = new Map();
-        let atLeastOneReady = false;
+    _armMediaIdleTimer(userId) {
+        this._clearMediaIdleTimer(userId);
+        if (this.liveConnectedUsers.has(userId)) return;
+        const timer = setTimeout(() => {
+            this.mediaIdleTimers.delete(userId);
+            if (!this.liveConnectedUsers.has(userId)) {
+                this.destroyUserSession(userId);
+            }
+        }, this.MEDIA_IDLE_TTL_MS);
+        if (typeof timer.unref === 'function') timer.unref();
+        this.mediaIdleTimers.set(userId, timer);
+    }
 
-        for (const [name, platformConfig] of Object.entries(this.config.platforms)) {
-            if (!platformConfig.enabled) continue;
-            try {
-                const PlatformClass = require(`../../platforms/${name}`);
-                const instance = new PlatformClass(platformConfig, this.context, userId); // ⚡ On passe l'ID
+    _promoteToLiveConnections(userId) {
+        if (this.liveConnectedUsers.has(userId)) return;
+        const userMap = this.userPlatforms.get(userId);
+        if (!userMap) return;
+        this._clearMediaIdleTimer(userId);
+        for (const [name, instance] of userMap.entries()) {
+            if (instance._hasCredentials && !instance._liveConnected) {
+                instance.connect();
+                instance._liveConnected = true;
+                Logger.info(`[PlatformManager] Module [${name.toUpperCase()}] promu en écoute temps réel pour User ${userId}.`);
+            }
+        }
+        this.liveConnectedUsers.add(userId);
+    }
 
-                const isSdkReady = await instance.init();
-                if (!isSdkReady) continue;
+    async initializeUserSession(userId, options = {}) {
+        const connectLive = options.connectLive !== false;
+        Logger.info(`[PlatformManager] Initialisation session ID: ${userId} (connectLive=${connectLive})...`);
 
-                if (await instance.loadUserCredentials(userId)) {
-                    instance.connect(); // Fini de passer l'userId en paramètre ici
-                    atLeastOneReady = true;
-                    Logger.info(`[PlatformManager] Module [${name.toUpperCase()}] opérationnel pour User ${userId}.`);
-                }
-                userMap.set(name, instance);
-            } catch (error) { Logger.error(`[PlatformManager] Erreur :`, error.message); }
+        if (this.userPlatforms.has(userId)) {
+            if (connectLive) {
+                this._promoteToLiveConnections(userId);
+            } else if (!this.liveConnectedUsers.has(userId)) {
+                this._armMediaIdleTimer(userId);
+            }
+            return true;
         }
 
-        this.userPlatforms.set(userId, userMap);
-        return atLeastOneReady;
+        // Déduplication des initialisations concurrentes (ex: WebSocket + iframe Régie au démarrage d'OBS)
+        if (this.pendingInitializations.has(userId)) {
+            const ready = await this.pendingInitializations.get(userId);
+            if (connectLive) {
+                this._promoteToLiveConnections(userId);
+            } else if (!this.liveConnectedUsers.has(userId)) {
+                this._armMediaIdleTimer(userId);
+            }
+            return ready;
+        }
+
+        const initPromise = (async () => {
+            const userMap = new Map();
+            let atLeastOneReady = false;
+
+            for (const [name, platformConfig] of Object.entries(this.config.platforms)) {
+                if (!platformConfig.enabled) continue;
+                try {
+                    const PlatformClass = require(`../../platforms/${name}`);
+                    const instance = new PlatformClass(platformConfig, this.context, userId);
+
+                    const isSdkReady = await instance.init();
+                    if (!isSdkReady) continue;
+
+                    const hasCreds = await instance.loadUserCredentials(userId);
+                    instance._hasCredentials = Boolean(hasCreds);
+                    instance._liveConnected = false;
+
+                    if (hasCreds) {
+                        atLeastOneReady = true;
+                        if (connectLive) {
+                            instance.connect();
+                            instance._liveConnected = true;
+                            Logger.info(`[PlatformManager] Module [${name.toUpperCase()}] opérationnel pour User ${userId}.`);
+                        } else {
+                            Logger.info(`[PlatformManager] Module [${name.toUpperCase()}] initialisé en mode API média passif pour User ${userId}.`);
+                        }
+                    }
+                    userMap.set(name, instance);
+                } catch (error) { Logger.error(`[PlatformManager] Erreur :`, error.message); }
+            }
+
+            this.userPlatforms.set(userId, userMap);
+            if (connectLive) {
+                this.liveConnectedUsers.add(userId);
+                this._clearMediaIdleTimer(userId);
+            } else {
+                this._armMediaIdleTimer(userId);
+            }
+            return atLeastOneReady;
+        })();
+
+        this.pendingInitializations.set(userId, initPromise);
+        try {
+            return await initPromise;
+        } finally {
+            this.pendingInitializations.delete(userId);
+        }
     }
 
     /**
@@ -87,6 +170,9 @@ class PlatformManager {
     getPlatformInstance(userId, platformName) { return this.userPlatforms.get(userId)?.get(platformName); }
 
     destroyUserSession(userId) {
+        this._clearMediaIdleTimer(userId);
+        this.liveConnectedUsers.delete(userId);
+
         const userMap = this.userPlatforms.get(userId);
         if (!userMap) return;
 

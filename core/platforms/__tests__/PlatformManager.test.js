@@ -114,4 +114,26 @@ describe('PlatformManager', () => {
         
         expect(() => manager.destroyUserSession(2)).not.toThrow();
     });
+
+    it('devrait dédupliquer les appels concurrents à initializeUserSession et supporter connectLive: false', async () => {
+        const connectSpy = jest.spyOn(MockPlatform.prototype, 'connect');
+        const initSpy = jest.spyOn(MockPlatform.prototype, 'init');
+
+        // 1. Deux appels concurrents en mode passif (ex: double widget Régie OBS au boot)
+        const [r1, r2] = await Promise.all([
+            manager.initializeUserSession(77, { connectLive: false }),
+            manager.initializeUserSession(77, { connectLive: false })
+        ]);
+
+        expect(r1).toBe(true);
+        expect(r2).toBe(true);
+        expect(initSpy).toHaveBeenCalledTimes(1);
+        expect(connectSpy).not.toHaveBeenCalled();
+
+        // 2. Promotion en écoute temps réel lorsqu'un WebSocket actif se connecte
+        await manager.initializeUserSession(77, { connectLive: true });
+        expect(connectSpy).toHaveBeenCalledTimes(1);
+
+        manager.destroyUserSession(77);
+    });
 });

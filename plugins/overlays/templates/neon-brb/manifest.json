@@ -26,10 +26,22 @@
             "default": "#00ffcc"
         },
         {
+            "key": "enable_media",
+            "label": "Activer la régie vidéo en arrière-plan",
+            "type": "checkbox",
+            "default": true
+        },
+        {
             "key": "media_playlist",
             "label": "Playlist d'attente (Régie OBS)",
             "type": "playlist",
-            "description": "Sélectionnez une régie configurée pour diffuser des clips/vidéos en fond."
+            "description": "Sélectionnez une régie configurée pour diffuser des clips/Shorts en fond."
+        },
+        {
+            "key": "media_muted",
+            "label": "Couper le son de la régie vidéo",
+            "type": "checkbox",
+            "default": false
         }
     ]
 }

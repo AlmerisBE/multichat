@@ -133,37 +133,59 @@ class TwitchPlatform extends BasePlatform {
         return await this.analyticsManager.getMetrics();
     }
 
+    static normalizeChannelInput(rawInput) {
+        if (!rawInput || typeof rawInput !== 'string') return '';
+        let cleaned = rawInput.trim();
+        if (!cleaned) return '';
+
+        try {
+            if (/^https?:\/\//i.test(cleaned) || cleaned.toLowerCase().includes('twitch.tv/')) {
+                const withProto = /^https?:\/\//i.test(cleaned) ? cleaned : `https://${cleaned}`;
+                const parsed = new URL(withProto);
+                const segments = parsed.pathname.split('/').filter(Boolean);
+                if (segments.length > 0) {
+                    cleaned = segments[0];
+                }
+            }
+        } catch (_) {}
+
+        cleaned = cleaned.replace(/^@+/, '').split(/[/?#]/)[0].trim().toLowerCase();
+        return /^[a-z0-9_]{2,25}$/.test(cleaned) ? cleaned : '';
+    }
+
     /**
-     * Extraction des clips Twitch MP4 (Décodage VAP/Legacy)
+     * Extraction des clips Twitch MP4 (Décodage VAP + videoQualities GQL + gestion d'expiration)
      */
     async getMedia(playerConfig) {
-        const channelName = playerConfig.twitch_channel;
-        if (!channelName) return [];
+        const cacheKey = TwitchPlatform.normalizeChannelInput(playerConfig?.twitch_channel);
+        if (!cacheKey) return [];
 
-        const cacheKey = channelName.trim().toLowerCase();
         const now = Date.now();
         if (this.mediaCache.has(cacheKey)) {
             const cached = this.mediaCache.get(cacheKey);
-            if ((now - cached.timestamp) < this.MEDIA_CACHE_TTL_MS) {
+            const validByTtl = (now - cached.timestamp) < this.MEDIA_CACHE_TTL_MS;
+            const validByToken = !cached.expiresAt || (cached.expiresAt - now) > 90 * 1000;
+            if (validByTtl && validByToken) {
                 return cached.data;
             }
+            this.mediaCache.delete(cacheKey);
         }
 
         let twitchClips = [];
         try {
             const userRes = await this.apiClient.get('/users', { login: cacheKey });
-            const broadcasterId = userRes.data.data[0]?.id;
+            const broadcasterId = userRes.data?.data?.[0]?.id;
 
             if (broadcasterId) {
                 const clipsRes = await this.apiClient.get('/clips', { broadcaster_id: broadcasterId, first: 30 });
 
-                if (clipsRes.data.data) {
+                if (Array.isArray(clipsRes.data?.data) && clipsRes.data.data.length > 0) {
                     let gqlRes = null;
                     try {
                         const gqlPayload = clipsRes.data.data.map(c => ({
                             operationName: "VideoAccessToken_Clip",
                             variables: { slug: c.id },
-                            query: "query VideoAccessToken_Clip($slug: ID!) { clip(slug: $slug) { playbackAccessToken(params: { platform: \"web\", playerBackend: \"mediaplayer\", playerType: \"site\" }) { signature value } } }"
+                            query: "query VideoAccessToken_Clip($slug: ID!) { clip(slug: $slug) { videoQualities { frameRate quality sourceURL } playbackAccessToken(params: { platform: \"web\", playerBackend: \"mediaplayer\", playerType: \"site\" }) { signature value } } }"
                         }));
 
                         const dynamicDeviceId = require('crypto').randomBytes(16).toString('hex');
@@ -175,7 +197,8 @@ class TwitchPlatform extends BasePlatform {
                                 'Origin': 'https://www.twitch.tv',
                                 'Referer': 'https://www.twitch.tv/',
                                 'Device-ID': dynamicDeviceId
-                            }
+                            },
+                            timeout: 8000
                         });
 
                         if (gqlRes.data && Array.isArray(gqlRes.data) && gqlRes.data[0]?.errors) {
@@ -184,36 +207,70 @@ class TwitchPlatform extends BasePlatform {
 
                     } catch (e) { Logger.warn("[TWITCH-MEDIA] Avertissement GQL :", e.message); }
 
+                    let earliestExpiry = Infinity;
+
                     twitchClips = clipsRes.data.data.map((c, i) => {
                         let mp4Url = "";
                         let fallbackUrl = "";
-                        const tk = gqlRes && gqlRes.data[i]?.data?.clip?.playbackAccessToken;
+                        let expiresAt = now + (20 * 60 * 1000);
+
+                        const clipNode = gqlRes && gqlRes.data?.[i]?.data?.clip;
+                        const tk = clipNode?.playbackAccessToken;
+                        const qualities = Array.isArray(clipNode?.videoQualities)
+                            ? [...clipNode.videoQualities]
+                                .filter((q) => q && q.sourceURL)
+                                .sort((a, b) => (parseInt(b.quality, 10) || 0) - (parseInt(a.quality, 10) || 0))
+                            : [];
 
                         if (tk && tk.signature && tk.value) {
+                            const queryAuth = `?sig=${encodeURIComponent(tk.signature)}&token=${encodeURIComponent(tk.value)}`;
                             try {
                                 const tokenData = JSON.parse(tk.value);
-                                if (tokenData.clip_uri) {
-                                    // 🟢 Décodage URL VAP avec les jetons
-                                    const baseUrl = tokenData.clip_uri;
-                                    mp4Url = `${baseUrl}?sig=${tk.signature}&token=${encodeURIComponent(tk.value)}`;
-                                    fallbackUrl = mp4Url.replace('1080/index.mp4', '720/index.mp4');
-                                } else {
-                                    const baseUrl = c.thumbnail_url.split('-preview-')[0] + '.mp4';
-                                    mp4Url = `${baseUrl}?sig=${tk.signature}&token=${encodeURIComponent(tk.value)}`;
-                                    fallbackUrl = mp4Url;
+                                if (tokenData.expires && Number.isFinite(Number(tokenData.expires))) {
+                                    expiresAt = Number(tokenData.expires) * 1000;
                                 }
-                            } catch (err) { Logger.error("[TWITCH-DEBUG] Erreur parsing token :", err.message); }
-                        } else {
-                            const baseUrl = c.thumbnail_url.split('-preview-')[0] + '.mp4';
-                            mp4Url = baseUrl;
-                            fallbackUrl = baseUrl;
+
+                                if (qualities.length > 0) {
+                                    mp4Url = `${qualities[0].sourceURL}${queryAuth}`;
+                                    const lowerQuality = qualities.find((q) => (parseInt(q.quality, 10) || 0) <= 720 && q.sourceURL !== qualities[0].sourceURL)
+                                        || qualities[1];
+                                    fallbackUrl = lowerQuality ? `${lowerQuality.sourceURL}${queryAuth}` : "";
+                                } else if (tokenData.clip_uri) {
+                                    const baseUrl = tokenData.clip_uri;
+                                    mp4Url = `${baseUrl}${queryAuth}`;
+                                    fallbackUrl = baseUrl.includes('1080/index.mp4')
+                                        ? mp4Url.replace('1080/index.mp4', '720/index.mp4')
+                                        : "";
+                                } else if (typeof c.thumbnail_url === 'string' && c.thumbnail_url.includes('-preview-')) {
+                                    const baseUrl = c.thumbnail_url.split('-preview-')[0] + '.mp4';
+                                    mp4Url = `${baseUrl}${queryAuth}`;
+                                }
+                            } catch (err) {
+                                Logger.error("[TWITCH-DEBUG] Erreur parsing token :", err.message);
+                            }
+                        } else if (typeof c.thumbnail_url === 'string' && c.thumbnail_url.includes('-preview-')) {
+                            // Repli strictement limité aux anciens clips hébergés avec suffixe -preview-
+                            mp4Url = c.thumbnail_url.split('-preview-')[0] + '.mp4';
                         }
 
-                        return { type: 'twitch', id: mp4Url, fallback_id: fallbackUrl, duration: c.duration };
-                    });
+                        if (!mp4Url) return null;
+                        if (expiresAt < earliestExpiry) earliestExpiry = expiresAt;
+
+                        return {
+                            type: 'twitch',
+                            id: mp4Url,
+                            fallback_id: fallbackUrl,
+                            duration: c.duration || 30,
+                            expiresAt
+                        };
+                    }).filter(Boolean);
 
                     if (twitchClips.length > 0) {
-                        this.mediaCache.set(cacheKey, { timestamp: now, data: twitchClips });
+                        this.mediaCache.set(cacheKey, {
+                            timestamp: now,
+                            expiresAt: Number.isFinite(earliestExpiry) ? earliestExpiry : (now + this.MEDIA_CACHE_TTL_MS),
+                            data: twitchClips
+                        });
                     }
                 }
             }

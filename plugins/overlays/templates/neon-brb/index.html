@@ -18,7 +18,31 @@
             justify-content: center;
         }
 
+        .media-iframe {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            border: none;
+            z-index: 1;
+            filter: brightness(0.65);
+        }
+
+        .bg-vignette {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: radial-gradient(circle at center, rgba(0, 0, 0, 0.2) 0%, rgba(0, 0, 0, 0.75) 100%);
+            z-index: 2;
+            display: none;
+        }
+
         .neon-box {
+            position: relative;
+            z-index: 10;
             text-align: center;
             background: rgba(0, 0, 0, 0.8);
             padding: 50px 100px;
@@ -48,6 +72,9 @@
 
 <body>
 
+    <iframe id="media-iframe" class="media-iframe" src="about:blank" allow="autoplay; encrypted-media" style="display: none;"></iframe>
+    <div id="bg-vignette" class="bg-vignette"></div>
+
     <div class="neon-box">
         <h1 id="title-el">Chargement...</h1>
         <p id="sub-el"></p>
@@ -56,13 +83,47 @@
     <script>
         const titleEl = document.getElementById('title-el');
         const subEl = document.getElementById('sub-el');
+        const mediaIframe = document.getElementById('media-iframe');
+        const bgVignette = document.getElementById('bg-vignette');
         const root = document.documentElement;
+        let activePlaylistUuid = null;
+
+        function buildPlayerUrl(playlistUuid, isMuted) {
+            const params = new URLSearchParams();
+            if (window.FOCAL_SYSTEM && window.FOCAL_SYSTEM.widgetKey) {
+                params.set('key', window.FOCAL_SYSTEM.widgetKey);
+            }
+            if (isMuted) {
+                params.set('muted', '1');
+            }
+            const qs = params.toString();
+            return `/widget/player/${encodeURIComponent(playlistUuid)}${qs ? '?' + qs : ''}`;
+        }
 
         // Fonction d'application visuelle
         function applySettings(settings) {
             titleEl.textContent = settings.main_title || 'Je reviens très vite !';
             subEl.textContent = settings.sub_text || '';
             if (settings.theme_color) root.style.setProperty('--theme-color', settings.theme_color);
+
+            const mediaEnabled = settings.enable_media !== false && settings.enable_media !== 'false';
+            const isMuted = settings.media_muted === true || settings.media_muted === 'true';
+
+            if (mediaEnabled && settings.media_playlist && /^[a-zA-Z0-9-]+$/.test(settings.media_playlist)) {
+                mediaIframe.style.display = 'block';
+                bgVignette.style.display = 'block';
+                if (activePlaylistUuid !== settings.media_playlist) {
+                    activePlaylistUuid = settings.media_playlist;
+                    mediaIframe.src = buildPlayerUrl(settings.media_playlist, isMuted);
+                } else if (mediaIframe.contentWindow) {
+                    mediaIframe.contentWindow.postMessage({ type: 'FOCAL_PLAYER_AUDIO_UPDATE', muted: isMuted }, window.location.origin);
+                }
+            } else {
+                activePlaylistUuid = null;
+                mediaIframe.style.display = 'none';
+                bgVignette.style.display = 'none';
+                mediaIframe.src = 'about:blank';
+            }
         }
 
         // 1. Initialisation au chargement de la source par OBS (ou l'éditeur)

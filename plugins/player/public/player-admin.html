@@ -5,8 +5,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Focal - Configurations Régie</title>
-    <link rel="stylesheet" href="/css/style.css">
-    <link rel="stylesheet" href="/assets/player/css/player.css">
+    <script src="/js/obs-detect.js?v=APP_VERSION"></script>
+    <link rel="stylesheet" href="/css/style.css?v=APP_VERSION">
+    <link rel="stylesheet" href="/assets/player/css/player.css?v=APP_VERSION">
 </head>
 
 <body class="page-player-admin">
@@ -33,11 +34,11 @@
                     <div class="form-row">
                         <div class="form-group">
                             <label for="twitch-channel" data-i18n="player.twitch_label">Chaîne Twitch (Clips)</label>
-                            <input type="text" id="twitch-channel" class="login-input" data-i18n="player.twitch_placeholder" placeholder="Ex: almeris">
+                            <input type="text" id="twitch-channel" class="login-input" data-i18n="player.twitch_placeholder" placeholder="Ex: almeris ou https://twitch.tv/almeris">
                         </div>
                         <div class="form-group">
-                            <label for="yt-playlist" data-i18n="player.youtube_label">ID de Playlist YouTube</label>
-                            <input type="text" id="yt-playlist" class="login-input" data-i18n="player.youtube_placeholder" placeholder="Ex: PL0gI...">
+                            <label for="yt-playlist" data-i18n="player.youtube_label">Playlist ou Chaîne Shorts YouTube</label>
+                            <input type="text" id="yt-playlist" class="login-input" data-i18n="player.youtube_placeholder" placeholder="Ex: PL0gI..., @chaine/shorts ou UC...">
                         </div>
                     </div>
                     <button type="submit" class="submit-btn" data-i18n="player.btn_submit">Générer le Widget OBS</button>
@@ -66,8 +67,8 @@
     </main>
 
     <script src="/socket.io/socket.io.js"></script>
-    <script src="/js/AppCore.js"></script>
-    <script src="/assets/player/js/player-admin.js"></script>
+    <script src="/js/AppCore.js?v=APP_VERSION"></script>
+    <script src="/assets/player/js/player-admin.js?v=APP_VERSION"></script>
 </body>
 
 </html>
