@@ -1,92 +1,141 @@
 document.addEventListener('DOMContentLoaded', async () => {
     await appCore.isReady;
 
-    const overlayId = window.location.pathname.split('/').pop();
+    const overlayId = window.location.pathname.split('/').filter(Boolean).pop();
     const iframe = document.getElementById('preview-iframe');
     const container = document.getElementById('preview-container');
     const templateSelect = document.getElementById('template-select');
     const resolutionSelect = document.getElementById('resolution-select');
+    const dynamicForm = document.getElementById('dynamic-form');
     const fieldsContainer = document.getElementById('dynamic-fields');
     const saveBtn = document.getElementById('save-btn');
     const copyLinkBtn = document.getElementById('copy-link-btn');
 
     let currentOverlay = null;
+    let savedTemplateName = null;
+    let savedSettingsSnapshot = {};
     let templates = [];
     let playlists = [];
-    let liveSettings = {}; // L'état actuel des réglages
+    let liveSettings = {};
     let widgetKey = '';
     let previewWidth = 1920;
     let previewHeight = 1080;
 
-    // 1. Redimensionnement intelligent de l'iframe pour l'adapter à l'écran
+    // Empêche tout rechargement accidentel lorsque l'utilisateur appuie sur Entrée dans un champ texte
+    if (dynamicForm) {
+        dynamicForm.addEventListener('submit', (e) => e.preventDefault());
+    }
+
     function resizeIframe() {
-        // ⚡ On applique d'abord les dimensions choisies
         iframe.style.width = previewWidth + 'px';
         iframe.style.height = previewHeight + 'px';
 
-        // ⚡ On calcule l'échelle pour que ça rentre dans l'écran de l'utilisateur
-        const scale = Math.min(container.clientWidth / previewWidth, container.clientHeight / previewHeight) * 0.95;
+        const cW = container.clientWidth || previewWidth;
+        const cH = container.clientHeight || previewHeight;
+        const scale = Math.max(0.1, Math.min(cW / previewWidth, cH / previewHeight) * 0.95);
         iframe.style.transform = `scale(${scale})`;
     }
     window.addEventListener('resize', resizeIframe);
 
-    // ⚡ On met à jour les dimensions quand l'utilisateur change la liste déroulante
     if (resolutionSelect) {
         resolutionSelect.addEventListener('change', (e) => {
             const [w, h] = e.target.value.split('x');
-            previewWidth = parseInt(w, 10);
-            previewHeight = parseInt(h, 10);
+            previewWidth = parseInt(w, 10) || 1920;
+            previewHeight = parseInt(h, 10) || 1080;
             resizeIframe();
         });
     }
 
+    function sendPreviewUpdate(isInitialSync = false) {
+        if (!iframe || !iframe.contentWindow || !currentOverlay?.template_name) return;
+        try {
+            iframe.contentWindow.postMessage(
+                { type: 'FOCAL_SETTINGS_UPDATE', settings: liveSettings, initialSync: isInitialSync },
+                window.location.origin
+            );
+        } catch (_) {}
+    }
+
+    // Synchronise systématiquement les valeurs par défaut / modifiées dès que l'iframe d'aperçu est chargée
+    iframe.addEventListener('load', () => {
+        if (currentOverlay?.template_name) {
+            sendPreviewUpdate(true);
+        }
+    });
+
     resizeIframe();
 
-    // 2. Initialisation
     async function init() {
         try {
             const [overlayRes, tplRes, plRes, keyRes] = await Promise.all([
-                fetch(`/api/overlays/item/${overlayId}`),
+                fetch(`/api/overlays/item/${encodeURIComponent(overlayId)}`),
                 fetch('/api/overlays/templates'),
                 fetch('/api/players'),
                 fetch('/api/profile/widget-key')
             ]);
 
+            if (overlayRes.redirected && overlayRes.url.includes('/login')) {
+                window.location.href = `/login?redirect=${encodeURIComponent(window.location.pathname + window.location.search)}`;
+                return;
+            }
+            if (!overlayRes.ok) {
+                appCore.showToast(appCore.i18n.t('overlays.error_not_found'), true);
+                setTimeout(() => { window.location.href = '/overlays-admin'; }, 1200);
+                return;
+            }
+
             currentOverlay = await overlayRes.json();
-            templates = await tplRes.json();
-            playlists = await plRes.json();
+            templates = tplRes.ok ? await tplRes.json() : [];
+            playlists = plRes.ok ? await plRes.json() : [];
 
-            const keyData = await keyRes.json();
-            widgetKey = keyData.key;
+            if (keyRes.ok) {
+                const keyData = await keyRes.json();
+                widgetKey = keyData.key || '';
+            }
 
-            document.getElementById('editor-title').textContent = `Studio d'Édition : ${currentOverlay.name}`;
+            document.getElementById('editor-title').textContent =
+                `${appCore.i18n.t('overlays.editor_title_prefix')} ${currentOverlay.name}`;
 
-            try { liveSettings = JSON.parse(currentOverlay.settings_json || '{}'); } catch (e) { }
+            savedTemplateName = currentOverlay.template_name || null;
+            try {
+                savedSettingsSnapshot = JSON.parse(currentOverlay.settings_json || '{}') || {};
+            } catch (_) {
+                savedSettingsSnapshot = {};
+            }
+
+            // Adapte automatiquement le format du canevas par défaut pour le type Chatting
+            if (currentOverlay.type === 'chatting' && resolutionSelect && currentOverlay.template_name === 'widget-chat') {
+                resolutionSelect.value = '400x800';
+                previewWidth = 400;
+                previewHeight = 800;
+                resizeIframe();
+            }
 
             populateTemplateSelect();
             if (currentOverlay.template_name) {
-                // On indique au backend que c'est une prévisualisation légitime
-                iframe.src = `/widget/overlay/${currentOverlay.uuid}?preview=${currentOverlay.template_name}`;
-                buildFields(currentOverlay.template_name);
+                buildFields(currentOverlay.template_name, savedSettingsSnapshot);
+                iframe.src = `/widget/overlay/${encodeURIComponent(currentOverlay.uuid)}?preview=${encodeURIComponent(currentOverlay.template_name)}`;
             }
-        } catch (e) { appCore.showToast(e.message, true); }
+        } catch (e) {
+            appCore.showToast(e.message, true);
+        }
     }
 
     function populateTemplateSelect() {
-        templateSelect.innerHTML = '<option value="">-- Choisir un modèle --</option>';
+        templateSelect.innerHTML = '';
+        const placeholderOpt = document.createElement('option');
+        placeholderOpt.value = '';
+        placeholderOpt.textContent = appCore.i18n.t('overlays.editor_choose_template');
+        templateSelect.appendChild(placeholderOpt);
 
         templates.forEach(tpl => {
-            const isSelected = currentOverlay.template_name === tpl.id ? 'selected' : '';
-
-            // FILTRAGE DYNAMIQUE
-            // On vérifie si le modèle est compatible avec le type de l'écran (ex: 'brb')
-            // (Si le tableau compatible_types n'existe pas dans le JSON, on l'autorise par défaut)
+            const tplKey = tpl.folder || tpl.id;
+            const isSelected = currentOverlay.template_name === tpl.id || currentOverlay.template_name === tpl.folder;
             const isCompatible = !tpl.compatible_types || tpl.compatible_types.includes(currentOverlay.type);
 
-            // On ajoute l'option si elle est compatible, OU si elle était déjà sélectionnée (rétrocompatibilité)
             if (isCompatible || isSelected) {
                 const opt = document.createElement('option');
-                opt.value = tpl.id;
+                opt.value = tplKey;
                 opt.textContent = tpl.name;
                 if (isSelected) opt.selected = true;
                 templateSelect.appendChild(opt);
@@ -94,124 +143,165 @@ document.addEventListener('DOMContentLoaded', async () => {
         });
 
         templateSelect.addEventListener('change', (e) => {
-            currentOverlay.template_name = e.target.value;
+            const selectedKey = e.target.value;
+            currentOverlay.template_name = selectedKey || null;
 
-            // On injecte le paramètre de prévisualisation dans l'URL
-            if (e.target.value) {
-                iframe.src = `/widget/overlay/${currentOverlay.uuid}?preview=${e.target.value}`;
+            const baseValues = (selectedKey && selectedKey === savedTemplateName)
+                ? savedSettingsSnapshot
+                : {};
+            buildFields(selectedKey, baseValues);
+
+            if (selectedKey) {
+                iframe.src = `/widget/overlay/${encodeURIComponent(currentOverlay.uuid)}?preview=${encodeURIComponent(selectedKey)}`;
             } else {
                 iframe.src = 'about:blank';
             }
-
-            buildFields(e.target.value);
         });
     }
 
-    // 3. Construction des champs et écoute en direct
-    function buildFields(templateId) {
+    function buildFields(templateKey, initialValues = {}) {
         fieldsContainer.innerHTML = '';
-        if (!templateId) return;
+        liveSettings = {};
+        if (!templateKey) return;
 
-        const template = templates.find(t => t.id === templateId);
-        if (!template || !template.fields) return;
+        const template = templates.find(t => t.id === templateKey || t.folder === templateKey);
+        if (!template || !Array.isArray(template.fields)) return;
 
         template.fields.forEach(field => {
             const wrapper = document.createElement('div');
             wrapper.className = 'form-group';
             wrapper.style.marginBottom = '20px';
 
-            const val = liveSettings[field.key] !== undefined ? liveSettings[field.key] : (field.default !== undefined ? field.default : '');
-
+            const hasInitial = Object.prototype.hasOwnProperty.call(initialValues, field.key) && initialValues[field.key] !== undefined;
+            const val = hasInitial ? initialValues[field.key] : (field.default !== undefined ? field.default : '');
             liveSettings[field.key] = val;
 
-            // Si c'est une checkbox, on change un peu la disposition
+            let inputElement = null;
+
             if (field.type === 'checkbox') {
-                wrapper.innerHTML = `
-                    <div style="display:flex; align-items:center; gap:10px;">
-                        <input type="checkbox" id="field-${field.key}" ${val === true || val === 'true' ? 'checked' : ''} style="accent-color: var(--almeris-bright); width:18px; height:18px; cursor:pointer;">
-                        <label for="field-${field.key}" style="color:var(--text-pure); font-size:0.85rem; cursor:pointer; margin:0;">${field.label}</label>
-                    </div>`;
+                const row = document.createElement('div');
+                row.style.cssText = 'display:flex; align-items:center; gap:10px;';
+
+                inputElement = document.createElement('input');
+                inputElement.type = 'checkbox';
+                inputElement.id = `field-${field.key}`;
+                inputElement.checked = val === true || val === 'true';
+                inputElement.style.cssText = 'accent-color: var(--almeris-bright); width:18px; height:18px; cursor:pointer;';
+                liveSettings[field.key] = inputElement.checked;
+
+                const labelEl = document.createElement('label');
+                labelEl.htmlFor = inputElement.id;
+                labelEl.style.cssText = 'color:var(--text-pure); font-size:0.85rem; cursor:pointer; margin:0;';
+                labelEl.textContent = field.label;
+
+                row.appendChild(inputElement);
+                row.appendChild(labelEl);
+                wrapper.appendChild(row);
             } else {
-                wrapper.innerHTML = `<label style="display:block; margin-bottom:6px; color:var(--text-pure); font-size:0.85rem;">${field.label}</label>`;
-            }
+                const labelEl = document.createElement('label');
+                labelEl.htmlFor = `field-${field.key}`;
+                labelEl.style.cssText = 'display:block; margin-bottom:6px; color:var(--text-pure); font-size:0.85rem;';
+                labelEl.textContent = field.label;
+                wrapper.appendChild(labelEl);
 
-            let inputElement;
+                if (field.type === 'text' || field.type === 'number') {
+                    inputElement = document.createElement('input');
+                    inputElement.id = `field-${field.key}`;
+                    inputElement.type = field.type;
+                    inputElement.className = 'login-input';
+                    if (field.type === 'number') {
+                        inputElement.step = 'any';
+                    }
+                    inputElement.value = val;
+                    wrapper.appendChild(inputElement);
+                } else if (field.type === 'color') {
+                    inputElement = document.createElement('input');
+                    inputElement.id = `field-${field.key}`;
+                    inputElement.type = 'color';
+                    inputElement.value = val || '#00ffcc';
+                    inputElement.style.cssText = 'width:100%; height:40px; cursor:pointer; background:transparent; border:none;';
+                    wrapper.appendChild(inputElement);
+                } else if (field.type === 'playlist') {
+                    inputElement = document.createElement('select');
+                    inputElement.id = `field-${field.key}`;
+                    inputElement.className = 'login-input';
 
-            if (field.type === 'text' || field.type === 'number') {
-                inputElement = document.createElement('input');
-                inputElement.type = field.type;
-                inputElement.className = 'login-input';
-                if (field.type === 'number') {
-                    inputElement.step = 'any';
+                    const noneOpt = document.createElement('option');
+                    noneOpt.value = '';
+                    noneOpt.textContent = appCore.i18n.t('overlays.editor_none_option');
+                    inputElement.appendChild(noneOpt);
+
+                    playlists.forEach(pl => {
+                        const opt = document.createElement('option');
+                        opt.value = pl.uuid;
+                        opt.textContent = pl.name;
+                        if (val === pl.uuid) opt.selected = true;
+                        inputElement.appendChild(opt);
+                    });
+                    wrapper.appendChild(inputElement);
                 }
-                inputElement.value = val;
-                wrapper.appendChild(inputElement);
-            } else if (field.type === 'color') {
-                inputElement = document.createElement('input');
-                inputElement.type = 'color';
-                inputElement.value = val;
-                inputElement.style.cssText = "width:100%; height:40px; cursor:pointer; background:transparent; border:none;";
-                wrapper.appendChild(inputElement);
-            } else if (field.type === 'playlist') {
-                inputElement = document.createElement('select');
-                inputElement.className = 'login-input';
-                inputElement.innerHTML = `<option value="">-- Aucune --</option>`;
-                playlists.forEach(pl => {
-                    const opt = document.createElement('option');
-                    opt.value = pl.uuid;
-                    opt.textContent = pl.name;
-                    if (val === pl.uuid) opt.selected = true;
-                    inputElement.appendChild(opt);
-                });
-                wrapper.appendChild(inputElement);
-            } else if (field.type === 'checkbox') {
-                // L'input est déjà dans le innerHTML, on le récupère pour y attacher l'événement
-                inputElement = wrapper.querySelector('input[type="checkbox"]');
             }
 
-            // ⚡ CŒUR DU LIVE PREVIEW : Prise en charge des Checkbox
             if (inputElement) {
-                inputElement.addEventListener('input', (e) => {
+                const syncFieldValue = (e) => {
                     liveSettings[field.key] = field.type === 'checkbox' ? e.target.checked : e.target.value;
-                    iframe.contentWindow.postMessage({ type: 'FOCAL_SETTINGS_UPDATE', settings: liveSettings }, window.location.origin);
-                });
+                    sendPreviewUpdate(false);
+                };
+                inputElement.addEventListener('input', syncFieldValue);
+                if (field.type === 'checkbox' || field.type === 'playlist') {
+                    inputElement.addEventListener('change', syncFieldValue);
+                }
             }
 
             if (field.description) {
-                wrapper.insertAdjacentHTML('beforeend', `<div style="font-size:0.75rem; color:rgba(255,255,255,0.4); margin-top:5px;">${field.description}</div>`);
+                const descEl = document.createElement('div');
+                descEl.style.cssText = 'font-size:0.75rem; color:rgba(255,255,255,0.4); margin-top:5px;';
+                descEl.textContent = field.description;
+                wrapper.appendChild(descEl);
             }
 
             fieldsContainer.appendChild(wrapper);
         });
     }
 
-    // 4. Sauvegarde
     saveBtn.addEventListener('click', async () => {
+        if (!templateSelect.value) {
+            appCore.showToast(appCore.i18n.t('overlays.error_select_template'), true);
+            return;
+        }
         try {
-            const res = await fetch(`/api/overlays/${overlayId}/config`, {
+            const res = await fetch(`/api/overlays/${encodeURIComponent(overlayId)}/config`, {
                 method: 'PUT',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ template_name: templateSelect.value, pack_name: 'default', settings: liveSettings })
+                body: JSON.stringify({
+                    template_name: templateSelect.value,
+                    pack_name: 'default',
+                    settings: liveSettings
+                })
             });
-            if (res.ok) appCore.showToast(appCore.i18n.t('global.toast_save_success'));
-            else throw new Error("Erreur de sauvegarde.");
-        } catch (e) { appCore.showToast(e.message, true); }
+            const data = await res.json().catch(() => ({}));
+            if (res.ok) {
+                savedTemplateName = templateSelect.value;
+                savedSettingsSnapshot = { ...liveSettings };
+                appCore.showToast(appCore.i18n.t('global.toast_save_success'));
+            } else {
+                throw new Error(data.error || appCore.i18n.t('overlays.error_save'));
+            }
+        } catch (e) {
+            appCore.showToast(e.message, true);
+        }
     });
 
-    // 5. Copie du lien dans le presse-papier
     copyLinkBtn.addEventListener('click', () => {
         if (!currentOverlay || !currentOverlay.uuid) return;
+        const widgetUrl = `${window.location.origin}/widget/overlay/${currentOverlay.uuid}?key=${encodeURIComponent(widgetKey)}`;
 
-        // Génération de l'URL absolue
-        const widgetUrl = `${window.location.origin}/widget/overlay/${currentOverlay.uuid}?key=${widgetKey}`;
-
-        // Copie via l'API native du navigateur
         navigator.clipboard.writeText(widgetUrl).then(() => {
-            appCore.showToast("Lien du widget copié !");
+            appCore.showToast(appCore.i18n.t('overlays.toast_link_copied'));
         }).catch(() => {
-            appCore.showToast("Erreur lors de la copie du lien.", true);
+            appCore.showToast(appCore.i18n.t('overlays.error_copy_link'), true);
         });
     });
 
-    init();
+    await init();
 });

@@ -74,6 +74,9 @@ class SecurityController {
     async regenerateWidgetKey(req, res) {
         try {
             const newKey = await this.userRepo.regenerateWidgetKey(req.session.userId);
+            if (this.context?.sockets && typeof this.context.sockets.disconnectWidgetSockets === 'function') {
+                await this.context.sockets.disconnectWidgetSockets(req.session.userId);
+            }
             res.json({ success: true, key: newKey });
         } catch (e) { res.status(500).json({ error: e.message }); }
     }

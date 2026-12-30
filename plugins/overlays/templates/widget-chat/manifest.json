@@ -28,6 +28,12 @@
             "type": "number",
             "default": "15",
             "description": "Mettez 0 pour que les messages restent affichés indéfiniment."
+        },
+        {
+            "key": "hide_bots",
+            "label": "Masquer les bots ignorés (Nightbot, StreamElements...)",
+            "type": "checkbox",
+            "default": true
         }
     ]
 }

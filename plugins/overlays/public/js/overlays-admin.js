@@ -2,47 +2,47 @@ document.addEventListener('DOMContentLoaded', async () => {
     await appCore.isReady;
 
     const form = document.getElementById('create-overlay-form');
+    const formError = document.getElementById('form-error');
     const listContainer = document.getElementById('overlay-list');
     const cardTemplate = document.getElementById('overlay-card-template');
 
-    // Éléments du Modal
-    const modal = document.getElementById('config-modal');
-    const closeModalBtn = document.getElementById('close-modal-btn');
-    const templateSelect = document.getElementById('modal-template-select');
-    const dynamicFieldsContainer = document.getElementById('dynamic-fields-container');
-    const dynamicForm = document.getElementById('dynamic-config-form');
-
     let availableTemplates = [];
-    let availablePlaylists = [];
     let widgetKey = '';
-    let currentOverlayId = null;
 
     // 1. Chargement initial des ressources
     async function init() {
         try {
-            // On récupère en parallèle : Les Overlays de l'utilisateur, les Modèles, et les Régies OBS
-            const [overlaysRes, tplRes, plRes, keyRes] = await Promise.all([
+            const [overlaysRes, tplRes, keyRes] = await Promise.all([
                 fetch('/api/overlays'),
                 fetch('/api/overlays/templates'),
-                fetch('/api/players'),
                 fetch('/api/profile/widget-key')
             ]);
 
+            if (overlaysRes.redirected && overlaysRes.url.includes('/login')) {
+                window.location.href = `/login?redirect=${encodeURIComponent(window.location.pathname + window.location.search)}`;
+                return;
+            }
+
             const overlays = await overlaysRes.json();
-            availableTemplates = await tplRes.json();
-            availablePlaylists = await plRes.json();
+            availableTemplates = tplRes.ok ? await tplRes.json() : [];
 
-            const keyData = await keyRes.json();
-            widgetKey = keyData.key;
+            if (keyRes.ok) {
+                const keyData = await keyRes.json();
+                widgetKey = keyData.key || '';
+            }
 
-            renderOverlays(overlays);
-        } catch (err) { console.error("Erreur d'initialisation :", err); }
+            renderOverlays(Array.isArray(overlays) ? overlays : []);
+        } catch (err) {
+            console.error("Erreur d'initialisation :", err);
+        }
     }
 
-    // 2. Création d'un nouvel écran (Inchangé)
+    // 2. Création d'un nouvel écran (pré-configuré automatiquement avec le modèle par défaut)
     form.addEventListener('submit', async (e) => {
         e.preventDefault();
-        const name = document.getElementById('overlay-name').value;
+        if (formError) formError.style.display = 'none';
+
+        const name = document.getElementById('overlay-name').value.trim();
         const type = document.getElementById('overlay-type').value;
 
         try {
@@ -51,58 +51,93 @@ document.addEventListener('DOMContentLoaded', async () => {
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ name, type })
             });
-            if (!res.ok) throw new Error("Erreur de création.");
+
+            if (res.redirected && res.url.includes('/login')) {
+                window.location.href = `/login?redirect=${encodeURIComponent(window.location.pathname + window.location.search)}`;
+                return;
+            }
+
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.error || appCore.i18n.t('global.error'));
+
             form.reset();
             appCore.showToast(appCore.i18n.t('global.toast_save_success'));
-            init(); // Recharge tout
-        } catch (err) { appCore.showToast(err.message, true); }
+            await init();
+        } catch (err) {
+            if (formError) {
+                formError.textContent = err.message;
+                formError.style.display = 'block';
+            }
+            appCore.showToast(err.message, true);
+        }
     });
 
     // 3. Rendu de la liste
     function renderOverlays(overlays) {
         listContainer.innerHTML = '';
         if (overlays.length === 0) {
-            listContainer.innerHTML = `<p style="text-align: center; color: rgba(255,255,255,0.3);">${appCore.i18n.t('overlays.empty_list')}</p>`;
+            const emptyP = document.createElement('p');
+            emptyP.style.cssText = 'text-align: center; color: rgba(255,255,255,0.3);';
+            emptyP.textContent = appCore.i18n.t('overlays.empty_list');
+            listContainer.appendChild(emptyP);
             return;
         }
 
         overlays.forEach(overlay => {
             const clone = document.importNode(cardTemplate.content, true);
             clone.querySelector('.card-name').textContent = overlay.name;
-            clone.querySelector('.card-type').textContent = appCore.i18n.t(`overlays.type_${overlay.type}`);
 
-            // Construction de l'URL publique pour OBS
-            const widgetUrl = `${window.location.origin}/widget/overlay/${overlay.uuid}?key=${widgetKey}`;
+            const typeLabel = appCore.i18n.t(`overlays.type_${overlay.type}`);
+            const matchedTpl = availableTemplates.find((t) => t.id === overlay.template_name || t.folder === overlay.template_name);
+            const tplLabel = matchedTpl
+                ? `${appCore.i18n.t('overlays.model_label')} ${matchedTpl.name}`
+                : (overlay.template_name || appCore.i18n.t('overlays.model_unconfigured'));
+
+            const cardTypeEl = clone.querySelector('.card-type');
+            cardTypeEl.textContent = `${typeLabel} — ${tplLabel}`;
+            if (!overlay.template_name) {
+                cardTypeEl.style.color = '#ffcc00';
+            }
+
+            const widgetUrl = `${window.location.origin}/widget/overlay/${overlay.uuid}?key=${encodeURIComponent(widgetKey)}`;
             const urlInput = clone.querySelector('.url-input');
             urlInput.value = widgetUrl;
 
-            // Câblage du bouton Copier avec effet visuel
             const copyBtn = clone.querySelector('.btn-copy');
+            copyBtn.textContent = appCore.i18n.t('overlays.btn_copy');
             copyBtn.addEventListener('click', () => {
-                // Copie (avec fallback pour les navigateurs stricts)
-                if (navigator.clipboard) navigator.clipboard.writeText(widgetUrl);
-                else { urlInput.select(); document.execCommand('copy'); }
+                const onCopied = () => {
+                    copyBtn.textContent = appCore.i18n.t('overlays.btn_copied');
+                    copyBtn.style.background = '#00ffcc';
+                    copyBtn.style.color = '#000';
+                    setTimeout(() => {
+                        copyBtn.textContent = appCore.i18n.t('overlays.btn_copy');
+                        copyBtn.removeAttribute('style');
+                    }, 2000);
+                };
 
-                // Retour visuel
-                copyBtn.textContent = "Copié !";
-                copyBtn.style.background = '#00ffcc';
-                copyBtn.style.color = '#000';
-                setTimeout(() => {
-                    copyBtn.textContent = "Copier le lien";
-                    copyBtn.removeAttribute('style');
-                }, 2000);
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(widgetUrl).then(onCopied).catch(() => {
+                        appCore.showToast(appCore.i18n.t('global.error'), true);
+                    });
+                } else {
+                    urlInput.select();
+                    document.execCommand('copy');
+                    onCopied();
+                }
             });
 
-            // Bouton Configurer (Ouvre l'éditeur dans un nouvel onglet)
-            clone.querySelector('.btn-config').addEventListener('click', () => {
-                window.open(`/overlay-editor/${overlay.id}`, '_blank');
-            });
+            // Lien direct vers le Studio d'Édition (compatible docks OBS et clic molette)
+            const configLink = clone.querySelector('.btn-config');
+            configLink.href = `/overlay-editor/${overlay.id}`;
+            configLink.textContent = appCore.i18n.t('overlays.btn_configure');
 
-            // Bouton Supprimer
-            clone.querySelector('.btn-delete-config').addEventListener('click', async () => {
+            const deleteBtn = clone.querySelector('.btn-delete-config');
+            deleteBtn.textContent = appCore.i18n.t('overlays.btn_delete');
+            deleteBtn.addEventListener('click', async () => {
                 if (confirm(appCore.i18n.t('overlays.confirm_delete').replace('{name}', overlay.name))) {
                     await fetch(`/api/overlays/${overlay.id}`, { method: 'DELETE' });
-                    init();
+                    await init();
                 }
             });
 
@@ -110,5 +145,5 @@ document.addEventListener('DOMContentLoaded', async () => {
         });
     }
 
-    init();
+    await init();
 });

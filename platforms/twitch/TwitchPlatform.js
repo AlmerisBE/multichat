@@ -105,7 +105,9 @@ class TwitchPlatform extends BasePlatform {
                     if (this._recentEvents.has(dedupKey)) break;
                     this._recentEvents.set(dedupKey, now);
                 }
-                this.emitEvent(payload.type, payload.username, payload.detail_text);
+                this.emitEvent(payload.type, payload.username, payload.detail_text, {
+                    isGiftRecipient: payload.isGiftRecipient
+                });
                 if (payload.chatHighlight) {
                     this.emitMessage(
                         payload.username,

@@ -5,41 +5,20 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Focal - Overlays OBS</title>
+    <script src="/js/obs-detect.js?v=APP_VERSION"></script>
     <link rel="stylesheet" href="/css/style.css?v=APP_VERSION">
     <link rel="stylesheet" href="/assets/player/css/player.css?v=APP_VERSION">
-    <style>
-        .focal-modal-overlay {
-            position: fixed;
-            top: 0;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            background: rgba(0, 0, 0, 0.7);
-            backdrop-filter: blur(5px);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            z-index: 2000;
-        }
-
-        .focal-modal-content {
-            background: var(--almeris-dark);
-            border: 1px solid var(--almeris-bright);
-            padding: 30px;
-            border-radius: 12px;
-            width: 500px;
-            max-width: 90%;
-            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6);
-        }
-    </style>
 </head>
 
-<body>
+<body class="page-overlays-admin">
     <div id="navbar-placeholder"></div>
     <main class="main-content">
         <div class="content-wrapper">
             <div class="stats-bar">
                 <span class="stats-text" data-i18n="overlays.bar_title">Gestion des Écrans de Stream</span>
+                <button id="onair-toggle" class="onair-btn">
+                    <span class="onair-indicator"></span><span class="onair-label" data-i18n="global.status_offline">HORS LIGNE</span>
+                </button>
             </div>
             <div class="player-form-card">
                 <h2 data-i18n="overlays.create_title">Créer un nouvel écran</h2>
@@ -78,10 +57,10 @@
                         <button class="btn-copy">Copier le lien</button>
                     </div>
                 </div>
-                <div style="display: flex; gap: 10px;">
-                    <button class="submit-btn btn-config"
-                        style="margin: 0; background: transparent; border-color: #00ffcc; color: #00ffcc;">⚙️
-                        Configurer</button>
+                <div style="display: flex; gap: 10px; align-items: center;">
+                    <a class="submit-btn btn-config"
+                        style="margin: 0; width: auto; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; background: transparent; border-color: #00ffcc; color: #00ffcc;">⚙️
+                        Configurer</a>
                     <button class="btn-delete-config" data-i18n="overlays.btn_delete">Supprimer</button>
                 </div>
             </div>

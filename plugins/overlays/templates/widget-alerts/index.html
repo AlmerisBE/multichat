@@ -31,6 +31,7 @@
             box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5), 0 0 30px var(--primary-color, #ff007f);
             min-width: 400px;
             will-change: transform, opacity;
+            pointer-events: none;
         }
 
         #alert-container.show {
@@ -77,10 +78,10 @@
 <body>
 
     <div id="alert-container">
-        <span id="alert-icon" class="alert-icon">✨</span>
-        <h2 id="alert-title">Nouvel Événement</h2>
-        <h1 id="alert-user">Pseudo</h1>
-        <p id="alert-desc">Description de l'événement</p>
+        <span id="alert-icon" class="alert-icon"></span>
+        <h2 id="alert-title"></h2>
+        <h1 id="alert-user"></h1>
+        <p id="alert-desc"></p>
     </div>
 
     <script src="/socket.io/socket.io.js"></script>
@@ -91,42 +92,63 @@
         const descEl = document.getElementById('alert-desc');
         const iconEl = document.getElementById('alert-icon');
         const root = document.documentElement;
+        const sys = window.FOCAL_SYSTEM || {};
+        const isPreview = Boolean(sys.isPreview);
 
-        let currentSettings = { alert_duration: 5, primary_color: '#ff007f', text_color: '#ffffff' };
+        const MAX_QUEUE_SIZE = 50;
+        let currentSettings = {
+            alert_duration: 5,
+            primary_color: '#ff007f',
+            text_color: '#ffffff',
+            ignore_gift_recipients: true
+        };
 
-        // ⚡ MOTEUR DE FILE D'ATTENTE (Pour ne pas écraser les alertes simultanées)
         let alertQueue = [];
         let isPlaying = false;
+        let activeHideTimer = null;
+        let activeCleanupTimer = null;
 
-        // Dictionnaires pour habiller les données brutes de la BDD
         const iconMap = { 'sub': '⭐', 'sub_gift': '🎁', 'cheer': '💎', 'superchat': '💸', 'supersticker': '✨', 'redeem': '🎯' };
         const titleMap = { 'sub': 'Nouvel Abonné', 'sub_gift': 'Abonnement Offert', 'cheer': 'Généreux Donateur', 'superchat': 'Super Chat', 'supersticker': 'Super Sticker', 'redeem': 'Points de Chaîne' };
 
-        // --- GESTION DU STUDIO D'ÉDITION ---
-        function applySettings(settings) {
+        function applySettings(settings = {}) {
+            const parsedDuration = parseInt(settings.alert_duration, 10);
             currentSettings = {
-                alert_duration: parseInt(settings.alert_duration) || 5,
+                alert_duration: Number.isFinite(parsedDuration) ? Math.max(1, parsedDuration) : 5,
                 primary_color: settings.primary_color || '#ff007f',
-                text_color: settings.text_color || '#ffffff'
+                text_color: settings.text_color || '#ffffff',
+                ignore_gift_recipients: settings.ignore_gift_recipients !== false && settings.ignore_gift_recipients !== 'false'
             };
 
             root.style.setProperty('--primary-color', currentSettings.primary_color);
             root.style.setProperty('--text-color', currentSettings.text_color);
         }
 
-        if (window.FOCAL_SETTINGS) applySettings(window.FOCAL_SETTINGS);
+        function scheduleCurrentHide() {
+            if (activeHideTimer) clearTimeout(activeHideTimer);
+            if (activeCleanupTimer) clearTimeout(activeCleanupTimer);
 
-        window.addEventListener('message', (event) => {
-            if (event.origin !== window.location.origin) return;
-            if (event.data && event.data.type === 'FOCAL_SETTINGS_UPDATE') {
-                applySettings(event.data.settings);
-                // On déclenche une fausse alerte pour visualiser les changements de couleur
-                triggerAlert({ type: 'sub', username: 'Almeris', detail_text: 'Test de personnalisation !' });
+            activeHideTimer = setTimeout(() => {
+                container.classList.remove('show');
+                activeCleanupTimer = setTimeout(() => {
+                    isPlaying = false;
+                    processQueue();
+                }, 600);
+            }, currentSettings.alert_duration * 1000);
+        }
+
+        function showPreviewSample() {
+            if (!isPreview) return;
+            if (isPlaying) {
+                // Met à jour le minuteur sur place sans empiler des dizaines d'alertes pendant le glissement d'un sélecteur couleur
+                scheduleCurrentHide();
+                return;
             }
-        });
+            triggerAlert({ type: 'sub', username: 'Almeris', detail_text: 'Aperçu de personnalisation !' });
+        }
 
-        // --- LOGIQUE DE LA FILE D'ATTENTE ---
         function triggerAlert(eventData) {
+            if (!eventData || alertQueue.length >= MAX_QUEUE_SIZE) return;
             alertQueue.push(eventData);
             processQueue();
         }
@@ -136,38 +158,55 @@
             isPlaying = true;
 
             const currentEvent = alertQueue.shift();
-
-            // Remplissage des données
             iconEl.textContent = iconMap[currentEvent.type] || '✨';
             titleEl.textContent = titleMap[currentEvent.type] || 'Alerte Système';
-            userEl.textContent = currentEvent.username;
+            userEl.textContent = currentEvent.username || '';
             descEl.textContent = currentEvent.detail_text || '';
 
-            // Animation d'entrée
             container.classList.add('show');
-
-            // Minuteur de maintien à l'écran
-            setTimeout(() => {
-                // Animation de sortie
-                container.classList.remove('show');
-
-                // On attend que la boîte soit redescendue et disparue (0.5s) avant de passer à l'alerte suivante
-                setTimeout(() => {
-                    isPlaying = false;
-                    processQueue();
-                }, 600);
-
-            }, currentSettings.alert_duration * 1000);
+            scheduleCurrentHide();
         }
 
-        // --- GESTION DU FLUX WEBSOCKETS (OBS) ---
-        if (window.FOCAL_SYSTEM && window.FOCAL_SYSTEM.widgetKey) {
-            const socket = io({ query: { widgetKey: window.FOCAL_SYSTEM.widgetKey } });
+        if (window.FOCAL_SETTINGS) applySettings(window.FOCAL_SETTINGS);
+        if (isPreview) showPreviewSample();
+
+        window.addEventListener('message', (event) => {
+            if (event.origin !== window.location.origin) return;
+            if (event.data && event.data.type === 'FOCAL_SETTINGS_UPDATE') {
+                window.FOCAL_SETTINGS = event.data.settings;
+                applySettings(event.data.settings);
+                showPreviewSample();
+            }
+        });
+
+        if (sys.widgetKey) {
+            const socket = io({ query: { widgetKey: sys.widgetKey } });
 
             socket.on('new-stream-event', (eventData) => {
-                // On ignore les événements techniques comme l'allumage ou l'extinction du stream
-                if (['live_online', 'live_offline'].includes(eventData.type)) return;
+                if (!eventData || ['live_online', 'live_offline'].includes(eventData.type)) return;
+                if (currentSettings.ignore_gift_recipients && eventData.isGiftRecipient) return;
                 triggerAlert(eventData);
+            });
+
+            socket.on('overlay-config-updated', (payload) => {
+                if (isPreview || !payload || payload.uuid !== sys.overlayUuid) return;
+                if (payload.template_name && payload.template_name !== sys.templateName) {
+                    window.location.reload();
+                    return;
+                }
+                if (payload.settings) {
+                    window.FOCAL_SETTINGS = payload.settings;
+                    applySettings(payload.settings);
+                }
+            });
+
+            socket.on('widget-key-revoked', () => {
+                if (activeHideTimer) clearTimeout(activeHideTimer);
+                if (activeCleanupTimer) clearTimeout(activeCleanupTimer);
+                alertQueue = [];
+                isPlaying = false;
+                container.classList.remove('show');
+                socket.disconnect();
             });
         }
     </script>

@@ -26,6 +26,12 @@
             "label": "Couleur du pseudo",
             "type": "color",
             "default": "#ffffff"
+        },
+        {
+            "key": "ignore_gift_recipients",
+            "label": "Ignorer les sous-alertes individuelles lors d'un don groupé (Sub Bomb)",
+            "type": "checkbox",
+            "default": true
         }
     ]
 }

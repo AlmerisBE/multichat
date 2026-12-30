@@ -12,7 +12,7 @@
             height: 100vh;
             overflow: hidden;
             background: transparent;
-            /* ⚡ Fond transparent vital pour OBS */
+            /* Fond transparent vital pour OBS */
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
             display: flex;
             flex-direction: column;
@@ -40,6 +40,13 @@
             max-width: 85%;
         }
 
+        .chat-message.is-highlight {
+            box-shadow: 0 2px 14px rgba(255, 204, 0, 0.25);
+            border-top: 1px solid rgba(255, 204, 0, 0.35);
+            border-right: 1px solid rgba(255, 204, 0, 0.2);
+            border-bottom: 1px solid rgba(255, 204, 0, 0.2);
+        }
+
         .chat-author {
             font-weight: 800;
             margin-right: 8px;
@@ -49,8 +56,27 @@
             letter-spacing: 0.5px;
         }
 
+        .chat-badge {
+            display: inline-block;
+            background: rgba(255, 204, 0, 0.22);
+            border: 1px solid rgba(255, 204, 0, 0.7);
+            color: #ffd700;
+            font-size: 0.78em;
+            font-weight: 700;
+            padding: 1px 7px;
+            border-radius: 4px;
+            margin-right: 8px;
+            text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.8);
+            vertical-align: middle;
+        }
+
         .chat-text {
             text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.8);
+        }
+
+        .chat-text.is-empty-highlight {
+            font-style: italic;
+            opacity: 0.9;
         }
 
         @keyframes slideIn {
@@ -71,49 +97,77 @@
 
     <div id="chat-container">
         <div id="preview-msg" class="chat-message"
-            style="border-color: #00ffcc; background: rgba(0,0,0,0.6); font-size: 24px;">
-            <span class="chat-author" style="color: #00ffcc;">Focal</span><span class="chat-text">Prêt à afficher les
-                messages en direct !</span>
+            style="display: none; border-color: #00ffcc; background: rgba(0,0,0,0.6); font-size: 24px;">
+            <span class="chat-author" style="color: #00ffcc;">Focal</span><span class="chat-text">Aperçu du chat en
+                direct !</span>
         </div>
     </div>
 
     <script src="/socket.io/socket.io.js"></script>
     <script>
         const container = document.getElementById('chat-container');
-        const previewMsg = document.getElementById('preview-msg');
-        let currentSettings = { font_size: 24, bg_opacity: 0.6, chat_timeout: 15 };
+        let previewMsg = document.getElementById('preview-msg');
+        const sys = window.FOCAL_SYSTEM || {};
+        const isPreview = Boolean(sys.isPreview);
 
-        let previewTimeout = null; // ⚡ Nouveau chronomètre pour la prévisualisation
+        if (!isPreview && previewMsg) {
+            previewMsg.remove();
+            previewMsg = null;
+        }
 
-        // --- GESTION DU LIVE PREVIEW (Studio d'édition) ---
-        function applySettings(settings) {
+        let currentSettings = { font_size: 24, bg_opacity: 0.6, chat_timeout: 15, hide_bots: true };
+        let previewTimeout = null;
+
+        const highlightFallbacks = {
+            supersticker: 'Super Sticker envoyé !',
+            superchat: 'A soutenu le stream !',
+            twitch_cheer: 'A envoyé des Bits !',
+            twitch_redeem: 'Récompense activée !',
+            twitch_sub: 'Nouvel abonnement !'
+        };
+
+        function parseBgOpacity(val) {
+            const parsed = parseFloat(val);
+            if (!Number.isFinite(parsed)) return 0.6;
+            const normalized = parsed > 1 ? parsed / 100 : parsed;
+            return Math.min(1, Math.max(0, normalized));
+        }
+
+        function parseChatTimeout(val) {
+            if (val === undefined || val === null || val === '') return 15;
+            const parsed = parseInt(val, 10);
+            return Number.isFinite(parsed) && parsed >= 0 ? parsed : 15;
+        }
+
+        function applySettings(settings = {}) {
+            const parsedFont = parseInt(settings.font_size, 10);
             currentSettings = {
-                font_size: parseInt(settings.font_size) || 24,
-                bg_opacity: settings.bg_opacity !== undefined ? parseFloat(settings.bg_opacity) : 0.6,
-                chat_timeout: parseInt(settings.chat_timeout) || 0
+                font_size: Number.isFinite(parsedFont) && parsedFont > 0 ? parsedFont : 24,
+                bg_opacity: parseBgOpacity(settings.bg_opacity),
+                chat_timeout: parseChatTimeout(settings.chat_timeout),
+                hide_bots: settings.hide_bots !== false && settings.hide_bots !== 'false'
             };
 
-            // Appliquer instantanément au message de test
-            if (previewMsg) {
-                // 1. On annule l'ancienne disparition si l'utilisateur change encore un réglage
+            Array.from(container.querySelectorAll('.chat-message')).forEach((el) => {
+                if (el === previewMsg) return;
+                el.style.fontSize = currentSettings.font_size + 'px';
+                el.style.backgroundColor = `rgba(0, 0, 0, ${currentSettings.bg_opacity})`;
+            });
+
+            if (isPreview && previewMsg && previewMsg.isConnected) {
                 if (previewTimeout) clearTimeout(previewTimeout);
-
-                // 2. On force la réapparition au cas où il était déjà caché
-                previewMsg.style.transition = 'none'; // Coupe l'animation pour un retour instantané
+                previewMsg.style.display = 'block';
+                previewMsg.style.transition = 'none';
                 previewMsg.style.opacity = '1';
-
-                // 3. On applique les styles visuels
                 previewMsg.style.fontSize = currentSettings.font_size + 'px';
                 previewMsg.style.backgroundColor = `rgba(0, 0, 0, ${currentSettings.bg_opacity})`;
 
-                // 4. On relance le chrono de disparition avec la bonne durée
                 if (currentSettings.chat_timeout > 0) {
-                    // On remet la transition CSS pour un fondu en douceur
-                    setTimeout(() => previewMsg.style.transition = 'opacity 0.5s ease', 50);
-
+                    setTimeout(() => {
+                        if (previewMsg) previewMsg.style.transition = 'opacity 0.5s ease';
+                    }, 50);
                     previewTimeout = setTimeout(() => {
-                        previewMsg.style.opacity = '0';
-                        // ⚡ On ne fait PAS de .remove() ici pour pouvoir le réafficher au prochain réglage !
+                        if (previewMsg) previewMsg.style.opacity = '0';
                     }, currentSettings.chat_timeout * 1000);
                 }
             }
@@ -123,22 +177,35 @@
 
         window.addEventListener('message', (event) => {
             if (event.origin !== window.location.origin) return;
-            if (event.data && event.data.type === 'FOCAL_SETTINGS_UPDATE') applySettings(event.data.settings);
+            if (event.data && event.data.type === 'FOCAL_SETTINGS_UPDATE') {
+                window.FOCAL_SETTINGS = event.data.settings;
+                applySettings(event.data.settings);
+            }
         });
 
-        // --- GESTION DU FLUX WEBSOCKETS (OBS & Test local) ---
-        if (window.FOCAL_SYSTEM && window.FOCAL_SYSTEM.widgetKey) {
-            const socket = io({ query: { widgetKey: window.FOCAL_SYSTEM.widgetKey } });
+        if (sys.widgetKey) {
+            const socket = io({ query: { widgetKey: sys.widgetKey } });
 
             socket.on('chat-message', (msg) => {
-                if (previewMsg) previewMsg.remove(); // On efface le test dès qu'un vrai message arrive
+                if (!msg) return;
+                if (currentSettings.hide_bots && msg.isIgnoredBot) return;
+
+                const isHighlight = Boolean(msg.isHighlight && msg.meta);
+                const rawText = typeof msg.text === 'string' ? msg.text.trim() : '';
+                if (!isHighlight && !rawText) return;
+
+                if (previewMsg && previewMsg.isConnected) {
+                    if (previewTimeout) clearTimeout(previewTimeout);
+                    previewMsg.remove();
+                    previewMsg = null;
+                }
 
                 const fallbackColor = msg.platform === 'youtube' ? '#FF0000' : '#6441A5';
                 const color = (typeof msg.color === 'string' && /^#[0-9a-fA-F]{3,8}$/.test(msg.color)) ? msg.color : fallbackColor;
 
                 const div = document.createElement('div');
-                div.className = 'chat-message';
-                div.style.borderLeftColor = color;
+                div.className = isHighlight ? 'chat-message is-highlight' : 'chat-message';
+                div.style.borderLeftColor = isHighlight ? '#ffd700' : color;
                 div.style.fontSize = currentSettings.font_size + 'px';
                 div.style.backgroundColor = `rgba(0, 0, 0, ${currentSettings.bg_opacity})`;
 
@@ -146,28 +213,52 @@
                 authorSpan.className = 'chat-author';
                 authorSpan.style.color = color;
                 authorSpan.textContent = msg.author || '';
+                div.appendChild(authorSpan);
+
+                if (isHighlight) {
+                    const badgeLabel = msg.meta.amount || msg.meta.detail;
+                    if (badgeLabel) {
+                        const badgeSpan = document.createElement('span');
+                        badgeSpan.className = 'chat-badge';
+                        badgeSpan.textContent = badgeLabel;
+                        div.appendChild(badgeSpan);
+                    }
+                }
 
                 const textSpan = document.createElement('span');
-                textSpan.className = 'chat-text';
-                textSpan.textContent = msg.text || '';
-
-                div.appendChild(authorSpan);
+                textSpan.className = (!rawText && isHighlight) ? 'chat-text is-empty-highlight' : 'chat-text';
+                textSpan.textContent = rawText || (isHighlight ? (highlightFallbacks[msg.meta.type] || 'A soutenu le stream !') : '');
                 div.appendChild(textSpan);
 
                 container.appendChild(div);
 
-                // Disparition programmée
                 if (currentSettings.chat_timeout > 0) {
                     setTimeout(() => {
                         div.style.opacity = '0';
-                        setTimeout(() => div.remove(), 500); // Laisse le temps à l'animation CSS de s'exécuter
+                        setTimeout(() => div.remove(), 500);
                     }, currentSettings.chat_timeout * 1000);
                 }
 
-                // Anti-surcharge (Garde uniquement les 30 derniers messages dans le DOM)
-                if (container.children.length > 30) {
-                    container.removeChild(container.firstChild);
+                while (container.children.length > 30) {
+                    container.removeChild(container.firstElementChild);
                 }
+            });
+
+            socket.on('overlay-config-updated', (payload) => {
+                if (isPreview || !payload || payload.uuid !== sys.overlayUuid) return;
+                if (payload.template_name && payload.template_name !== sys.templateName) {
+                    window.location.reload();
+                    return;
+                }
+                if (payload.settings) {
+                    window.FOCAL_SETTINGS = payload.settings;
+                    applySettings(payload.settings);
+                }
+            });
+
+            socket.on('widget-key-revoked', () => {
+                container.innerHTML = '';
+                socket.disconnect();
             });
         }
     </script>

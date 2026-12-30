@@ -103,6 +103,24 @@ class SocketHandler {
     broadcastEvent(userId, event) { this.io.to(`user_room_${userId}`).emit('new-stream-event', event); }
     broadcastMemberList(userId, update) { this.io.to(`user_room_${userId}`).emit('member-list-update', update); }
     broadcastOnAirState(userId, isOnAir) { this.io.to(`user_room_${userId}`).emit('onair-status-update', { isOnAir }); }
+    broadcastOverlayUpdate(userId, payload) { this.io.to(`user_room_${userId}`).emit('overlay-config-updated', payload); }
+
+    async disconnectWidgetSockets(userId) {
+        const userRoom = `user_room_${userId}`;
+        const sockets = await this.io.in(userRoom).fetchSockets();
+        let disconnectedCount = 0;
+        for (const s of (sockets || [])) {
+            if (s.handshake?.query?.widgetKey) {
+                try { s.emit('widget-key-revoked'); } catch (_) {}
+                s.disconnect(true);
+                disconnectedCount++;
+            }
+        }
+        if (disconnectedCount > 0) {
+            Logger.info(`[SocketManager] 🔒 ${disconnectedCount} socket(s) Widget OBS révoqué(s) pour User ${userId}.`);
+        }
+        return disconnectedCount;
+    }
 
     async close() {
         await new Promise((resolve) => {
