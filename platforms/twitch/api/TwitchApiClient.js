@@ -25,8 +25,18 @@ class TwitchApiClient {
         if (!this.oauthManager.tokens?.access_token) {
             await this.oauthManager.loadUserCredentials(this.userId);
         }
+        if (!this.oauthManager.tokens?.access_token && typeof this.oauthManager.loadAnyCredentials === 'function') {
+            await this.oauthManager.loadAnyCredentials(this.userId);
+        }
         if (!this.oauthManager.tokens?.access_token) {
             throw new Error("Non authentifié sur Twitch");
+        }
+
+        // Rafraîchissement préventif si la date d'expiration est connue et imminente (< 2 min)
+        if (typeof this.oauthManager.isTokenExpiringSoon === 'function'
+            && this.oauthManager.isTokenExpiringSoon(2 * 60 * 1000)
+            && this.oauthManager.tokens?.refresh_token) {
+            await this.oauthManager.refreshAccessToken(this.userId, this.oauthManager.tokens.refresh_token);
         }
 
         // 1. Préparation de la requête de base (Sans Content-Type !)
@@ -36,7 +46,7 @@ class TwitchApiClient {
             headers: {
                 'Client-ID': this.clientId,
                 'Authorization': `Bearer ${this.oauthManager.tokens.access_token}`,
-                'User-Agent': 'Focal-Multichat/1.1'
+                'User-Agent': 'Focal-Multichat/1.5'
             },
             params
         };

@@ -4,6 +4,7 @@ const YouTubeEventManager = require('./events/YouTubeEventManager');
 const YouTubeAnalyticsManager = require('./analytics/YouTubeAnalyticsManager');
 const Logger = require('../../core/utils/Logger');
 const YouTubeApiClient = require('./api/YouTubeApiClient');
+const YouTubeQuotaGovernor = require('./quota/YouTubeQuotaGovernor');
 
 class YouTubePlatform extends BasePlatform {
     constructor(config, context, userId = null) {
@@ -20,8 +21,18 @@ class YouTubePlatform extends BasePlatform {
         this.oauthManager.on('oauth_success', (id) => this.emit('oauth_success', id));
         this.oauthManager.on('oauth_force_disconnect', (id) => this.emit('oauth_force_disconnect', id));
 
-        // Cache mémoire pour éviter le spam OBS Studio
+        // Caches mémoire pour éviter le spam OBS Studio et économiser les quotas
         this.mediaCache = new Map();
+        this.handleCache = new Map();
+
+        if (this.userId && this.context?.eventBus) {
+            this._manualWakeListener = () => {
+                if (this._liveEnabled !== false && this.isOnAir) {
+                    this.eventManager.rescanNow().catch((err) => Logger.warn('[YOUTUBE] Échec rescan manuel :', err.message));
+                }
+            };
+            this.context.eventBus.on('manualOnAirWake', this._manualWakeListener, this.userId);
+        }
     }
 
     async init() {
@@ -29,14 +40,49 @@ class YouTubePlatform extends BasePlatform {
     }
 
     /**
-     * 👤 Pont multi-utilisateur : Relaye l'ID de session vers le manager d'authentification Google
+     * 👤 Pont multi-utilisateur : Relaye l'ID de session et charge le profil Quota Pacer
      */
     async loadUserCredentials(userId) {
         this.userId = userId;
-        return await this.oauthManager.loadUserCredentials(userId);
+        const ok = await this.oauthManager.loadUserCredentials(userId);
+        await this._loadQuotaSettings(userId);
+        return ok;
+    }
+
+    async loadMediaCredentials(userId) {
+        this.userId = userId;
+        const ok = await this.oauthManager.loadAnyCredentials(userId);
+        await this._loadQuotaSettings(userId);
+        return ok;
+    }
+
+    async _loadQuotaSettings(userId) {
+        try {
+            const settings = await this.oauthManager.platformRepo?.getPlatformSettings?.(userId, 'youtube');
+            if (settings && settings.targetHours) {
+                this.setTargetHours(settings.targetHours);
+            }
+        } catch (_) {}
+    }
+
+    setTargetHours(hours) {
+        const normalized = YouTubeQuotaGovernor.normalizeTargetHours(hours);
+        this.eventManager.setTargetHours(normalized);
+        return normalized;
+    }
+
+    async rescanLive() {
+        if (this._liveEnabled === false) {
+            return { found: false, paused: true };
+        }
+        return await this.eventManager.rescanNow();
     }
 
     connect() {
+        if (this._liveEnabled === false) {
+            Logger.info(`[YOUTUBE] Directs en pause — module en veille (Shorts Régie OBS maintenus).`);
+            return;
+        }
         Logger.info(`[YOUTUBE] Module initialisé et parqué en attente d'un signal de mise en direct (On Air).`);
     }
 
@@ -44,6 +90,7 @@ class YouTubePlatform extends BasePlatform {
      * Intercepte le réveil On Air déclenché par le serveur
      */
     _startLiveServices() {
+        if (this._liveEnabled === false) return false;
         return this.eventManager.start();
     }
 
@@ -54,16 +101,33 @@ class YouTubePlatform extends BasePlatform {
         this.eventManager.stop();
     }
 
-/**
+    /**
+     * Mise en pause à chaud des directs sans purger le cache Shorts de la Régie OBS
+     */
+    disconnectLive() {
+        this.isOnAir = false;
+        this.eventManager.stop();
+    }
+
+    /**
      * Extinction forcée et nettoyage manuel (Ex: Arrêt du serveur / purge de jetons)
      */
     disconnect() {
         this._stopLiveServices();
-        this.eventManager.disconnect(); // 🔌 Nettoie explicitement les pointeurs d'intervalles passifs
+        this.eventManager.disconnect();
+        this.mediaCache.clear();
         Logger.info("[YOUTUBE] Module explicitement déconnecté et timers purgés.");
     }
 
+    destroy() {
+        if (this.userId && this.context?.eventBus && this._manualWakeListener) {
+            this.context.eventBus.off('manualOnAirWake', this._manualWakeListener, this.userId);
+        }
+        super.destroy();
+    }
+
     async sendMessage(text) {
+        if (this._liveEnabled === false) return false;
         return await this.eventManager.sendChatMessage(text);
     }
 
@@ -71,6 +135,7 @@ class YouTubePlatform extends BasePlatform {
      * @private
      */
     _handleSubManagerEvents(type, payload) {
+        if (this._liveEnabled === false) return;
         switch (type) {
             case 'message':
                 this.emitMessage(payload.author, payload.text, payload.color, {
@@ -92,6 +157,7 @@ class YouTubePlatform extends BasePlatform {
     }
 
     async getMetrics() {
+        if (this._liveEnabled === false) return null;
         return await this.analyticsManager.getMetrics();
     }
 
@@ -122,18 +188,15 @@ class YouTubePlatform extends BasePlatform {
                     return listParam;
                 }
                 const parts = u.pathname.split('/').filter(Boolean);
-                // /channel/UCxxxx[/shorts|/videos]
                 if (parts[0] === 'channel' && parts[1] && /^UC[A-Za-z0-9_-]{20,}$/.test(parts[1])) {
                     const suffix = parts[1].slice(2);
                     return parts[2]?.toLowerCase() === 'videos' ? `UU${suffix}` : `UUSH${suffix}`;
                 }
-                // /@handle[/shorts]
                 if (parts[0] && parts[0].startsWith('@')) {
                     const handle = parts[0];
                     const wantsShorts = !parts[1] || parts[1].toLowerCase() === 'shorts';
                     return wantsShorts ? `HANDLE_SHORTS:${handle}` : `HANDLE_UPLOADS:${handle}`;
                 }
-                // /shorts/VIDEO_ID
                 if (parts[0] === 'shorts' && parts[1] && /^[A-Za-z0-9_-]{11}$/.test(parts[1])) {
                     return `SINGLE_VIDEO:${parts[1]}`;
                 }
@@ -151,32 +214,44 @@ class YouTubePlatform extends BasePlatform {
         }
 
         // 4. ID de playlist standard (PL..., UU..., UUSH..., FL..., LL..., OL...)
-        const cleanId = trimmed.split(/[?&/#]/)[0].trim();
+        const cleanId = trimmed.split(/[?&#]/)[0].trim();
         return /^[A-Za-z0-9_-]{10,64}$/.test(cleanId) ? cleanId : '';
     }
 
     async _resolvePlaylistTarget(youtube, normalizedTarget) {
         if (!normalizedTarget.startsWith('HANDLE_')) return normalizedTarget;
         const [mode, handle] = normalizedTarget.split(':');
+        const handleKey = handle.toLowerCase();
+        const now = Date.now();
+
+        if (this.handleCache.has(handleKey)) {
+            const cached = this.handleCache.get(handleKey);
+            if (now - cached.timestamp < 24 * 3600 * 1000) {
+                const suffix = cached.channelId.slice(2);
+                return mode === 'HANDLE_UPLOADS' ? `UU${suffix}` : `UUSH${suffix}`;
+            }
+        }
+
         if (!youtube.channels || typeof youtube.channels.list !== 'function') return '';
         const chRes = await youtube.channels.list({
             part: 'id',
             forHandle: handle
         });
+        await this.apiClient.quotaGovernor?.recordCall?.('channels.list', 1, now);
         const channelId = chRes.data?.items?.[0]?.id;
         if (!channelId || !channelId.startsWith('UC')) return '';
+        this.handleCache.set(handleKey, { channelId, timestamp: now });
         const suffix = channelId.slice(2);
         return mode === 'HANDLE_UPLOADS' ? `UU${suffix}` : `UUSH${suffix}`;
     }
 
     /**
-     * ⚡ DÉLÉGATION : Extraction des vidéos & Shorts YouTube avec durées réelles et filtrage d'intégrabilité
+     * ⚡ DÉLÉGATION : Extraction des vidéos & Shorts YouTube (reste active pour la Régie OBS même si les directs sont en pause)
      */
     async getMedia(playerConfig) {
         const normalizedTarget = YouTubePlatform.normalizePlaylistInput(playerConfig?.youtube_playlist_id);
         if (!normalizedTarget) return [];
 
-        // ⚡ OPTIMISATION QUOTA : Cache de 15 minutes pour éviter de requêter YouTube à chaque changement de scène OBS
         const now = Date.now();
         if (this.mediaCache.has(normalizedTarget)) {
             const cached = this.mediaCache.get(normalizedTarget);
@@ -187,9 +262,8 @@ class YouTubePlatform extends BasePlatform {
         }
 
         try {
-            const youtube = await this.apiClient.getClient();
+            const youtube = await this.apiClient.getClient({ allowPaused: true });
 
-            // Cas d'un Short/vidéo unique collé directement
             let rawVideoIds = [];
             if (normalizedTarget.startsWith('SINGLE_VIDEO:')) {
                 rawVideoIds = [normalizedTarget.slice('SINGLE_VIDEO:'.length)];
@@ -202,6 +276,7 @@ class YouTubePlatform extends BasePlatform {
                     playlistId,
                     maxResults: 50
                 });
+                await this.apiClient.quotaGovernor?.recordCall?.('playlistItems.list', 1, now);
 
                 if (Array.isArray(ytRes.data?.items)) {
                     rawVideoIds = ytRes.data.items
@@ -213,7 +288,6 @@ class YouTubePlatform extends BasePlatform {
 
             if (rawVideoIds.length === 0) return [];
 
-            // Déduplication tout en préservant l'ordre
             const uniqueIds = Array.from(new Set(rawVideoIds)).slice(0, 50);
 
             let result = [];
@@ -222,6 +296,7 @@ class YouTubePlatform extends BasePlatform {
                     part: 'contentDetails,status',
                     id: uniqueIds.join(',')
                 });
+                await this.apiClient.quotaGovernor?.recordCall?.('videos.list', 1, now);
                 const validItems = detailsRes.data?.items || [];
                 const byId = new Map();
 
@@ -232,7 +307,6 @@ class YouTubePlatform extends BasePlatform {
 
                     if (privacy === 'private') continue;
                     if (embeddable === false) continue;
-                    // P0D / durée 0 correspond à un flux en direct ou une première non terminée
                     if (v.contentDetails?.duration && durationSec <= 0) continue;
 
                     byId.set(v.id, {
@@ -244,7 +318,6 @@ class YouTubePlatform extends BasePlatform {
 
                 result = uniqueIds.map((id) => byId.get(id)).filter(Boolean);
             } else {
-                // Rétrocompatibilité si le client mocké n'expose pas videos.list
                 result = uniqueIds.map((id) => ({ type: 'youtube', id }));
             }
 

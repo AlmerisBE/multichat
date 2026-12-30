@@ -9,17 +9,25 @@ class YouTubeAnalyticsManager {
     async getMetrics() {
         if (!this.userId) return null;
         try {
-            // ⚡ Extraction de l'ID vidéo mis en cache par le client API (Coût : 0 point !)
-            const videoId = await this.api.getActiveVideoId();
+            // ⚡ Zéro appel de découverte si aucun direct YouTube n'est actif en cache (0 point sur un stream 100% Twitch !)
+            const videoId = typeof this.api.peekActiveVideoId === 'function'
+                ? this.api.peekActiveVideoId()
+                : await this.api.getActiveVideoId();
             if (!videoId) return null;
 
             const youtube = await this.api.getClient();
-            // On fait uniquement la requête de métriques (Coût : 1 point)
+            // Requête légère de métriques (Coût : 1 unité toutes les 5 min = 120 pts sur 10h)
             const videoRes = await youtube.videos.list({ part: 'liveStreamingDetails', id: videoId });
+            await this.api.quotaGovernor?.recordCall?.('videos.list', 1);
             
             if (videoRes.data.items && videoRes.data.items.length > 0) {
+                const details = videoRes.data.items[0].liveStreamingDetails;
+                if (details?.actualEndTime) {
+                    this.api._clearCache?.(true);
+                    return null;
+                }
                 return {
-                    viewers: parseInt(videoRes.data.items[0].liveStreamingDetails?.concurrentViewers || 0, 10),
+                    viewers: parseInt(details?.concurrentViewers || 0, 10),
                     gameName: null
                 };
             }

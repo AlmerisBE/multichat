@@ -9,15 +9,26 @@ class PlatformDispatcher {
             userMap.get(name).destroy(); 
             userMap.delete(name);
         }
+        this.manager.context?.onAirManager?.setPlatformLiveState?.(userId, name, false);
     }
 
     async handleOAuthSuccess(name, userId) {
         const userMap = this.manager.userPlatforms.get(userId);
         if (userMap && userMap.has(name)) {
             const userInst = userMap.get(name);
-            await userInst.loadUserCredentials(userId);
+            const hasCreds = await userInst.loadUserCredentials(userId);
+            userInst._hasCredentials = Boolean(hasCreds);
+            userInst._liveEnabled = Boolean(hasCreds);
             userInst.disconnect();
-            userInst.connect();
+
+            const shouldConnectLive = !this.manager.liveConnectedUsers || this.manager.liveConnectedUsers.has(userId);
+            if (hasCreds && shouldConnectLive) {
+                userInst.connect();
+                userInst._liveConnected = true;
+                if (this.manager.context?.onAirManager?.getState?.(userId) && userInst.config?.dependsOnAir && typeof userInst.onAirWakeUp === 'function') {
+                    userInst.onAirWakeUp();
+                }
+            }
         } else {
             this.manager.initializeUserSession(userId);
         }

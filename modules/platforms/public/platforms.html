@@ -5,7 +5,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Focal - Gestion des Plateformes</title>
-    <link rel="stylesheet" href="/css/style.css">
+    <script src="/js/obs-detect.js?v=APP_VERSION"></script>
+    <link rel="stylesheet" href="/css/style.css?v=APP_VERSION">
     <link rel="stylesheet" href="/assets/platforms/css/platforms.css?v=APP_VERSION">
 </head>
 
@@ -31,20 +32,54 @@
                 <div class="platform-manage-card">
                     <div>
                         <div class="platform-header">
-                            <h2 class="platform-title">
-                                <i class="platform-icon bi" style="color: white; padding: 4px; border-radius: 4px;"></i>
-                                <span class="platform-name"></span>
-                            </h2>
+                            <div class="platform-title-wrap">
+                                <h2 class="platform-title">
+                                    <i class="platform-icon bi" style="color: white; padding: 4px; border-radius: 4px;"></i>
+                                    <span class="platform-name"></span>
+                                </h2>
+                                <span class="platform-account-label hidden"></span>
+                            </div>
                             <span class="status-indicator-badge status-disconnected platform-status">...</span>
                         </div>
-                        <p data-i18n="platforms.description">Activez la connexion à l'API pour autoriser Focal à
-                            récupérer les alertes et les messages du tchat en direct de cette plateforme.</p>
-                        <div class="toggle-container">
-                            <span class="toggle-label" data-i18n="platforms.toggle_label">Activer la scrutation</span>
-                            <label class="switch">
-                                <input type="checkbox" class="platform-toggle" disabled>
-                                <span class="slider"></span>
-                            </label>
+                        <p class="platform-desc" data-i18n="platforms.description">Associez votre compte pour synchroniser vos directs (tchat combiné, alertes, statistiques) et alimenter vos Clips/Shorts dans la Régie OBS.</p>
+
+                        <div class="platform-error-banner hidden">
+                            <i class="bi bi-exclamation-octagon-fill"></i>
+                            <span class="platform-error-text" data-i18n="platforms.auth_error_banner">Jeton expiré ou révoqué — cliquez sur « Actualiser la liaison » pour reconnecter votre compte.</span>
+                        </div>
+
+                        <div class="toggle-box">
+                            <div class="toggle-container">
+                                <span class="toggle-label" data-i18n="platforms.toggle_label">Mettre les directs en pause</span>
+                                <label class="switch">
+                                    <input type="checkbox" class="platform-toggle" disabled>
+                                    <span class="slider slider-pause"></span>
+                                </label>
+                            </div>
+                            <p class="toggle-help-text" data-i18n="platforms.toggle_help_active">Coupe temporairement la détection des directs, le tchat, les alertes et les statistiques sur cette plateforme sans dissocier le compte. Vos Clips et Shorts restent disponibles dans la Régie OBS.</p>
+                        </div>
+
+                        <div class="youtube-quota-panel hidden">
+                            <div class="quota-header">
+                                <span class="quota-title" data-i18n="platforms.quota_title">Budget Quota YouTube (jour)</span>
+                                <span class="quota-values">0 / 10 000</span>
+                            </div>
+                            <div class="quota-progress-track">
+                                <div class="quota-progress-fill" style="width: 0%;"></div>
+                            </div>
+                            <div class="quota-meta-row">
+                                <span class="quota-reset-note"></span>
+                            </div>
+                            <div class="quota-controls-row">
+                                <label class="quota-select-label" data-i18n="platforms.quota_profile_label">Cadence Quota Pacer :</label>
+                                <select class="quota-profile-select">
+                                    <option value="4" data-i18n="platforms.quota_profile_4h">Court (4 h/j — réactivité max)</option>
+                                    <option value="6" data-i18n="platforms.quota_profile_6h">Standard (6 h/j)</option>
+                                    <option value="9" selected data-i18n="platforms.quota_profile_9h">Marathon (8–10 h/j — recommandé)</option>
+                                    <option value="12" data-i18n="platforms.quota_profile_12h">Endurance max (12 h+/j)</option>
+                                </select>
+                            </div>
+                            <button type="button" class="btn-rescan-youtube" data-i18n="platforms.btn_rescan_youtube">🔄 Détecter un direct ou une salle d'attente YouTube</button>
                         </div>
                     </div>
                     <div class="platform-actions">
@@ -60,8 +95,8 @@
     </main>
 
     <script src="/socket.io/socket.io.js"></script>
-    <script src="/js/AppCore.js"></script>
-    <script src="/assets/platforms/js/platforms.js"></script>
+    <script src="/js/AppCore.js?v=APP_VERSION"></script>
+    <script src="/assets/platforms/js/platforms.js?v=APP_VERSION"></script>
 </body>
 
 </html>

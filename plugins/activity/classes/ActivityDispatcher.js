@@ -12,11 +12,19 @@ class ActivityDispatcher {
         await this.activityRepo.logStreamEvent(userId, event);
         this.context.sockets.broadcastEvent(userId, event);
 
-        // Pilotage de la régie
+        // Pilotage multi-sources de la régie (évite qu'un arrêt Twitch ne coupe un live YouTube encore actif)
         if (event.type === 'live_online') {
-            this.context.onAirManager.toggleState(userId, true);
+            if (typeof this.context.onAirManager.setPlatformLiveState === 'function') {
+                this.context.onAirManager.setPlatformLiveState(userId, event.platform || 'stream', true);
+            } else {
+                this.context.onAirManager.toggleState(userId, true);
+            }
         } else if (event.type === 'live_offline') {
-            this.context.onAirManager.toggleState(userId, false);
+            if (typeof this.context.onAirManager.setPlatformLiveState === 'function') {
+                this.context.onAirManager.setPlatformLiveState(userId, event.platform || 'stream', false);
+            } else {
+                this.context.onAirManager.toggleState(userId, false);
+            }
         }
     }
 }

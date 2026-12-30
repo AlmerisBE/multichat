@@ -15,6 +15,8 @@ class PlatformsModule {
         router.get('/api/platforms/manifest', isAuthenticated, (req, res) => controller.getManifest(req, res));
         router.post('/api/onair/toggle', isAuthenticated, (req, res) => controller.toggleOnAir(req, res));
         router.post('/api/platforms/toggle', isAuthenticated, (req, res) => controller.togglePlatform(req, res));
+        router.post('/api/platforms/youtube/quota-profile', isAuthenticated, (req, res) => controller.updateQuotaProfile(req, res));
+        router.post('/api/platforms/youtube/rescan', isAuthenticated, (req, res) => controller.rescanYouTubeLive(req, res));
         router.get('/api/platforms/status/:platform', isAuthenticated, (req, res) => controller.getPlatformStatus(req, res));
         router.get('/api/platforms/auth-url/:platform', isAuthenticated, (req, res) => controller.getAuthUrl(req, res));
         router.delete('/api/platforms/:platform', isAuthenticated, (req, res) => controller.deletePlatform(req, res));
@@ -23,7 +25,7 @@ class PlatformsModule {
     getManifest() {
         return {
             id: 'platforms', name: 'Comptes liés', icon: '🔑', path: '/platforms',
-            description: 'Associez ou déconnectez vos comptes de streaming Twitch et YouTube et activez la conformité RGPD de collecte.',
+            description: 'Associez vos comptes Twitch et YouTube, mettez temporairement vos directs en pause (sans couper la Régie OBS) et pilotez votre budget de quota YouTube.',
             actionText: 'platforms.action_btn', category: 'Réglages', order: 2
         };
     }

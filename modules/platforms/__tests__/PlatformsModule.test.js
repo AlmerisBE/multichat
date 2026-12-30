@@ -7,6 +7,8 @@ jest.mock('../classes/PlatformController', () => {
         getManifest: jest.fn(),
         toggleOnAir: jest.fn(),
         togglePlatform: jest.fn(),
+        updateQuotaProfile: jest.fn(),
+        rescanYouTubeLive: jest.fn(),
         getPlatformStatus: jest.fn(),
         getAuthUrl: jest.fn(),
         deletePlatform: jest.fn()
@@ -44,7 +46,6 @@ describe('PlatformsModule', () => {
         fs.readFileSync.mockReturnValue('HTML ?v=APP_VERSION');
         module.registerRoutes(router, jest.fn(), mockRequirePerm);
 
-        // On isole la fonction de callback attachée à la route /platforms
         const handler = router.get.mock.calls.find(call => call[0] === '/platforms')[2];
         const res = { locals: { appVersion: 'v1' }, send: jest.fn() };
 
@@ -87,6 +88,8 @@ describe('PlatformsModule', () => {
         expect(router.get).toHaveBeenCalledWith('/api/platforms/manifest', isAuthenticated, expect.any(Function));
         expect(router.post).toHaveBeenCalledWith('/api/onair/toggle', isAuthenticated, expect.any(Function));
         expect(router.post).toHaveBeenCalledWith('/api/platforms/toggle', isAuthenticated, expect.any(Function));
+        expect(router.post).toHaveBeenCalledWith('/api/platforms/youtube/quota-profile', isAuthenticated, expect.any(Function));
+        expect(router.post).toHaveBeenCalledWith('/api/platforms/youtube/rescan', isAuthenticated, expect.any(Function));
         expect(router.get).toHaveBeenCalledWith('/api/platforms/status/:platform', isAuthenticated, expect.any(Function));
         expect(router.get).toHaveBeenCalledWith('/api/platforms/auth-url/:platform', isAuthenticated, expect.any(Function));
         expect(router.delete).toHaveBeenCalledWith('/api/platforms/:platform', isAuthenticated, expect.any(Function));
@@ -111,6 +114,12 @@ describe('PlatformsModule', () => {
 
         getHandler('post', '/api/platforms/toggle')(req, res);
         expect(controllerInstance.togglePlatform).toHaveBeenCalledWith(req, res);
+
+        getHandler('post', '/api/platforms/youtube/quota-profile')(req, res);
+        expect(controllerInstance.updateQuotaProfile).toHaveBeenCalledWith(req, res);
+
+        getHandler('post', '/api/platforms/youtube/rescan')(req, res);
+        expect(controllerInstance.rescanYouTubeLive).toHaveBeenCalledWith(req, res);
 
         getHandler('get', '/api/platforms/status/:platform')(req, res);
         expect(controllerInstance.getPlatformStatus).toHaveBeenCalledWith(req, res);

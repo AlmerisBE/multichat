@@ -9,6 +9,7 @@ class BasePlatform extends EventEmitter {
         this.context = context;
         this.userId = userId;
         this.isOnAir = false;
+        this._liveEnabled = true;
 
         // ⚡ Abonnements aux annonces (Uniquement pour les instances liées à un utilisateur)
         if (this.userId && this.context && this.context.eventBus) {
@@ -39,6 +40,10 @@ class BasePlatform extends EventEmitter {
     connect() { throw new Error(`[${this.name}] connect() non implémentée.`); }
 
     onAirWakeUp() {
+        if (this._liveEnabled === false) {
+            Logger.info(`[${this.name.toUpperCase()}] Directs en pause : maintien en veille (Régie OBS conservée).`);
+            return false;
+        }
         if (this.isOnAir) return true;
         Logger.info(`[${this.name.toUpperCase()}] Signal On Air perçu. Réveil de la plateforme...`);
         this.isOnAir = true;
@@ -47,6 +52,14 @@ class BasePlatform extends EventEmitter {
 
     onAirSleep() {
         Logger.info(`[${this.name.toUpperCase()}] Signal Off Air / Veille perçu.`);
+        this.isOnAir = false;
+        this._stopLiveServices();
+    }
+
+    /**
+     * Coupe uniquement les services de direct temps réel tout en préservant les caches et accès médias passifs (Régie OBS)
+     */
+    disconnectLive() {
         this.isOnAir = false;
         this._stopLiveServices();
     }
