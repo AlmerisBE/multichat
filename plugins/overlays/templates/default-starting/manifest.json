@@ -53,6 +53,12 @@
             "label": "Délai disparition des messages (s)",
             "type": "number",
             "default": "15"
+        },
+        {
+            "key": "hide_bots",
+            "label": "Masquer les bots ignorés dans le chat",
+            "type": "checkbox",
+            "default": true
         }
     ]
 }

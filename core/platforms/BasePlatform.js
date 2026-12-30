@@ -75,9 +75,13 @@ class BasePlatform extends EventEmitter {
         this.context.eventBus.emit('memberListUpdate', { userId: this.userId, payload: { platform: this.name, members } });
     }
 
-    emitEvent(type, username, detail_text = null) {
+    emitEvent(type, username, detail_text = null, extra = null) {
         if (!this.userId) return;
-        this.context.eventBus.emit('streamEvent', { userId: this.userId, event: { platform: this.name, type, username, detail_text, timestamp: Date.now() } });
+        const eventPayload = { platform: this.name, type, username, detail_text, timestamp: Date.now() };
+        if (extra && extra.isGiftRecipient) {
+            eventPayload.isGiftRecipient = true;
+        }
+        this.context.eventBus.emit('streamEvent', { userId: this.userId, event: eventPayload });
     }
 
     emitRollback() {

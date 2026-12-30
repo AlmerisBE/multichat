@@ -26,8 +26,13 @@ class ChatPlugin extends BasePlugin {
         });
     }
 
+    onUserActive(userId) {
+        this.dispatcher.ensureIgnoredBotsLoaded(userId);
+    }
+
     onUserInactive(userId) {
         this.chatRepo.invalidateSessionCache(userId);
+        this.dispatcher.clearUser(userId);
     }
 
     registerRoutes(router, isAuthenticated, requirePermission) {

@@ -95,17 +95,20 @@
         <p id="sub-el"></p>
     </div>
 
+    <script src="/socket.io/socket.io.js"></script>
     <script>
         const titleEl = document.getElementById('title-el');
         const subEl = document.getElementById('sub-el');
         const mediaIframe = document.getElementById('media-iframe');
         const root = document.documentElement;
+        const sys = window.FOCAL_SYSTEM || {};
+        const isPreview = Boolean(sys.isPreview);
         let activePlaylistUuid = null;
 
         function buildPlayerUrl(playlistUuid, isMuted) {
             const params = new URLSearchParams();
-            if (window.FOCAL_SYSTEM && window.FOCAL_SYSTEM.widgetKey) {
-                params.set('key', window.FOCAL_SYSTEM.widgetKey);
+            if (sys.widgetKey) {
+                params.set('key', sys.widgetKey);
             }
             if (isMuted) {
                 params.set('muted', '1');
@@ -114,18 +117,18 @@
             return `/widget/player/${encodeURIComponent(playlistUuid)}${qs ? '?' + qs : ''}`;
         }
 
-        function applySettings(settings) {
+        function applySettings(settings = {}) {
             titleEl.textContent = settings.main_title || "Merci d'avoir regardé !";
-            subEl.textContent = settings.sub_text || "";
+            subEl.textContent = settings.sub_text !== undefined ? settings.sub_text : "On se retrouve très vite pour le prochain live.";
 
             if (settings.theme_color) {
                 root.style.setProperty('--theme-color', settings.theme_color);
             }
 
+            const mediaEnabled = settings.enable_media === true || settings.enable_media === 'true';
             const isMuted = settings.media_muted === true || settings.media_muted === 'true';
 
-            // Gestion de l'Iframe OBS
-            if (settings.enable_media && settings.media_playlist && /^[a-zA-Z0-9-]+$/.test(settings.media_playlist)) {
+            if (mediaEnabled && settings.media_playlist && /^[a-zA-Z0-9-]+$/.test(settings.media_playlist)) {
                 mediaIframe.style.display = 'block';
                 if (activePlaylistUuid !== settings.media_playlist) {
                     activePlaylistUuid = settings.media_playlist;
@@ -140,16 +143,37 @@
             }
         }
 
-        // Initialisation standard
         if (window.FOCAL_SETTINGS) applySettings(window.FOCAL_SETTINGS);
 
-        // Mise à jour en direct depuis le Studio
         window.addEventListener('message', (event) => {
             if (event.origin !== window.location.origin) return;
             if (event.data && event.data.type === 'FOCAL_SETTINGS_UPDATE') {
+                window.FOCAL_SETTINGS = event.data.settings;
                 applySettings(event.data.settings);
             }
         });
+
+        if (sys.widgetKey && !isPreview) {
+            const socket = io({ query: { widgetKey: sys.widgetKey } });
+
+            socket.on('overlay-config-updated', (payload) => {
+                if (!payload || payload.uuid !== sys.overlayUuid) return;
+                if (payload.template_name && payload.template_name !== sys.templateName) {
+                    window.location.reload();
+                    return;
+                }
+                if (payload.settings) {
+                    window.FOCAL_SETTINGS = payload.settings;
+                    applySettings(payload.settings);
+                }
+            });
+
+            socket.on('widget-key-revoked', () => {
+                mediaIframe.src = 'about:blank';
+                document.body.innerHTML = '';
+                socket.disconnect();
+            });
+        }
     </script>
 </body>
 

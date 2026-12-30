@@ -3,8 +3,10 @@
 
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Focal - Studio d'Édition</title>
-    <link rel="stylesheet" href="/css/style.css">
+    <script src="/js/obs-detect.js?v=APP_VERSION"></script>
+    <link rel="stylesheet" href="/css/style.css?v=APP_VERSION">
     <style>
         .editor-layout {
             display: flex;
@@ -14,6 +16,7 @@
 
         .editor-sidebar {
             width: 350px;
+            flex-shrink: 0;
             background: var(--almeris-medium);
             padding: 25px;
             border-radius: 10px;
@@ -25,6 +28,8 @@
 
         .editor-preview-container {
             flex: 1;
+            min-width: 0;
+            position: relative;
             background: #111;
             border-radius: 10px;
             border: 1px solid var(--border-subtle);
@@ -40,6 +45,7 @@
         .preview-iframe {
             width: 1920px;
             height: 1080px;
+            flex-shrink: 0;
             border: none;
             transform-origin: center;
             box-shadow: 0 0 20px rgba(0, 0, 0, 0.8);
@@ -76,14 +82,17 @@
                         onmouseover="this.style.color='#00ffcc'" onmouseout="this.style.color='var(--text-muted)'">
                         <i class="bi bi-arrow-left-circle-fill"></i>
                     </a>
-                    <span class="stats-text" id="editor-title">Studio d'Édition...</span>
+                    <span class="stats-text" id="editor-title" data-i18n="overlays.editor_loading">Studio d'Édition...</span>
                 </div>
-                <div style="display: flex; gap: 10px;">
-                    <button id="copy-link-btn" class="submit-btn"
+                <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                    <button id="copy-link-btn" type="button" class="submit-btn"
+                        data-i18n="overlays.editor_copy_btn"
                         style="margin:0; width:auto; padding: 6px 20px; background: transparent; border-color: #00ffcc; color: #00ffcc;">
                         🔗 Copier le lien
                     </button>
-                    <button id="save-btn" class="submit-btn" style="margin:0; width:auto; padding: 6px 20px;">
+                    <button id="save-btn" type="button" class="submit-btn"
+                        data-i18n="overlays.editor_save_btn"
+                        style="margin:0; width:auto; padding: 6px 20px;">
                         Sauvegarder
                     </button>
                 </div>
@@ -91,15 +100,15 @@
             <div class="editor-layout">
                 <div class="editor-sidebar">
                     <div class="form-group" style="margin-bottom: 30px;">
-                        <label>Modèle Visuel (Template)</label>
+                        <label for="template-select" data-i18n="overlays.editor_template_label">Modèle Visuel (Template)</label>
                         <select id="template-select" class="login-input" style="padding: 10px;"></select>
                     </div>
                     <div class="form-group" style="margin-bottom: 30px;">
-                        <label>Taille du canevas OBS</label>
+                        <label for="resolution-select" data-i18n="overlays.editor_canvas_label">Taille du canevas OBS</label>
                         <select id="resolution-select" class="login-input" style="padding: 10px;">
-                            <option value="1920x1080">Plein écran (1920x1080)</option>
-                            <option value="400x800">Colonne Chat (400x800)</option>
-                            <option value="800x600">Boîte Widget (800x600)</option>
+                            <option value="1920x1080" data-i18n="overlays.canvas_fullscreen">Plein écran (1920x1080)</option>
+                            <option value="400x800" data-i18n="overlays.canvas_chat">Colonne Chat (400x800)</option>
+                            <option value="800x600" data-i18n="overlays.canvas_widget">Boîte Widget (800x600)</option>
                         </select>
                     </div>
                     <form id="dynamic-form" style="flex:1; overflow-y:auto; padding-right:10px;">

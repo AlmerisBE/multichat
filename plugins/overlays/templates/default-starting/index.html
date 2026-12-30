@@ -88,12 +88,35 @@
             word-break: break-word;
         }
 
+        .chat-message.is-highlight {
+            background: rgba(255, 204, 0, 0.1);
+            box-shadow: 0 2px 12px rgba(255, 204, 0, 0.2);
+        }
+
         .chat-author {
             font-weight: bold;
             margin-right: 8px;
             text-transform: uppercase;
             font-size: 0.9em;
             letter-spacing: 0.5px;
+        }
+
+        .chat-badge {
+            display: inline-block;
+            background: rgba(255, 204, 0, 0.22);
+            border: 1px solid rgba(255, 204, 0, 0.7);
+            color: #ffd700;
+            font-size: 0.78em;
+            font-weight: 700;
+            padding: 1px 7px;
+            border-radius: 4px;
+            margin-right: 8px;
+            vertical-align: middle;
+        }
+
+        .chat-text.is-empty-highlight {
+            font-style: italic;
+            opacity: 0.9;
         }
 
         @keyframes slideIn {
@@ -114,16 +137,16 @@
 
     <div class="left-panel">
         <h1 id="title-el">Chargement...</h1>
-        <div class="timer" id="timer-el">00:00</div>
+        <div class="timer" id="timer-el">05:00</div>
 
         <div class="chat-container" id="chat-wrapper">
-            <div id="chat-placeholder" style="color: gray; font-style: italic; font-size: 0.9rem; margin-bottom: 10px;">
-                En attente de la connexion au Chat en direct...</div>
+            <div id="chat-placeholder" style="display: none; color: gray; font-style: italic; font-size: 0.9rem; margin-bottom: 10px;">
+                Aperçu du chat en direct — les messages apparaîtront ici.</div>
         </div>
     </div>
 
     <div class="right-panel" id="media-wrapper">
-        <span style="color: gray; font-style: italic;">Zone Vidéo Désactivée ou Non Configurée</span>
+        <span id="media-placeholder" style="display: none; color: gray; font-style: italic;">Zone Vidéo Désactivée ou Non Configurée</span>
         <iframe id="media-iframe" class="media-iframe" src="about:blank" allow="autoplay; encrypted-media" style="display: none;"></iframe>
     </div>
 
@@ -133,16 +156,51 @@
         let lastMinutes = null, lastSeconds = null;
         let activePlaylistUuid = null;
 
+        const sys = window.FOCAL_SYSTEM || {};
+        const isPreview = Boolean(sys.isPreview);
+
         const titleEl = document.getElementById('title-el');
         const timerEl = document.getElementById('timer-el');
         const mediaIframe = document.getElementById('media-iframe');
+        const mediaPlaceholder = document.getElementById('media-placeholder');
         const chatWrapper = document.getElementById('chat-wrapper');
-        const chatPlaceholder = document.getElementById('chat-placeholder');
+        let chatPlaceholder = document.getElementById('chat-placeholder');
+
+        if (isPreview) {
+            if (chatPlaceholder) chatPlaceholder.style.display = 'block';
+            if (mediaPlaceholder) mediaPlaceholder.style.display = 'inline';
+        } else {
+            if (chatPlaceholder) {
+                chatPlaceholder.remove();
+                chatPlaceholder = null;
+            }
+            if (mediaPlaceholder) mediaPlaceholder.remove();
+        }
+
+        let currentSettings = {
+            enable_chat: true,
+            chat_timeout: 15,
+            hide_bots: true
+        };
+
+        const highlightFallbacks = {
+            supersticker: 'Super Sticker envoyé !',
+            superchat: 'A soutenu le stream !',
+            twitch_cheer: 'A envoyé des Bits !',
+            twitch_redeem: 'Récompense activée !',
+            twitch_sub: 'Nouvel abonnement !'
+        };
+
+        function parseIntOrDefault(val, fallback) {
+            if (val === undefined || val === null || val === '') return fallback;
+            const parsed = parseInt(val, 10);
+            return Number.isFinite(parsed) && parsed >= 0 ? parsed : fallback;
+        }
 
         function buildPlayerUrl(playlistUuid, isMuted) {
             const params = new URLSearchParams();
-            if (window.FOCAL_SYSTEM && window.FOCAL_SYSTEM.widgetKey) {
-                params.set('key', window.FOCAL_SYSTEM.widgetKey);
+            if (sys.widgetKey) {
+                params.set('key', sys.widgetKey);
             }
             if (isMuted) {
                 params.set('muted', '1');
@@ -151,40 +209,49 @@
             return `/widget/player/${encodeURIComponent(playlistUuid)}${qs ? '?' + qs : ''}`;
         }
 
-        // --- GESTION DES PARAMÈTRES ET DU MINUTEUR ---
+        function formatRemaining(diffMs) {
+            if (diffMs <= 0) return '00:00';
+            const totalSeconds = Math.floor(diffMs / 1000);
+            const m = Math.floor(totalSeconds / 60);
+            const s = totalSeconds % 60;
+            return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+        }
+
         function startTimer(minutes, seconds) {
             clearInterval(countdownInterval);
-            const targetTime = Date.now() + (minutes * 60000) + (seconds * 1000);
+            const durationMs = (minutes * 60000) + (seconds * 1000);
+            const targetTime = Date.now() + durationMs;
+            timerEl.textContent = formatRemaining(durationMs);
+
+            if (durationMs <= 0) return;
 
             countdownInterval = setInterval(() => {
                 const diff = targetTime - Date.now();
                 if (diff <= 0) {
                     clearInterval(countdownInterval);
-                    timerEl.textContent = "00:00";
+                    timerEl.textContent = '00:00';
                     return;
                 }
-                const m = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
-                const s = Math.floor((diff % (1000 * 60)) / 1000);
-                timerEl.textContent = `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+                timerEl.textContent = formatRemaining(diff);
             }, 1000);
         }
 
-        function applySettings(settings) {
+        function applySettings(settings = {}) {
             titleEl.textContent = settings.main_title || 'Le stream commence bientôt';
 
-            const m = parseInt(settings.countdown_minutes) || 0;
-            const s = parseInt(settings.countdown_seconds) || 0;
+            const m = parseIntOrDefault(settings.countdown_minutes, 5);
+            const s = parseIntOrDefault(settings.countdown_seconds, 0);
 
-            // ⚡ Optimisation : On ne réinitialise le timer que si on modifie ses valeurs spécifiques
             if (m !== lastMinutes || s !== lastSeconds) {
                 startTimer(m, s);
                 lastMinutes = m;
                 lastSeconds = s;
             }
 
+            const enableMedia = settings.enable_media !== false && settings.enable_media !== 'false';
             const isMuted = settings.media_muted === true || settings.media_muted === 'true';
 
-            if (settings.enable_media && settings.media_playlist && /^[a-zA-Z0-9-]+$/.test(settings.media_playlist)) {
+            if (enableMedia && settings.media_playlist && /^[a-zA-Z0-9-]+$/.test(settings.media_playlist)) {
                 mediaIframe.style.display = 'block';
                 if (activePlaylistUuid !== settings.media_playlist) {
                     activePlaylistUuid = settings.media_playlist;
@@ -198,7 +265,14 @@
                 mediaIframe.src = 'about:blank';
             }
 
-            chatWrapper.style.opacity = settings.enable_chat ? '1' : '0';
+            const enableChat = settings.enable_chat !== false && settings.enable_chat !== 'false';
+            currentSettings = {
+                enable_chat: enableChat,
+                chat_timeout: parseIntOrDefault(settings.chat_timeout, 15),
+                hide_bots: settings.hide_bots !== false && settings.hide_bots !== 'false'
+            };
+
+            chatWrapper.style.opacity = enableChat ? '1' : '0';
         }
 
         if (window.FOCAL_SETTINGS) applySettings(window.FOCAL_SETTINGS);
@@ -211,51 +285,81 @@
             }
         });
 
-        // --- GESTION DU CHAT WEBSOCKETS ---
-        if (window.FOCAL_SYSTEM && window.FOCAL_SYSTEM.widgetKey) {
-            // ⚡ Connexion sécurisée via la Clé de Widget
-            const socket = io({ query: { widgetKey: window.FOCAL_SYSTEM.widgetKey } });
+        if (sys.widgetKey) {
+            const socket = io({ query: { widgetKey: sys.widgetKey } });
 
             socket.on('chat-message', (msg) => {
-                // On ignore si l'utilisateur a masqué le chat
-                if (!window.FOCAL_SETTINGS || !window.FOCAL_SETTINGS.enable_chat) return;
+                if (!msg || !currentSettings.enable_chat) return;
+                if (currentSettings.hide_bots && msg.isIgnoredBot) return;
 
-                if (chatPlaceholder) chatPlaceholder.remove();
+                const isHighlight = Boolean(msg.isHighlight && msg.meta);
+                const rawText = typeof msg.text === 'string' ? msg.text.trim() : '';
+                if (!isHighlight && !rawText) return;
+
+                if (chatPlaceholder && chatPlaceholder.isConnected) {
+                    chatPlaceholder.remove();
+                    chatPlaceholder = null;
+                }
 
                 const fallbackColor = msg.platform === 'youtube' ? '#FF0000' : '#6441A5';
                 const color = (typeof msg.color === 'string' && /^#[0-9a-fA-F]{3,8}$/.test(msg.color)) ? msg.color : fallbackColor;
 
                 const div = document.createElement('div');
-                div.className = 'chat-message';
-                div.style.borderLeftColor = color;
+                div.className = isHighlight ? 'chat-message is-highlight' : 'chat-message';
+                div.style.borderLeftColor = isHighlight ? '#ffd700' : color;
 
                 const authorSpan = document.createElement('span');
                 authorSpan.className = 'chat-author';
                 authorSpan.style.color = color;
                 authorSpan.textContent = msg.author || '';
+                div.appendChild(authorSpan);
+
+                if (isHighlight) {
+                    const badgeLabel = msg.meta.amount || msg.meta.detail;
+                    if (badgeLabel) {
+                        const badgeSpan = document.createElement('span');
+                        badgeSpan.className = 'chat-badge';
+                        badgeSpan.textContent = badgeLabel;
+                        div.appendChild(badgeSpan);
+                    }
+                }
 
                 const textSpan = document.createElement('span');
-                textSpan.className = 'chat-text';
-                textSpan.textContent = msg.text || '';
-
-                div.appendChild(authorSpan);
+                textSpan.className = (!rawText && isHighlight) ? 'chat-text is-empty-highlight' : 'chat-text';
+                textSpan.textContent = rawText || (isHighlight ? (highlightFallbacks[msg.meta.type] || 'A soutenu le stream !') : '');
                 div.appendChild(textSpan);
 
                 chatWrapper.appendChild(div);
 
-                // Disparition programmée
-                const timeoutSeconds = parseInt(window.FOCAL_SETTINGS.chat_timeout) || 0;
-                if (timeoutSeconds > 0) {
+                if (currentSettings.chat_timeout > 0) {
                     setTimeout(() => {
                         div.style.opacity = '0';
                         setTimeout(() => div.remove(), 300);
-                    }, timeoutSeconds * 1000);
+                    }, currentSettings.chat_timeout * 1000);
                 }
 
-                // Nettoyage anti-surcharge DOM (max 15 messages simultanés)
-                if (chatWrapper.children.length > 15) {
-                    chatWrapper.removeChild(chatWrapper.firstChild);
+                while (chatWrapper.children.length > 15) {
+                    chatWrapper.removeChild(chatWrapper.firstElementChild);
                 }
+            });
+
+            socket.on('overlay-config-updated', (payload) => {
+                if (isPreview || !payload || payload.uuid !== sys.overlayUuid) return;
+                if (payload.template_name && payload.template_name !== sys.templateName) {
+                    window.location.reload();
+                    return;
+                }
+                if (payload.settings) {
+                    window.FOCAL_SETTINGS = payload.settings;
+                    applySettings(payload.settings);
+                }
+            });
+
+            socket.on('widget-key-revoked', () => {
+                clearInterval(countdownInterval);
+                mediaIframe.src = 'about:blank';
+                document.body.innerHTML = '';
+                socket.disconnect();
             });
         }
     </script>

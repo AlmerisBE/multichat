@@ -28,10 +28,14 @@ class TwitchEventSubManager {
             
             'channel.subscribe': (event) => {
                 const tier = event.tier === 'Prime' ? 'Prime' : `Tier ${event.tier / 1000}`;
-                return { 
-                    type: 'sub', 
-                    detail_text: event.is_gift ? `A reçu un abonnement (${tier}) !` : `Nouvel abonnement (${tier}) !` 
+                const result = {
+                    type: 'sub',
+                    detail_text: event.is_gift ? `A reçu un abonnement (${tier}) !` : `Nouvel abonnement (${tier}) !`
                 };
+                if (event.is_gift) {
+                    result.isGiftRecipient = true;
+                }
+                return result;
             },
             
             'channel.subscription.message': (event) => {
