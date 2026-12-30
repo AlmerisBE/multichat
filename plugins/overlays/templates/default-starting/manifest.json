@@ -37,6 +37,12 @@
             "description": "Ignoré si la zone vidéo est désactivée."
         },
         {
+            "key": "media_muted",
+            "label": "Couper le son de la zone vidéo",
+            "type": "checkbox",
+            "default": false
+        },
+        {
             "key": "enable_chat",
             "label": "Afficher le chat en direct",
             "type": "checkbox",

@@ -56,9 +56,15 @@ class AnalyticsDispatcher {
 
     handleMediaPlayed(userId, platform) {
         const session = this.sessions.get(userId);
-        if (session && platform) {
-            session.mediaPlayedCount[platform] = (session.mediaPlayedCount[platform] || 0) + 1;
-        }
+        if (!session || typeof platform !== 'string') return;
+        const normalized = platform.trim().toLowerCase();
+        if (!/^[a-z0-9_-]{2,24}$/.test(normalized)) return;
+        if (normalized === '__proto__' || normalized === 'constructor' || normalized === 'prototype' || normalized === 'tostring') return;
+
+        const current = Object.prototype.hasOwnProperty.call(session.mediaPlayedCount, normalized)
+            ? session.mediaPlayedCount[normalized]
+            : 0;
+        session.mediaPlayedCount[normalized] = current + 1;
     }
 
     async _startSession(userId) {
@@ -117,7 +123,12 @@ class AnalyticsDispatcher {
         let totalLiveViewers = 0;
         let combinedGameName = "Just Chatting";
         const externalMetrics = await this.context.platforms.getMetrics(userId);
-        const allPlatforms = new Set([...Object.keys(messagesCount), ...Object.keys(ignoredMessagesCount), ...Object.keys(externalMetrics)]);
+        const allPlatforms = new Set([
+            ...Object.keys(messagesCount),
+            ...Object.keys(mediaPlayedCount),
+            ...Object.keys(ignoredMessagesCount),
+            ...Object.keys(externalMetrics)
+        ]);
 
         const writeTasks = [];
         for (const platformName of allPlatforms) {

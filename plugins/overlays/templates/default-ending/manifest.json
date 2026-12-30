@@ -35,6 +35,12 @@
             "label": "Régie OBS à diffuser",
             "type": "playlist",
             "description": "Ignoré si la vidéo de fond est désactivée. Un effet de flou sera appliqué à l'image."
+        },
+        {
+            "key": "media_muted",
+            "label": "Couper le son de la vidéo de fond",
+            "type": "checkbox",
+            "default": false
         }
     ]
 }

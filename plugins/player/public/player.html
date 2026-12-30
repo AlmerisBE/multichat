@@ -4,10 +4,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="referrer" content="strict-origin-when-cross-origin">
     <title>Focal - Régie Média OBS</title>
-    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="/css/style.css?v=APP_VERSION">
     <style>
-        /* Style ultra-épuré pour intégration invisible sur OBS */
+        /* Style ultra-épuré pour intégration invisible sur OBS (compatible 16:9 et Shorts/Clips 9:16) */
         body,
         html {
             margin: 0;
@@ -16,7 +17,6 @@
             height: 100%;
             overflow: hidden;
             background: transparent !important;
-            /* Permet la transparence sur OBS */
         }
 
         .media-wrapper {
@@ -33,6 +33,8 @@
             width: 100%;
             height: 100%;
             border: none;
+            object-fit: contain;
+            background: #000;
         }
     </style>
 </head>
@@ -46,7 +48,7 @@
     </div>
 
     <script src="https://www.youtube.com/iframe_api"></script>
-    <script src="/assets/player/js/player.js"></script>
+    <script src="/assets/player/js/player.js?v=APP_VERSION"></script>
 </body>
 
 </html>

@@ -22,10 +22,16 @@ class PlayerPlugin extends BasePlugin {
         router.get('/player-admin', isAuthenticated, requirePermission('basic_features'), HtmlRenderer.generate(path.join(__dirname, 'public/player-admin.html')));
 
         router.get('/widget/player/:uuid', async (req, res) => {
-            // ⚡ Appel au Repository
-            const config = await this.playerRepo.getPlayerConfigByUuid(req.params.uuid);
-            if (!config) return res.status(404).send("Invalide.");
-            HtmlRenderer.serve(res, path.join(__dirname, 'public/player.html'));
+            try {
+                const config = await this.playerRepo.getPlayerConfigByUuid(req.params.uuid);
+                if (!config) return res.status(404).send("Invalide.");
+
+                if (!(await controller.authorizeWidgetRequest(req, res, config, false))) return;
+
+                HtmlRenderer.serve(res, path.join(__dirname, 'public/player.html'));
+            } catch (err) {
+                res.status(500).send("Erreur serveur.");
+            }
         });
 
         router.get('/api/players', isAuthenticated, requirePermission('basic_features'), (req, res) => controller.getPlayers(req, res));
